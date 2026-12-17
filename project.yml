@@ -39,9 +39,6 @@ targets:
         OTHER_LDFLAGS:
           - "$(inherited)"
           - "-lz"
-          - "-lbz2"
-          - "-lsqlite3"
-          - "-lffi"
     dependencies:
       - framework: Vendor/Python.xcframework
         embed: true
