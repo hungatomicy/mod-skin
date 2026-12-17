@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#070a12" />
   <title>AoV Mod Skin Porter</title>
   <style>
     :root {
@@ -1083,13 +1084,43 @@
     }
     .fs-item:hover { border-color: var(--accent); }
 
-    /* ==================== iPHONE 11 PRO MAX MODERN OLED APP SHELL ==================== */
+    /* ==================== iPHONE 11 PRO MAX OLED DESIGN SYSTEM ==================== */
     body.ios-mobile {
-      background: #070a12;
-      background-image: radial-gradient(circle at 20% -5%, rgba(99, 102, 241, 0.22), transparent 46%),
-                        radial-gradient(circle at 85% 8%, rgba(16, 185, 129, 0.14), transparent 40%);
+      --ios-bg: #070a12;
+      --ios-surface: #111827;
+      --ios-surface-2: #1a2438;
+      --ios-surface-bar: rgba(11, 16, 28, 0.96);
+      --ios-border: rgba(148, 163, 184, 0.2);
+      --ios-text: #f8fafc;
+      --ios-text-2: #b8c4d8;
+      --ios-primary: #10b981;
+      --ios-primary-strong: #059669;
+      --ios-primary-ink: #032216;
+      --ios-secondary: #223047;
+      --ios-danger: #f87171;
+      --sp-1: 4px;
+      --sp-2: 8px;
+      --sp-3: 12px;
+      --sp-4: 16px;
+      --sp-6: 24px;
+      --r-sm: 10px;
+      --r-md: 14px;
+      --r-lg: 18px;
+      --r-xl: 24px;
+      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.32);
+      --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.48);
+      --ios-kb-offset: 0px;
+
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.4;
+      color: var(--ios-text);
+      background: var(--ios-bg);
+      background-image: none;
       -webkit-tap-highlight-color: transparent;
-      overscroll-behavior-y: none;
+      overscroll-behavior: none;
     }
     body.ios-mobile > .container { display: none !important; }
     #iosAppShell { display: none; }
@@ -1098,9 +1129,28 @@
       flex-direction: column;
       min-height: 100vh;
       min-height: 100dvh;
-      padding-bottom: calc(148px + env(safe-area-inset-bottom, 0px));
+      padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    }
+    body.ios-mobile #iosAppShell.has-float {
+      padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+    }
+    body.ios-mobile button,
+    body.ios-mobile input,
+    body.ios-mobile select {
+      font-family: inherit;
+    }
+    body.ios-mobile input,
+    body.ios-mobile select {
+      font-size: 16px;
+    }
+    .ios-svg {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      display: block;
     }
 
+    /* Sticky Compact Header */
     .ios-topbar {
       position: sticky;
       top: 0;
@@ -1108,12 +1158,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 10px;
-      background: rgba(7, 10, 18, 0.86);
-      -webkit-backdrop-filter: blur(22px);
-      backdrop-filter: blur(22px);
-      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      gap: var(--sp-2);
+      padding: calc(var(--sp-2) + env(safe-area-inset-top, 0px)) var(--sp-4) var(--sp-2);
+      background: var(--ios-surface-bar);
+      border-bottom: 1px solid var(--ios-border);
     }
     .ios-brand {
       display: flex;
@@ -1127,184 +1175,214 @@
       width: 36px;
       height: 36px;
       flex-shrink: 0;
-      border-radius: 11px;
-      background: linear-gradient(135deg, #6366f1, #10b981);
+      border-radius: var(--r-sm);
+      background: var(--ios-primary);
       display: flex;
       align-items: center;
       justify-content: center;
       font-weight: 800;
       font-size: 14px;
-      color: #fff;
-      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.4);
+      color: var(--ios-primary-ink);
     }
     .ios-title {
       font-size: 17px;
-      font-weight: 800;
+      font-weight: 700;
       letter-spacing: -0.3px;
-      color: #f8fafc;
-      line-height: 1.15;
+      color: var(--ios-text);
+      line-height: 1.2;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .ios-sub {
-      font-size: 11.5px;
-      color: #94a3b8;
+      font-size: 13px;
+      color: var(--ios-text-2);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      margin-top: 1px;
+      line-height: 1.25;
     }
-    .ios-top-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-    .ios-icon-btn {
-      width: 36px;
-      height: 36px;
+    .ios-top-right { display: flex; align-items: center; gap: var(--sp-2); flex-shrink: 0; }
+    .ios-status-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      color: #6ee7b7;
+    }
+    .ios-status-dot::before {
+      content: "";
+      width: 8px;
+      height: 8px;
       border-radius: 50%;
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      background: rgba(30, 41, 59, 0.72);
-      color: #e2e8f0;
-      font-size: 16px;
+      background: var(--ios-primary);
+      flex-shrink: 0;
+    }
+    .ios-status-dot.warn {
+      background: rgba(245, 158, 11, 0.15);
+      border-color: rgba(245, 158, 11, 0.45);
+      color: #fcd34d;
+    }
+    .ios-status-dot.warn::before { background: #f59e0b; }
+    .ios-icon-btn {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 50%;
+      border: 1px solid var(--ios-border);
+      background: var(--ios-surface-2);
+      color: var(--ios-text);
       display: inline-flex !important;
       align-items: center;
       justify-content: center;
       padding: 0 !important;
       gap: 0 !important;
       flex-shrink: 0;
+      transition: transform 0.2s ease, background-color 0.2s ease;
     }
-    .ios-status-dot {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 11.5px;
-      font-weight: 700;
-      white-space: nowrap;
-      flex-shrink: 0;
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      color: #6ee7b7;
-    }
-    .ios-status-dot.warn {
-      background: rgba(245, 158, 11, 0.14);
-      border-color: rgba(245, 158, 11, 0.35);
-      color: #fcd34d;
-    }
+    .ios-icon-btn:active { transform: scale(0.97); }
 
-    .ios-main { padding: 12px 14px 24px; flex: 1; }
+    .ios-main { padding: 0 var(--sp-4) var(--sp-4); flex: 1; }
 
+    /* Sticky Search Bar pinned cleanly under Topbar */
+    .ios-sticky-search {
+      position: sticky;
+      top: calc(60px + env(safe-area-inset-top, 0px));
+      z-index: 30;
+      background: var(--ios-bg);
+      padding: var(--sp-3) 0 var(--sp-2);
+    }
     .ios-search-wrap {
       position: relative;
-      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
     }
     .ios-search-wrap input {
       width: 100%;
-      height: 44px;
-      border-radius: 14px;
-      border: 1px solid rgba(148, 163, 184, 0.2);
-      background: rgba(23, 31, 49, 0.9);
-      color: #f8fafc;
-      padding: 0 40px 0 38px;
-      font-size: 16px; /* Prevents iOS auto-zoom on focus! */
+      height: 48px;
+      border-radius: var(--r-md);
+      border: 1px solid var(--ios-border);
+      background: var(--ios-surface);
+      color: var(--ios-text);
+      padding: 0 48px 0 44px;
+      font-size: 16px;
       outline: none;
       -webkit-appearance: none;
     }
+    .ios-search-wrap input::placeholder { color: var(--ios-text-2); opacity: 0.78; }
     .ios-search-wrap input::-webkit-search-cancel-button { display: none; }
-    .ios-search-wrap input:focus { border-color: #818cf8; background: rgba(26, 36, 58, 0.98); }
+    .ios-search-wrap input:focus { border-color: var(--ios-primary); }
     .ios-search-ico {
       position: absolute;
-      left: 13px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: #64748b;
-      font-size: 15px;
+      left: 14px;
+      color: var(--ios-text-2);
       pointer-events: none;
+      display: flex;
+      align-items: center;
     }
     .ios-search-clear {
       position: absolute;
-      right: 8px;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 28px;
-      height: 28px;
+      right: 2px;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
       border-radius: 50%;
       border: none;
-      background: rgba(148, 163, 184, 0.22);
-      color: #cbd5e1;
-      font-size: 13px;
+      background: transparent;
+      color: var(--ios-text-2);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 0 !important;
       gap: 0 !important;
     }
+    .ios-search-clear:active { transform: scale(0.97); }
 
     .ios-quick-row {
       display: flex;
-      gap: 8px;
-      margin-bottom: 10px;
+      gap: var(--sp-2);
+      margin-bottom: var(--sp-3);
     }
     .ios-pill-primary {
       flex: 1;
-      height: 42px;
-      padding: 0 14px !important;
-      border-radius: 13px;
+      min-height: 46px;
+      padding: 0 var(--sp-4) !important;
+      border-radius: var(--r-md);
       border: none;
-      background: linear-gradient(135deg, #6366f1, #10b981);
-      color: #fff;
-      font-size: 13.5px;
+      background: var(--ios-primary);
+      color: var(--ios-primary-ink);
+      font-size: 15px;
       font-weight: 700;
       white-space: nowrap;
       display: inline-flex !important;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      box-shadow: 0 4px 16px rgba(99, 102, 241, 0.32);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s ease, opacity 0.2s ease;
     }
+    .ios-pill-primary:active { transform: scale(0.97); }
+    .ios-pill-primary:disabled { opacity: 0.55; pointer-events: none; }
     .ios-pill-ghost {
-      height: 42px;
+      min-height: 46px;
+      min-width: 44px;
       padding: 0 14px !important;
-      border-radius: 13px;
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      background: rgba(30, 41, 59, 0.7);
-      color: #cbd5e1;
-      font-size: 13px;
+      border-radius: var(--r-md);
+      border: 1px solid var(--ios-border);
+      background: var(--ios-secondary);
+      color: var(--ios-text);
+      font-size: 14px;
       font-weight: 600;
       white-space: nowrap;
       display: inline-flex !important;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 6px;
+      transition: transform 0.2s ease, opacity 0.2s ease;
     }
+    .ios-pill-ghost:active { transform: scale(0.97); }
+    .ios-pill-ghost:disabled { opacity: 0.55; pointer-events: none; }
 
     .ios-filter-row {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
+      gap: var(--sp-2);
+      margin-bottom: var(--sp-3);
     }
     .ios-filter-chip {
-      height: 32px;
-      padding: 0 12px !important;
+      min-height: 44px;
+      padding: 0 var(--sp-4) !important;
       border-radius: 999px;
-      border: 1px solid rgba(148, 163, 184, 0.18);
-      background: rgba(20, 28, 46, 0.72);
-      color: #94a3b8;
-      font-size: 12px;
-      font-weight: 700;
+      border: 1px solid var(--ios-border);
+      background: var(--ios-surface);
+      color: var(--ios-text-2);
+      font-size: 14px;
+      font-weight: 600;
       white-space: nowrap;
       display: inline-flex !important;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 6px;
+      transition: transform 0.2s ease, background-color 0.2s ease;
     }
+    .ios-filter-chip:active { transform: scale(0.97); }
     .ios-filter-chip.active {
-      background: rgba(99, 102, 241, 0.22);
-      border-color: rgba(129, 140, 248, 0.55);
-      color: #e0e7ff;
+      background: rgba(16, 185, 129, 0.16);
+      border-color: var(--ios-primary);
+      color: #a7f3d0;
     }
 
-    /* 3-column OLED Hero Grid tailored for iPhone 11 Pro Max (414px) */
+    /* 3-Column Vertical Hero Grid (content-visibility for 60fps across 131 heroes) */
     .ios-hero-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1312,28 +1390,40 @@
     }
     .ios-hero-card {
       position: relative;
-      display: block !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      justify-content: flex-start !important;
       width: 100%;
-      aspect-ratio: 3 / 3.6;
-      border-radius: 16px;
+      border-radius: var(--r-md);
       overflow: hidden;
-      border: 1.5px solid rgba(148, 163, 184, 0.16);
-      background: #131b2c;
+      border: 1.5px solid var(--ios-border);
+      background: var(--ios-surface);
       padding: 0 !important;
       gap: 0 !important;
       text-align: left;
-      transition: transform 0.12s ease, border-color 0.15s ease;
+      content-visibility: auto;
+      contain-intrinsic-size: 120px 176px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
     }
-    .ios-hero-card:active { transform: scale(0.96); }
+    .ios-hero-card:active { transform: scale(0.97); }
     .ios-hero-card.has-pick {
-      border-color: #10b981;
-      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.45), 0 6px 18px rgba(16, 185, 129, 0.2);
+      border-color: var(--ios-primary);
+      box-shadow: 0 0 0 1px var(--ios-primary);
     }
-    .ios-hero-card img {
+    .ios-hero-media {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1.05;
+      background: var(--ios-surface-2);
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .ios-hero-media img {
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center 15%;
+      object-position: top;
       display: block;
     }
     .ios-hero-fallback {
@@ -1342,100 +1432,114 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 800;
-      color: #94a3b8;
-      background: linear-gradient(145deg, #1e293b, #0f172a);
+      color: var(--ios-text-2);
+      background: linear-gradient(145deg, #1f2b42, #111827);
     }
-    .ios-hero-grad {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(180deg, rgba(7, 10, 18, 0.02) 38%, rgba(7, 10, 18, 0.94) 100%);
+    .ios-hero-body {
+      padding: var(--sp-2);
       display: flex;
       flex-direction: column;
-      justify-content: flex-end;
-      padding: 8px 9px;
+      gap: 2px;
+      flex: 1;
     }
     .ios-hero-name {
-      font-size: 13px;
-      font-weight: 800;
-      color: #f8fafc;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ios-text);
       line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
     }
     .ios-hero-meta {
-      font-size: 11px;
-      color: #94a3b8;
-      margin-top: 1px;
+      font-size: 13px;
+      color: var(--ios-text-2);
+      margin-top: auto;
     }
     .ios-pick-badge {
       position: absolute;
       top: 6px;
       right: 6px;
-      padding: 2px 7px;
+      z-index: 2;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 7px;
       border-radius: 999px;
-      background: #10b981;
-      color: #052e16;
-      font-size: 10.5px;
+      background: var(--ios-primary);
+      color: var(--ios-primary-ink);
+      font-size: 12px;
       font-weight: 800;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: var(--shadow-sm);
     }
 
     /* Floating Cart Bar right above Bottom Tab Bar */
     .ios-float-bar {
       position: fixed;
-      left: 12px;
-      right: 12px;
-      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+      left: var(--sp-3);
+      right: var(--sp-3);
+      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
       z-index: 45;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 10px 12px 10px 14px;
-      border-radius: 18px;
-      background: rgba(16, 24, 42, 0.95);
-      -webkit-backdrop-filter: blur(22px);
-      backdrop-filter: blur(22px);
-      border: 1px solid rgba(99, 102, 241, 0.45);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.58);
+      padding: 10px 10px 10px 14px;
+      border-radius: var(--r-lg);
+      background: #141e33;
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      box-shadow: var(--shadow-md);
+      transition: transform 0.22s ease, opacity 0.22s ease;
     }
     .ios-float-bar.hidden { display: none !important; }
-    .ios-float-info { flex: 1; min-width: 0; cursor: pointer; }
+    .ios-float-info {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      cursor: pointer;
+    }
     .ios-float-count {
-      font-size: 14px;
-      font-weight: 800;
-      color: #f8fafc;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ios-text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .ios-float-sub {
-      font-size: 11.5px;
-      color: #93c5fd;
+      font-size: 13px;
+      color: #6ee7b7;
       white-space: nowrap;
-      margin-top: 1px;
     }
     .ios-float-cta {
-      height: 42px;
-      padding: 0 16px !important;
-      border-radius: 13px;
+      min-height: 44px;
+      padding: 0 var(--sp-4) !important;
+      border-radius: var(--r-md);
       border: none;
-      background: linear-gradient(135deg, #10b981, #059669);
-      color: #fff;
-      font-size: 13.5px;
+      background: var(--ios-primary);
+      color: var(--ios-primary-ink);
+      font-size: 15px;
       font-weight: 800;
       white-space: nowrap;
       flex-shrink: 0;
       display: inline-flex !important;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
+      gap: 6px;
+      transition: transform 0.2s ease, opacity 0.2s ease;
     }
+    .ios-float-cta:active { transform: scale(0.97); }
+    .ios-float-cta:disabled { opacity: 0.55; pointer-events: none; }
 
-    /* Native iOS Bottom Tab Bar */
+    /* Native iOS Bottom Tab Bar (3 SVG Tabs) */
     .ios-tabbar {
       position: fixed;
       left: 0;
@@ -1444,60 +1548,68 @@
       z-index: 50;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px));
-      background: rgba(9, 13, 24, 0.92);
-      -webkit-backdrop-filter: blur(24px);
-      backdrop-filter: blur(24px);
-      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      padding: 6px var(--sp-2) calc(8px + env(safe-area-inset-bottom, 0px));
+      background: var(--ios-surface-bar);
+      border-top: 1px solid var(--ios-border);
     }
     .ios-tab-item {
+      position: relative;
       display: flex !important;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px !important;
-      height: 48px;
+      gap: 4px !important;
+      min-height: 50px;
       border: none;
       background: transparent;
-      color: #64748b;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 0 !important;
+      color: var(--ios-text-2);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 0 0 !important;
+      transition: color 0.2s ease, transform 0.2s ease;
     }
-    .ios-tab-item .ico { font-size: 20px; line-height: 1.1; }
-    .ios-tab-item.active { color: #818cf8; }
+    .ios-tab-item:active { transform: scale(0.97); }
+    .ios-tab-item.active { color: var(--ios-primary); }
+    .ios-tab-item.active::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      width: 32px;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--ios-primary);
+    }
 
-    /* Native iOS Slide-Up Bottom Sheet */
+    /* Native iOS Slide-Up Bottom Sheet (85dvh max) */
     .ios-sheet-backdrop {
       position: fixed;
       inset: 0;
       z-index: 80;
-      background: rgba(2, 6, 16, 0.74);
-      -webkit-backdrop-filter: blur(6px);
-      backdrop-filter: blur(6px);
+      background: rgba(2, 6, 16, 0.72);
       display: flex;
       align-items: flex-end;
       justify-content: center;
+      animation: iosFadeIn 0.2s ease;
     }
     .ios-sheet-backdrop.hidden { display: none !important; }
     .ios-sheet {
       width: 100%;
       max-width: 520px;
-      max-height: 90dvh;
-      background: #0e1525;
-      border-radius: 24px 24px 0 0;
-      border-top: 1px solid rgba(148, 163, 184, 0.22);
+      max-height: 85dvh;
+      background: var(--ios-surface);
+      border-radius: var(--r-xl) var(--r-xl) 0 0;
+      border-top: 1px solid var(--ios-border);
       display: flex;
       flex-direction: column;
       overflow: hidden;
-      padding-bottom: env(safe-area-inset-bottom, 0px);
-      box-shadow: 0 -12px 44px rgba(0, 0, 0, 0.65);
+      box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.6);
+      animation: iosSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .ios-sheet-handle {
       width: 40px;
       height: 4px;
       border-radius: 999px;
-      background: rgba(148, 163, 184, 0.35);
+      background: rgba(184, 196, 216, 0.42);
       margin: 10px auto 6px;
       flex-shrink: 0;
     }
@@ -1505,24 +1617,52 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 6px 16px 12px;
-      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      gap: var(--sp-2);
+      padding: var(--sp-2) var(--sp-4) var(--sp-3);
+      border-bottom: 1px solid var(--ios-border);
       flex-shrink: 0;
     }
     .ios-sheet-head-title { min-width: 0; flex: 1; }
+    .ios-sheet-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ios-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .ios-sheet-sub {
+      font-size: 13px;
+      color: var(--ios-text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .ios-sheet-actions {
+      display: flex;
+      align-items: center;
+      gap: var(--sp-2);
+      flex-shrink: 0;
+    }
+    .ios-sheet-actions button {
+      min-height: 44px;
+      padding: 0 12px !important;
+      font-size: 14px;
+      white-space: nowrap;
+    }
     .ios-sheet-body {
-      padding: 14px 14px 28px;
+      padding: var(--sp-4) var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom, 0px));
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       flex: 1;
     }
 
-    /* 2-Column Visual Vertical 1-Tap Skin Cards inside Bottom Sheet */
+    /* 2-Column Vertical Skin Cards inside Bottom Sheet */
     .ios-skin-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 11px;
+      gap: var(--sp-3);
     }
     .ios-skin-card {
       position: relative;
@@ -1531,26 +1671,25 @@
       align-items: stretch !important;
       justify-content: flex-start !important;
       width: 100%;
-      border-radius: 16px;
+      border-radius: var(--r-md);
       overflow: hidden;
-      background: #161f33;
-      border: 2px solid rgba(148, 163, 184, 0.16);
+      background: var(--ios-surface-2);
+      border: 2px solid var(--ios-border);
       padding: 0 !important;
       gap: 0 !important;
       text-align: left;
-      transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      transition: transform 0.2s ease, border-color 0.2s ease;
     }
     .ios-skin-card:active { transform: scale(0.97); }
     .ios-skin-card.selected {
-      border-color: #10b981;
-      background: #122629;
-      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.5), 0 8px 22px rgba(16, 185, 129, 0.24);
+      border-color: var(--ios-primary);
+      background: #102a24;
     }
     .ios-skin-img-box {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 10;
-      background: linear-gradient(145deg, #1b253b, #0c1220);
+      background: #0c1322;
       overflow: hidden;
       flex-shrink: 0;
     }
@@ -1558,54 +1697,44 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      object-position: center 20%;
+      object-position: top;
       display: block;
     }
-    .ios-skin-img-box::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(180deg, rgba(7, 10, 18, 0.12) 0%, transparent 45%, rgba(7, 10, 18, 0.55) 100%);
-      pointer-events: none;
-    }
-    .ios-skin-slot-pill {
-      position: absolute;
-      top: 7px;
-      left: 7px;
-      z-index: 2;
-      padding: 2px 7px;
-      border-radius: 7px;
-      background: rgba(7, 10, 18, 0.78);
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      color: #e2e8f0;
-      font-size: 10.5px;
-      font-weight: 700;
-      font-family: Consolas, monospace;
+    .ios-skin-ph {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--ios-text-2);
+      background: linear-gradient(135deg, #1d293e, #0f172a);
     }
     .ios-skin-check {
       position: absolute;
-      top: 7px;
-      right: 7px;
+      top: 6px;
+      right: 6px;
       z-index: 2;
       padding: 3px 8px;
       border-radius: 999px;
-      background: #10b981;
-      color: #052e16;
-      font-size: 10.5px;
+      background: var(--ios-primary);
+      color: var(--ios-primary-ink);
+      font-size: 12px;
       font-weight: 800;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
     }
     .ios-skin-info {
-      padding: 9px 10px 11px;
+      padding: 10px 10px 12px;
       display: flex;
       flex-direction: column;
-      gap: 3px;
+      gap: 4px;
       width: 100%;
     }
     .ios-skin-title {
-      font-size: 13.5px;
+      font-size: 14.5px;
       font-weight: 700;
-      color: #f8fafc;
+      color: var(--ios-text);
       line-height: 1.3;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -1614,61 +1743,158 @@
       word-break: break-word;
     }
     .ios-skin-id {
-      font-size: 11px;
-      color: #94a3b8;
-      font-family: Consolas, monospace;
+      font-size: 13px;
+      color: var(--ios-text-2);
     }
     .ios-sheet-banner {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 9px 12px;
-      margin-bottom: 12px;
-      border-radius: 13px;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.35);
-      font-size: 12.5px;
+      gap: var(--sp-2);
+      padding: var(--sp-2) var(--sp-3);
+      margin-bottom: var(--sp-3);
+      border-radius: var(--r-md);
+      background: rgba(16, 185, 129, 0.14);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      font-size: 14px;
       color: #a7f3d0;
     }
+    .ios-details-box {
+      margin-top: var(--sp-4);
+      background: var(--ios-surface-2);
+      border: 1px solid var(--ios-border);
+      border-radius: var(--r-md);
+      padding: var(--sp-3);
+    }
+    .ios-details-box summary {
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ios-text);
+      cursor: pointer;
+    }
 
+    /* Projects Screen + visualViewport keyboard-aware dock */
     .ios-card {
-      background: rgba(19, 27, 44, 0.9);
-      border: 1px solid rgba(148, 163, 184, 0.14);
-      border-radius: 18px;
-      padding: 14px;
-      margin-bottom: 12px;
+      background: var(--ios-surface);
+      border: 1px solid var(--ios-border);
+      border-radius: var(--r-lg);
+      padding: var(--sp-4);
+      margin-bottom: var(--sp-3);
     }
     .ios-proj-card {
-      background: rgba(19, 27, 44, 0.92);
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      border-radius: 18px;
-      padding: 14px;
-      margin-bottom: 10px;
+      background: var(--ios-surface);
+      border: 1.5px solid var(--ios-border);
+      border-radius: var(--r-lg);
+      padding: var(--sp-4);
+      margin-bottom: var(--sp-3);
     }
-    .ios-proj-card.active { border-color: #6366f1; }
+    .ios-proj-card.active { border-color: var(--ios-primary); }
+    .ios-proj-create-dock {
+      position: sticky;
+      top: calc(64px + env(safe-area-inset-top, 0px));
+      z-index: 25;
+      background: var(--ios-surface);
+      border: 1px solid var(--ios-border);
+      border-radius: var(--r-lg);
+      padding: var(--sp-4);
+      margin: var(--sp-3) 0;
+      box-shadow: var(--shadow-sm);
+    }
+    body.ios-mobile.ios-kb-open #iosScreenProjects {
+      padding-bottom: calc(var(--ios-kb-offset) + 96px);
+    }
+    body.ios-mobile.ios-kb-open .ios-proj-create-dock {
+      position: fixed;
+      top: auto;
+      left: var(--sp-3);
+      right: var(--sp-3);
+      bottom: calc(var(--ios-kb-offset) + 8px);
+      margin: 0;
+      z-index: 70;
+      border-color: var(--ios-primary);
+      box-shadow: var(--shadow-md);
+    }
+    .ios-zip-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      background: rgba(16, 185, 129, 0.16);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+    .ios-zip-chip.draft {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.4);
+    }
     .ios-btn-full {
       width: 100%;
-      height: 46px;
-      padding: 0 16px !important;
-      border-radius: 14px;
+      min-height: 48px;
+      padding: 0 var(--sp-4) !important;
+      border-radius: var(--r-md);
       border: none;
-      font-size: 15px;
+      font-size: 16px;
       font-weight: 800;
-      color: #fff;
+      color: var(--ios-primary-ink);
       display: inline-flex !important;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      background: linear-gradient(135deg, #10b981, #059669);
-      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+      gap: var(--sp-2);
+      background: var(--ios-primary);
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .ios-btn-full:active { transform: scale(0.97); }
+    .ios-btn-full:disabled { opacity: 0.55; pointer-events: none; }
+
+    /* Non-blocking Toast Banner */
+    .ios-toast {
+      position: fixed;
+      left: var(--sp-4);
+      right: var(--sp-4);
+      top: calc(12px + env(safe-area-inset-top, 0px));
+      z-index: 120;
+      padding: 12px 16px;
+      border-radius: var(--r-md);
+      background: #142b23;
+      border: 1px solid var(--ios-primary);
+      color: #ecfdf5;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      transform: translateY(-14px);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .ios-toast.show { opacity: 1; transform: translateY(0); }
+    .ios-toast.error { background: #32161b; border-color: var(--ios-danger); color: #fee2e2; }
+
+    @keyframes iosFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes iosSlideUp { from { transform: translateY(28px); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
+    @media (prefers-reduced-motion: reduce) {
+      .ios-sheet-backdrop, .ios-sheet, .ios-toast,
+      .ios-hero-card, .ios-skin-card, .ios-pill-primary, .ios-pill-ghost,
+      .ios-float-cta, .ios-icon-btn, .ios-tab-item, .ios-btn-full {
+        animation: none !important;
+        transition: none !important;
+      }
     }
   </style>
 </head>
 <body>
   <!-- ==================== iPHONE 11 PRO MAX MODERN APP SHELL ==================== -->
+  <div id="iosToast" class="ios-toast" role="status" aria-live="polite"></div>
+
   <div id="iosAppShell">
-    <!-- Sticky Frosted Topbar -->
+    <!-- Sticky Compact Header -->
     <div class="ios-topbar">
       <div class="ios-brand">
         <div class="ios-logo">MS</div>
@@ -1678,8 +1904,10 @@
         </div>
       </div>
       <div class="ios-top-right">
-        <span id="iosZstdBadge" class="ios-status-dot">● Zstd</span>
-        <button class="ios-icon-btn" onclick="openIosSettingsSheet()" title="Cài đặt">⚙</button>
+        <span id="iosZstdBadge" class="ios-status-dot">Zstd</span>
+        <button class="ios-icon-btn" onclick="openIosSettingsSheet()" aria-label="Cài đặt" title="Cài đặt">
+          <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
       </div>
     </div>
 
@@ -1687,22 +1915,28 @@
     <div class="ios-main">
       <!-- SCREEN 1: ALL SKIN (DEFAULT) -->
       <div id="iosScreenAllSkin">
-        <div id="iosNoResBanner" class="ios-card hidden" style="border-color:rgba(245,158,11,0.45); background:rgba(245,158,11,0.08);">
-          <div style="font-weight:700; color:#fcd34d; font-size:14px; margin-bottom:4px;">Chưa tìm thấy thư mục res goc</div>
-          <div style="font-size:12.5px; color:#cbd5e1; line-height:1.45; margin-bottom:10px;">
-            Mở app <b>Tệp (Files) → Trên iPhone của tôi → ModSkinPorter → res goc</b> rồi chép thư mục <b>Resources</b> vào, sau đó bấm tải lại.
+        <div id="iosNoResBanner" class="ios-card hidden" style="margin-top:12px; border-color:rgba(245,158,11,0.45); background:rgba(245,158,11,0.08);">
+          <div style="font-weight:700; color:#fcd34d; font-size:15px; margin-bottom:6px;">Chưa tìm thấy thư mục res goc</div>
+          <div style="font-size:13.5px; color:#cbd5e1; line-height:1.45; margin-bottom:12px;">
+            Mở app <b>Tệp → Trên iPhone của tôi → ModSkinPorter → res goc</b> rồi chép thư mục <b>Resources</b> vào, sau đó bấm tải lại.
           </div>
-          <button class="ios-pill-primary" style="width:100%;" onclick="iosReloadAllSkin()">🔄 Tải lại All Skin</button>
+          <button class="ios-pill-primary" style="width:100%;" onclick="iosReloadAllSkin()">Tải lại All Skin</button>
         </div>
 
-        <div class="ios-search-wrap">
-          <span class="ios-search-ico">🔍</span>
-          <input type="search" id="iosHeroSearch" enterkeyhint="search" autocomplete="off" placeholder="Tìm tướng (Nakroth, Tachi, Tulen...)" oninput="renderIosHeroGrid()" onkeydown="if(event.key==='Enter'){this.blur();}" />
-          <button id="iosSearchClear" class="ios-search-clear" onclick="clearIosSearch()">✕</button>
+        <div class="ios-sticky-search">
+          <div class="ios-search-wrap">
+            <span class="ios-search-ico" aria-hidden="true">
+              <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </span>
+            <input type="search" id="iosHeroSearch" enterkeyhint="search" autocomplete="off" placeholder="Tìm tướng (Murad, Nakroth, Tachi...)" oninput="renderIosHeroGrid()" onkeydown="if(event.key==='Enter'){this.blur();}" />
+            <button id="iosSearchClear" class="ios-search-clear" onclick="clearIosSearch()" aria-label="Xóa tìm kiếm">
+              <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
+          </div>
         </div>
 
         <div class="ios-quick-row">
-          <button class="ios-pill-primary" onclick="iosAutoAllNewest()">⚡ Ghép All Skin (Mới nhất)</button>
+          <button class="ios-pill-primary" onclick="iosAutoAllNewest()">Ghép All Skin (Mới nhất)</button>
           <button class="ios-pill-ghost" onclick="iosClearAllPairs()">Xóa giỏ</button>
         </div>
 
@@ -1716,30 +1950,30 @@
 
       <!-- SCREEN 2: PROJECTS & SEND TO 3105 -->
       <div id="iosScreenProjects" class="hidden">
-        <div class="ios-card">
-          <div style="font-size:15px; font-weight:800; margin-bottom:8px;">Tạo dự án mới</div>
+        <div class="ios-proj-create-dock">
+          <div style="font-size:15px; font-weight:700; margin-bottom:8px;">Tạo dự án mới</div>
           <div style="display:flex; gap:8px;">
-            <input type="text" id="iosNewProjName" enterkeyhint="done" placeholder="DU_AN1" style="flex:1; height:42px; font-size:16px; border-radius:12px;" onkeydown="if(event.key==='Enter'){this.blur(); iosCreateProject();}" />
-            <button class="ios-pill-primary" style="flex:0 0 auto; padding:0 16px;" onclick="iosCreateProject()">+ Tạo</button>
+            <input type="text" id="iosNewProjName" enterkeyhint="done" placeholder="DU_AN1" style="flex:1; height:46px; font-size:16px; border-radius:12px; padding:0 12px;" onkeydown="if(event.key==='Enter'){this.blur(); iosCreateProject();}" />
+            <button class="ios-pill-primary" style="flex:0 0 auto; padding:0 18px !important;" onclick="iosCreateProject()">+ Tạo</button>
           </div>
         </div>
         <div id="iosProjectList"></div>
       </div>
 
       <!-- SCREEN 3: PORT RES MOD & TOOLS -->
-      <div id="iosScreenTools" class="hidden">
+      <div id="iosScreenTools" class="hidden" style="padding-top:12px;">
         <div class="ios-card">
-          <div style="font-size:15px; font-weight:800; margin-bottom:6px;">🔄 Chuyển bản Mod cũ → Gốc mới</div>
-          <div style="font-size:12.5px; color:#94a3b8; margin-bottom:12px; line-height:1.45;">
-            Nếu bạn tải gói <span class="mono">res mod</span> cũ (outdate), chép vào thư mục <b>res mod</b> trong Tệp rồi bấm nút dưới — app tự lọc Chống Trận Ảo &amp; xuất <span class="mono">Resources.zip</span> sạch!
+          <div style="font-size:16px; font-weight:700; margin-bottom:6px;">Chuyển bản Mod cũ → Gốc mới</div>
+          <div style="font-size:13.5px; color:var(--ios-text-2); margin-bottom:14px; line-height:1.45;">
+            Chép gói <span class="mono">res mod</span> cũ vào thư mục <b>res mod</b> trong Tệp rồi bấm nút dưới — app tự lọc Chống Trận Ảo &amp; xuất <span class="mono">Resources.zip</span> sạch.
           </div>
-          <button class="ios-pill-primary" style="width:100%;" onclick="iosStartFullPort()">Bắt đầu chuyển Mod → Gốc mới</button>
+          <button id="iosBtnFullPort" class="ios-pill-primary" style="width:100%;" onclick="iosStartFullPort()">Bắt đầu chuyển Mod → Gốc mới</button>
         </div>
 
         <div class="ios-card">
-          <div style="font-size:15px; font-weight:800; margin-bottom:6px;">🧰 Giao diện đầy đủ (Chế độ PC)</div>
-          <div style="font-size:12.5px; color:#94a3b8; margin-bottom:12px;">
-            Mở toàn bộ 3 Tab gốc (Soi Actions XML, Thư viện Skin từ <span class="mono">source</span>, ghép Mod lẻ).
+          <div style="font-size:16px; font-weight:700; margin-bottom:6px;">Giao diện đầy đủ (Chế độ PC)</div>
+          <div style="font-size:13.5px; color:var(--ios-text-2); margin-bottom:14px;">
+            Mở toàn bộ 3 Tab nâng cao (Soi Actions XML, Thư viện Skin từ <span class="mono">source</span>, ghép Mod lẻ).
           </div>
           <button class="ios-pill-ghost" style="width:100%;" onclick="toggleIosDesktopMode(true)">Mở giao diện nâng cao</button>
         </div>
@@ -1748,25 +1982,28 @@
 
     <!-- Floating Cart CTA Bar -->
     <div id="iosFloatBar" class="ios-float-bar hidden">
-      <div class="ios-float-info" onclick="openIosCartSheet()">
-        <div id="iosFloatCount" class="ios-float-count">0 cặp skin</div>
-        <div class="ios-float-sub">Chạm để xem &amp; chỉnh giỏ ›</div>
+      <div class="ios-float-info" onclick="openIosCartSheet()" role="button" tabindex="0">
+        <div id="iosFloatCount" class="ios-float-count">0 skin • 0 tướng</div>
+        <div class="ios-float-sub">Chạm xem giỏ ›</div>
       </div>
-      <button class="ios-float-cta" onclick="iosStartBuild()">Xuất &amp; Gửi 3105 ›</button>
+      <button id="iosFloatCta" class="ios-float-cta" onclick="iosStartBuild()">Xuất &amp; Gửi 3105</button>
     </div>
 
-    <!-- Native iOS Bottom Tab Bar -->
-    <div class="ios-tabbar">
+    <!-- Native iOS Bottom Tab Bar (Uniform SVG Icons) -->
+    <nav class="ios-tabbar" aria-label="Điều hướng chính">
       <button id="iosTabAllSkin" class="ios-tab-item active" onclick="switchIosScreen('allskin')">
-        <span class="ico">✨</span><span>All Skin</span>
+        <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        <span>All Skin</span>
       </button>
       <button id="iosTabProjects" class="ios-tab-item" onclick="switchIosScreen('projects')">
-        <span class="ico">📦</span><span>Dự án</span>
+        <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <span>Dự án</span>
       </button>
       <button id="iosTabTools" class="ios-tab-item" onclick="switchIosScreen('tools')">
-        <span class="ico">🔄</span><span>Chuyển Mod</span>
+        <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        <span>Chuyển Mod</span>
       </button>
-    </div>
+    </nav>
   </div>
 
   <!-- iOS Bottom Sheet: 1-Tap Hero Skin Picker -->
@@ -1775,12 +2012,12 @@
       <div class="ios-sheet-handle"></div>
       <div class="ios-sheet-head">
         <div class="ios-sheet-head-title">
-          <div id="iosSheetHeroTitle" style="font-size:16.5px; font-weight:800; color:#f8fafc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Chọn Skin</div>
-          <div id="iosSheetHeroSub" style="font-size:12px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:2px;">Chạm 1 lần vào skin để thay cho Mặc định</div>
+          <div id="iosSheetHeroTitle" class="ios-sheet-title">Chọn Skin</div>
+          <div id="iosSheetHeroSub" class="ios-sheet-sub">Chạm 1 lần để thay cho Mặc định</div>
         </div>
-        <div style="display:flex; gap:6px; flex-shrink:0;">
-          <button class="ios-pill-ghost" style="height:36px; padding:0 11px !important; font-size:12.5px;" onclick="iosSheetPickNewest()">⚡ Mới nhất</button>
-          <button class="ios-pill-primary" style="flex:0 0 auto; height:36px; padding:0 14px !important; font-size:13px;" onclick="closeIosSheet('iosSkinSheet')">Xong</button>
+        <div class="ios-sheet-actions">
+          <button class="ios-pill-ghost" onclick="iosSheetPickNewest()">Mới nhất</button>
+          <button class="ios-pill-primary" style="flex:0 0 auto;" onclick="closeIosSheet('iosSkinSheet')">Xong</button>
         </div>
       </div>
       <div id="iosSheetSkinBody" class="ios-sheet-body"></div>
@@ -1792,10 +2029,10 @@
     <div class="ios-sheet">
       <div class="ios-sheet-handle"></div>
       <div class="ios-sheet-head">
-        <div style="font-size:16px; font-weight:800;">Giỏ skin đã chọn (<span id="iosCartSheetCnt">0</span>)</div>
-        <div style="display:flex; gap:8px;">
-          <button class="ios-pill-ghost" style="height:34px; padding:0 10px; font-size:12px; color:#fca5a5;" onclick="iosClearAllPairs(); closeIosSheet('iosCartSheet');">Xóa hết</button>
-          <button class="ios-pill-primary" style="flex:0 0 auto; height:34px; padding:0 14px; font-size:12.5px;" onclick="closeIosSheet('iosCartSheet')">Đóng</button>
+        <div class="ios-sheet-title">Giỏ skin đã chọn (<span id="iosCartSheetCnt">0</span>)</div>
+        <div class="ios-sheet-actions">
+          <button class="ios-pill-ghost" style="color:#fca5a5;" onclick="iosClearAllPairs(); closeIosSheet('iosCartSheet');">Xóa hết</button>
+          <button class="ios-pill-primary" style="flex:0 0 auto;" onclick="closeIosSheet('iosCartSheet')">Đóng</button>
         </div>
       </div>
       <div id="iosCartSheetBody" class="ios-sheet-body"></div>
@@ -1807,13 +2044,13 @@
     <div class="ios-sheet">
       <div class="ios-sheet-handle"></div>
       <div class="ios-sheet-head">
-        <div id="iosBuildTitle" style="font-size:16px; font-weight:800;">Đang xuất gói Mod...</div>
-        <button id="iosBuildCloseBtn" class="ios-pill-ghost hidden" style="height:34px; padding:0 12px; font-size:12.5px;" onclick="closeIosSheet('iosBuildSheet')">Đóng</button>
+        <div id="iosBuildTitle" class="ios-sheet-title">Đang xuất gói Mod...</div>
+        <button id="iosBuildCloseBtn" class="ios-pill-ghost hidden" style="min-height:44px; padding:0 14px !important;" onclick="closeIosSheet('iosBuildSheet')">Đóng</button>
       </div>
       <div class="ios-sheet-body">
         <div class="progress-wrap" style="margin-top:0;">
           <div class="progress-head">
-            <span id="iosBuildStatus" style="font-size:13px; color:#cbd5e1;">Đang khởi tạo...</span>
+            <span id="iosBuildStatus" style="font-size:14px; color:var(--ios-text-2);">Đang khởi tạo...</span>
             <span id="iosBuildPct" style="font-weight:800; color:#6ee7b7;">0%</span>
           </div>
           <div class="progress-track" style="height:10px; border-radius:999px;">
@@ -1821,8 +2058,8 @@
           </div>
         </div>
         <div id="iosBuildResultBox" class="hidden" style="margin-top:14px;"></div>
-        <details style="margin-top:12px;">
-          <summary style="font-size:12px; color:#94a3b8; cursor:pointer;">Xem nhật ký chi tiết</summary>
+        <details class="ios-details-box" style="margin-top:14px;">
+          <summary>Xem nhật ký chi tiết</summary>
           <div id="iosBuildLogBox" class="log-box" style="max-height:180px; margin-top:8px;"></div>
         </details>
       </div>
@@ -1834,8 +2071,8 @@
     <div class="ios-sheet">
       <div class="ios-sheet-handle"></div>
       <div class="ios-sheet-head">
-        <div style="font-size:16px; font-weight:800;">⚙ Cài đặt &amp; Thư mục</div>
-        <button class="ios-pill-primary" style="flex:0 0 auto; height:34px; padding:0 14px; font-size:12.5px;" onclick="saveIosSettings()">Lưu</button>
+        <div class="ios-sheet-title">Cài đặt &amp; Thư mục</div>
+        <button class="ios-pill-primary" style="flex:0 0 auto; min-height:44px; padding:0 18px !important;" onclick="saveIosSettings()">Lưu</button>
       </div>
       <div class="ios-sheet-body">
         <div style="font-size:12px; color:#94a3b8; margin-bottom:10px;">
@@ -2605,13 +2842,26 @@
     }
 
     async function api(url, opts = {}) {
-      const res = await fetch(url, {
-        headers: { "Content-Type": "application/json" },
-        ...opts,
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
-      return data;
+      let lastErr = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const res = await fetch(url, {
+            cache: "no-store",
+            headers: { "Content-Type": "application/json", ...(opts.headers || {}) },
+            ...opts,
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+          return data;
+        } catch (err) {
+          lastErr = err;
+          const msg = String(err && err.message ? err.message : err);
+          const isTransient = err instanceof TypeError || /load failed|failed to fetch|network/i.test(msg);
+          if (!isTransient || attempt === 2) throw err;
+          await new Promise((r) => setTimeout(r, 220 * (attempt + 1)));
+        }
+      }
+      throw lastErr;
     }
 
     async function loadDefaults() {
@@ -5041,9 +5291,37 @@
       }
     }
 
+    let iosToastTimer = null;
+    let iosIsBuilding = false;
+    let iosViewportBound = false;
+
+    function showIosToast(msg, isError = false) {
+      const el = document.getElementById("iosToast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.toggle("error", Boolean(isError));
+      el.classList.add("show");
+      if (iosToastTimer) clearTimeout(iosToastTimer);
+      iosToastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+    }
+
+    function bindIosVisualViewport() {
+      if (iosViewportBound || !window.visualViewport) return;
+      iosViewportBound = true;
+      const syncKb = () => {
+        const vv = window.visualViewport;
+        const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+        document.body.style.setProperty("--ios-kb-offset", `${Math.round(kb)}px`);
+        document.body.classList.toggle("ios-kb-open", kb > 90);
+      };
+      window.visualViewport.addEventListener("resize", syncKb);
+      window.visualViewport.addEventListener("scroll", syncKb);
+    }
+
     async function initIosMobileExperience() {
       if (!shouldUseIosMobileUI()) return;
       document.body.classList.add("ios-mobile");
+      bindIosVisualViewport();
       if (!Object.keys(cdnHeroMap).length) loadCdnHeroMedia();
       updateIosZstdBadge();
       await Promise.all([iosReloadAllSkin(), loadCustomProjects()]);
@@ -5058,10 +5336,10 @@
         const res = await api("/api/zstd/status");
         const st = res.data;
         if (st.ready) {
-          el.textContent = "● Zstd OK";
+          el.textContent = "Zstd OK";
           el.classList.remove("warn");
         } else {
-          el.textContent = "● Thiếu Dict";
+          el.textContent = "Thiếu Dict";
           el.classList.add("warn");
         }
       } catch (_) {}
@@ -5175,9 +5453,11 @@
           const relCnt = Math.max(0, (h.released_skin_count || h.skin_count) - 1);
           return `
             <button class="ios-hero-card ${cnt ? "has-pick" : ""}" onclick="openIosHeroSkinSheet(${h.hero_id})">
-              ${av ? `<img src="${av}" alt="${h.name}" loading="lazy" onerror="this.outerHTML='<div class=ios-hero-fallback>${init}</div>'" />` : `<div class="ios-hero-fallback">${init}</div>`}
-              ${cnt ? `<span class="ios-pick-badge">✔ ${cnt}</span>` : ""}
-              <div class="ios-hero-grad">
+              <div class="ios-hero-media">
+                ${av ? `<img src="${av}" alt="${h.name}" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=ios-hero-fallback>${init}</div>'" />` : `<div class="ios-hero-fallback">${init}</div>`}
+                ${cnt ? `<span class="ios-pick-badge">${cnt}</span>` : ""}
+              </div>
+              <div class="ios-hero-body">
                 <div class="ios-hero-name">${h.name}</div>
                 <div class="ios-hero-meta">${relCnt} skin</div>
               </div>
@@ -5190,9 +5470,11 @@
       const sheet = document.getElementById("iosSkinSheet");
       const body = document.getElementById("iosSheetSkinBody");
       const titleEl = document.getElementById("iosSheetHeroTitle");
+      const subEl = document.getElementById("iosSheetHeroSub");
       const hObj = (heroListCache?.heroes || []).find((h) => h.hero_id === heroId);
       titleEl.textContent = hObj ? hObj.name : `Tướng #${heroId}`;
-      body.innerHTML = `<div style="text-align:center; color:#94a3b8; padding:28px 0;">Đang tải danh sách skin...</div>`;
+      subEl.textContent = "Đang nạp danh sách skin...";
+      body.innerHTML = `<div style="text-align:center; color:var(--ios-text-2); padding:32px 0;">Đang tải danh sách skin...</div>`;
       sheet.classList.remove("hidden");
 
       try {
@@ -5202,7 +5484,7 @@
           const mod_dir = document.getElementById("modDir").value.trim();
           const res = await api("/api/heroes/inspect", {
             method: "POST",
-            body: JSON.stringify({ goc_dir, mod_dir, hero_id: heroId }),
+            body: JSON.stringify({ goc_dir, mod_dir, hero_id: heroId, fast: true }),
           });
           d = res.data;
           tab3HeroInspectCache[heroId] = d;
@@ -5210,7 +5492,10 @@
         iosSheetHeroData = d;
         renderIosSkinSheet(d);
       } catch (e) {
-        body.innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+        subEl.textContent = "Không tải được danh sách";
+        body.innerHTML = `
+          <div class="alert alert-error" style="margin-bottom:12px;">${e.message}</div>
+          <button class="ios-pill-primary" style="width:100%;" onclick="delete tab3HeroInspectCache[${heroId}]; openIosHeroSkinSheet(${heroId});">Thử tải lại</button>`;
       }
     }
 
@@ -5232,27 +5517,35 @@
 
       titleEl.textContent = `${d.name} (${nonDefault.length} skin)`;
       subEl.textContent = selectedDonorId
-        ? `Đang chọn: ${selectedName}`
+        ? `Mặc định → ${selectedName}`
         : "Chạm 1 lần vào skin để thay cho Mặc định";
 
-      const heroBg = getHeroAvatarUrl(d);
-
-      const renderCard = (s, badgeText) => {
+      const renderCard = (s, slotLabel) => {
         if (s.skin_name) officialSkinNames[String(s.skin_id)] = s.skin_name;
         const offName = getOfficialSkinName(s.skin_id, s.skin_slot, s.skin_name) || `Trang phục #${s.skin_slot}`;
         const cs = getCdnSkin(d, s.skin_slot, offName);
         const thumb = cs ? (cs.thumb || cs.splash) : null;
         const isPicked = selectedDonorId === s.skin_id;
+        const initials = offName
+          .split(/\s+/)
+          .filter(Boolean)
+          .slice(0, 2)
+          .map((w) => w[0])
+          .join("")
+          .toUpperCase() || String(s.skin_slot);
         return `
           <button class="ios-skin-card ${isPicked ? "selected" : ""}" onclick="iosToggleDefaultSkin(${d.hero_id}, ${s.skin_id})">
-            <div class="ios-skin-img-box" style="${!thumb && heroBg ? `background:linear-gradient(180deg,rgba(15,23,42,.52),rgba(15,23,42,.88)),url('${heroBg}') center 20%/cover;` : ""}">
-              ${thumb ? `<img src="${thumb}" alt="${offName}" loading="lazy" onerror="this.remove()" />` : ""}
-              <span class="ios-skin-slot-pill">${badgeText || ("Slot " + s.skin_slot)}</span>
-              ${isPicked ? `<span class="ios-skin-check">✔ Đã chọn</span>` : ""}
+            <div class="ios-skin-img-box">
+              ${
+                thumb
+                  ? `<img src="${thumb}" alt="${offName}" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=ios-skin-ph>${initials}</div>'" />`
+                  : `<div class="ios-skin-ph">${initials}</div>`
+              }
+              ${isPicked ? `<span class="ios-skin-check">Đang chọn</span>` : ""}
             </div>
             <div class="ios-skin-info">
               <div class="ios-skin-title">${offName}</div>
-              <div class="ios-skin-id">#${s.skin_id}</div>
+              <div class="ios-skin-id">${slotLabel || ("Slot " + s.skin_slot)} • #${s.skin_id}</div>
             </div>
           </button>`;
       };
@@ -5261,19 +5554,18 @@
       const activeBanner = selectedDonorId
         ? `<div class="ios-sheet-banner">
              <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><b>Mặc định → ${selectedName}</b></span>
-             <button class="ios-pill-ghost" style="height:30px; padding:0 10px !important; font-size:12px; color:#fca5a5; border-color:rgba(248,113,113,0.35);" onclick="iosToggleDefaultSkin(${d.hero_id}, ${selectedDonorId})">↩ Bỏ chọn</button>
+             <button class="ios-pill-ghost" style="min-height:44px; padding:0 12px !important; font-size:13px; color:#fca5a5;" onclick="iosToggleDefaultSkin(${d.hero_id}, ${selectedDonorId})">Bỏ chọn</button>
            </div>`
         : "";
 
-      // Optional collapsible multi-skin swap for non-default owned skins
       const extraOpts = nonDefault
         .map((s) => `<option value="${s.skin_id}">${getOfficialSkinName(s.skin_id, s.skin_slot, s.skin_name) || ("Slot " + s.skin_slot)}</option>`)
         .join("");
 
       const unreleasedBlock = unreleasedNamed.length
-        ? `<details style="margin-top:14px; background:rgba(30,41,59,0.45); border:1px solid rgba(148,163,184,0.14); border-radius:14px; padding:10px 12px;">
-             <summary style="font-size:12.5px; font-weight:700; color:#fcd34d; cursor:pointer;">🔮 Skin chưa mở bán ở VN (${unreleasedNamed.length})</summary>
-             <div style="font-size:11.5px; color:#94a3b8; margin:6px 0 10px;">Các slot dự phòng / sắp ra mắt có sẵn trong file game nhưng chưa bán ở Shop VN.</div>
+        ? `<details class="ios-details-box">
+             <summary style="color:#fcd34d;">Skin chưa mở bán ở VN (${unreleasedNamed.length})</summary>
+             <div style="font-size:13px; color:var(--ios-text-2); margin:4px 0 10px;">Các slot dự phòng / sắp ra mắt có sẵn trong file game nhưng chưa bán ở Shop VN.</div>
              <div class="ios-skin-grid">${unreleasedNamed.map((s) => renderCard(s, "Chưa mở")).join("")}</div>
            </details>`
         : "";
@@ -5284,11 +5576,11 @@
         ${unreleasedBlock}
         ${
           nonDefault.length >= 2
-            ? `<details style="margin-top:14px; background:rgba(30,41,59,0.5); border-radius:14px; padding:10px 12px;">
-                <summary style="font-size:12.5px; font-weight:700; color:#93c5fd; cursor:pointer;">+ Ghép thêm cặp cho skin phụ (nâng cao)</summary>
-                <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
-                  <select id="iosAdvTarget" style="height:40px; font-size:14px; border-radius:10px;">${extraOpts}</select>
-                  <select id="iosAdvDonor" style="height:40px; font-size:14px; border-radius:10px;">${extraOpts}</select>
+            ? `<details class="ios-details-box">
+                <summary>+ Ghép thêm cặp cho skin phụ (nâng cao)</summary>
+                <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
+                  <select id="iosAdvTarget" style="height:46px; font-size:16px; border-radius:12px;">${extraOpts}</select>
+                  <select id="iosAdvDonor" style="height:46px; font-size:16px; border-radius:12px;">${extraOpts}</select>
                   <button class="ios-pill-primary" onclick="iosAddAdvancedPair(${d.hero_id})">+ Thêm cặp skin phụ</button>
                 </div>
               </details>`
@@ -5315,13 +5607,13 @@
       const tid = Number(document.getElementById("iosAdvTarget")?.value || 0);
       const did = Number(document.getElementById("iosAdvDonor")?.value || 0);
       if (!tid || !did || tid === did) {
-        alert("Hãy chọn 2 skin khác nhau.");
+        showIosToast("Hãy chọn 2 skin khác nhau.", true);
         return;
       }
       setTab3DirectPair(heroId, tid, String(did));
       renderIosHeroGrid();
       renderIosFloatBar();
-      alert("Đã thêm cặp skin phụ vào giỏ!");
+      showIosToast("Đã thêm cặp skin phụ vào giỏ.");
     }
 
     function iosSheetPickNewest() {
@@ -5339,21 +5631,25 @@
       tab3AutoSelectAllNewest();
       renderIosHeroGrid();
       renderIosFloatBar();
+      showIosToast(`Đã chọn ${directModQueue.length} skin mới nhất.`);
     }
 
     function iosClearAllPairs() {
       tab3ClearAllDirectPairs();
       renderIosHeroGrid();
       renderIosFloatBar();
+      showIosToast("Đã xóa giỏ skin.");
     }
 
     function renderIosFloatBar() {
+      const shell = document.getElementById("iosAppShell");
       const bar = document.getElementById("iosFloatBar");
       const cnt = document.getElementById("iosFloatCount");
       if (!bar || !cnt) return;
       const onAllSkin = !document.getElementById("iosScreenAllSkin")?.classList.contains("hidden");
       const show = shouldUseIosMobileUI() && onAllSkin && directModQueue.length > 0;
       bar.classList.toggle("hidden", !show);
+      if (shell) shell.classList.toggle("has-float", show);
       const hCnt = new Set(directModQueue.map((x) => x.hero_id)).size;
       cnt.textContent = `${directModQueue.length} skin • ${hCnt} tướng`;
     }
@@ -5363,19 +5659,21 @@
       const body = document.getElementById("iosCartSheetBody");
       document.getElementById("iosCartSheetCnt").textContent = String(directModQueue.length);
       if (!directModQueue.length) {
-        body.innerHTML = `<div style="color:#94a3b8; text-align:center; padding:20px;">Giỏ đang trống.</div>`;
+        body.innerHTML = `<div style="color:var(--ios-text-2); text-align:center; padding:24px;">Giỏ đang trống.</div>`;
       } else {
         body.innerHTML = directModQueue
           .map(
             (x) => `
-            <div class="pair-row" style="margin-bottom:8px; padding:10px 12px; border-radius:12px;">
-              <div style="font-size:13px;">
+            <div class="pair-row" style="margin-bottom:10px; padding:10px 12px; border-radius:14px; background:var(--ios-surface-2); border-color:var(--ios-border);">
+              <div style="font-size:14px; flex:1; min-width:0;">
                 <b>${x.hero_name}</b><br/>
-                <span style="color:#94a3b8; font-size:12px;">${x.target_name}</span>
+                <span style="color:var(--ios-text-2); font-size:13px;">${x.target_name}</span>
                 <span style="color:#6ee7b7; font-weight:800;"> → </span>
-                <span style="color:#6ee7b7; font-weight:700; font-size:12.5px;">${x.donor_name}</span>
+                <span style="color:#6ee7b7; font-weight:700; font-size:13.5px;">${x.donor_name}</span>
               </div>
-              <button class="ios-pill-ghost" style="height:32px; padding:0 10px;" onclick="setTab3DirectPair(${x.hero_id}, ${x.target_skin_id}, ''); renderIosHeroGrid(); renderIosFloatBar(); openIosCartSheet();">✕</button>
+              <button class="ios-pill-ghost" style="min-width:44px; min-height:44px; padding:0 !important;" aria-label="Xóa" onclick="setTab3DirectPair(${x.hero_id}, ${x.target_skin_id}, ''); renderIosHeroGrid(); renderIosFloatBar(); openIosCartSheet();">
+                <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+              </button>
             </div>`
           )
           .join("");
@@ -5415,7 +5713,7 @@
       const newInp = document.getElementById("iosNewProjName");
       if (newInp && !newInp.value) newInp.value = suggestedProjectName;
       if (!customProjectsCache.length) {
-        wrap.innerHTML = `<div class="ios-card" style="text-align:center; color:#94a3b8; font-size:13px;">Chưa có dự án nào. Chọn skin ở tab <b>✨ All Skin</b> rồi bấm <b>Xuất &amp; Gửi 3105</b> để tự tạo <b>${suggestedProjectName}</b>!</div>`;
+        wrap.innerHTML = `<div class="ios-card" style="text-align:center; color:var(--ios-text-2); font-size:14px;">Chưa có dự án nào. Chọn skin ở tab <b>All Skin</b> rồi bấm <b>Xuất &amp; Gửi 3105</b> để tự tạo <b>${suggestedProjectName}</b>.</div>`;
         return;
       }
       wrap.innerHTML = customProjectsCache
@@ -5424,17 +5722,22 @@
           const hCnt = (p.selected_hero_ids || []).length;
           return `
             <div class="ios-proj-card ${isAct ? "active" : ""}">
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                <span style="font-size:15.5px; font-weight:800; color:#f8fafc;">📁 ${p.name}</span>
-                ${p.has_zip ? `<span class="badge-mod">ZIP ${fmtBytes(p.zip_bytes)}</span>` : `<span class="badge-warn">Nháp</span>`}
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                <span style="font-size:16px; font-weight:700; color:var(--ios-text); display:inline-flex; align-items:center; gap:8px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                  <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                  ${p.name}
+                </span>
+                ${p.has_zip ? `<span class="ios-zip-chip">ZIP ${fmtBytes(p.zip_bytes)}</span>` : `<span class="ios-zip-chip draft">Nháp</span>`}
               </div>
-              <div style="font-size:12px; color:#94a3b8; margin-bottom:10px;">
+              <div style="font-size:13px; color:var(--ios-text-2); margin-bottom:12px;">
                 ${hCnt} tướng • ${p.updated_at || "Chưa xuất"}
               </div>
               <div style="display:flex; gap:8px;">
-                ${p.has_zip ? `<button class="ios-pill-primary" style="flex:1.4; background:linear-gradient(135deg,#10b981,#059669);" onclick='exportZipToPhone(${JSON.stringify(p.path)})'>📤 Gửi sang 3105</button>` : ""}
+                ${p.has_zip ? `<button class="ios-pill-primary" style="flex:1.4;" onclick='exportZipToPhone(${JSON.stringify(p.path)})'>Gửi sang 3105</button>` : ""}
                 <button class="ios-pill-ghost" style="flex:1;" onclick='iosOpenProject(${JSON.stringify(p.name)})'>Mở / Sửa</button>
-                <button class="ios-pill-ghost" style="color:#fca5a5;" onclick='iosDeleteProject(${JSON.stringify(p.name)})'>🗑</button>
+                <button class="ios-pill-ghost" style="min-width:46px; padding:0 !important; color:#fca5a5;" aria-label="Xóa dự án" onclick='iosDeleteProject(${JSON.stringify(p.name)})'>
+                  <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                </button>
               </div>
             </div>`;
         })
@@ -5453,9 +5756,10 @@
         document.getElementById("iosNewProjName").value = "";
         await loadCustomProjects(res.name);
         renderIosProjects();
+        showIosToast(`Đã tạo dự án ${res.name}.`);
         switchIosScreen("allskin");
       } catch (e) {
-        alert("Lỗi tạo dự án: " + e.message);
+        showIosToast("Lỗi tạo dự án: " + e.message, true);
       }
     }
 
@@ -5464,15 +5768,31 @@
       renderIosHeroGrid();
       renderIosFloatBar();
       renderIosProjects();
+      showIosToast(`Đang mở dự án ${name}.`);
       switchIosScreen("allskin");
     }
 
     async function iosDeleteProject(name) {
       await deleteCustomProject(name);
       renderIosProjects();
+      showIosToast(`Đã xóa dự án ${name}.`);
+    }
+
+    function setIosBuildLocked(locked) {
+      iosIsBuilding = Boolean(locked);
+      const cta = document.getElementById("iosFloatCta");
+      const portBtn = document.getElementById("iosBtnFullPort");
+      if (cta) {
+        cta.disabled = iosIsBuilding;
+        cta.textContent = iosIsBuilding ? "Đang xuất..." : "Xuất & Gửi 3105";
+      }
+      if (portBtn) {
+        portBtn.disabled = iosIsBuilding;
+      }
     }
 
     function openIosBuildProgress(title) {
+      setIosBuildLocked(true);
       document.getElementById("iosBuildTitle").textContent = title;
       document.getElementById("iosBuildStatus").textContent = "Đang khởi tạo...";
       document.getElementById("iosBuildPct").textContent = "0%";
@@ -5508,27 +5828,30 @@
           if (job.status === "done" || job.status === "error") {
             clearInterval(iosBuildTimer);
             iosBuildTimer = null;
+            setIosBuildLocked(false);
             document.getElementById("iosBuildCloseBtn").classList.remove("hidden");
             const resBox = document.getElementById("iosBuildResultBox");
             resBox.classList.remove("hidden");
             if (job.status === "done") {
               const r = job.result;
               const a = r.audit || {};
-              document.getElementById("iosBuildTitle").textContent = "✔ Xuất thành công!";
+              document.getElementById("iosBuildTitle").textContent = "Xuất thành công";
               const zipPath = r.zip ? r.zip.path : joinPath(r.output_dir || document.getElementById("customOutDir").value.trim(), "Resources.zip");
               resBox.innerHTML = `
                 <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
                   <div class="audit-chip"><b>0 trận ảo</b><span>Chống Trận Ảo 100%</span></div>
                   <div class="audit-chip"><b>${a.verif_databins_ok || 234}/${a.verif_databins_ok || 234}</b><span>CRC32 Databin khớp</span></div>
                 </div>
-                <button class="ios-btn-full" onclick='exportZipToPhone(${JSON.stringify(zipPath)})'>📤 Gửi Resources.zip sang app 3105</button>
-                <div style="font-size:11.5px; color:#94a3b8; text-align:center; margin-top:8px;">
+                <button class="ios-btn-full" onclick='exportZipToPhone(${JSON.stringify(zipPath)})'>Gửi Resources.zip sang app 3105</button>
+                <div style="font-size:13px; color:var(--ios-text-2); text-align:center; margin-top:8px;">
                   Đã lưu tại Tệp → ModSkinPorter → output (${r.zip ? fmtBytes(r.zip.bytes) : "ZIP OK"})
                 </div>`;
+              showIosToast("Xuất Resources.zip thành công!");
               loadCustomProjects(activeProject ? activeProject.name : null).then(renderIosProjects);
             } else {
-              document.getElementById("iosBuildTitle").textContent = "✖ Có lỗi xảy ra";
+              document.getElementById("iosBuildTitle").textContent = "Xuất gặp lỗi";
               resBox.innerHTML = `<div class="alert alert-error">${job.error}</div>`;
+              showIosToast("Có lỗi khi xuất gói mod.", true);
             }
           }
         } catch (_) {}
@@ -5536,8 +5859,9 @@
     }
 
     async function iosStartBuild() {
+      if (iosIsBuilding) return;
       if (!directModQueue.length) {
-        alert("Hãy chọn ít nhất 1 skin trước khi xuất.");
+        showIosToast("Hãy chọn ít nhất 1 skin trước khi xuất.", true);
         return;
       }
       const goc_dir = document.getElementById("gocDir").value.trim();
@@ -5558,7 +5882,7 @@
           document.getElementById("customOutDir").value = output_dir;
           await loadCustomProjects(created.name);
         } catch (e) {
-          alert("Lỗi khởi tạo dự án: " + e.message);
+          showIosToast("Lỗi khởi tạo dự án: " + e.message, true);
           return;
         }
       }
@@ -5581,6 +5905,7 @@
         });
         pollIosBuildJob(res.job_id);
       } catch (e) {
+        setIosBuildLocked(false);
         document.getElementById("iosBuildCloseBtn").classList.remove("hidden");
         document.getElementById("iosBuildResultBox").classList.remove("hidden");
         document.getElementById("iosBuildResultBox").innerHTML = `<div class="alert alert-error">${e.message}</div>`;
@@ -5588,11 +5913,12 @@
     }
 
     async function iosStartFullPort() {
+      if (iosIsBuilding) return;
       const goc_dir = document.getElementById("gocDir").value.trim();
       const mod_dir = document.getElementById("modDir").value.trim();
       const output_dir = document.getElementById("outDir").value.trim();
       if (!goc_dir || !mod_dir) {
-        alert("Hãy chép cả thư mục res goc và res mod vào Tệp → ModSkinPorter (hoặc chọn trong ⚙ Cài đặt).");
+        showIosToast("Chép cả res goc và res mod vào Tệp → ModSkinPorter.", true);
         return;
       }
       openIosBuildProgress("Đang chuyển res mod → res goc...");
@@ -5611,6 +5937,7 @@
         });
         pollIosBuildJob(res.job_id);
       } catch (e) {
+        setIosBuildLocked(false);
         document.getElementById("iosBuildCloseBtn").classList.remove("hidden");
         document.getElementById("iosBuildResultBox").classList.remove("hidden");
         document.getElementById("iosBuildResultBox").innerHTML = `<div class="alert alert-error">${e.message}</div>`;
