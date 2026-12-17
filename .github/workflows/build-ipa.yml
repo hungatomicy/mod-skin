@@ -13,8 +13,10 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install XcodeGen
-        run: brew install xcodegen
+      - name: Install XcodeGen (fast)
+        run: |
+          set -euo pipefail
+          HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 brew install xcodegen
 
       - name: Download official BeeWare Python 3.12 iOS support (arm64)
         run: |
@@ -58,6 +60,10 @@ jobs:
           echo "Copying stdlib from: $STDLIB_SRC"
           cp -R "$STDLIB_SRC"/* Vendor/python/stdlib/
           mkdir -p Vendor/python/stdlib/lib-dynload
+          if [ -d /tmp/py-ios-extract/Python.xcframework/ios-arm64/lib-arm64/python3.12 ]; then
+            cp -R /tmp/py-ios-extract/Python.xcframework/ios-arm64/lib-arm64/python3.12/* Vendor/python/stdlib/
+            ls -la Vendor/python/stdlib/lib-dynload | head -n 25
+          fi
           echo "Stdlib files: $(find Vendor/python/stdlib -type f | wc -l)"
 
       - name: Compile official Facebook libzstd.dylib (arm64-apple-ios)
