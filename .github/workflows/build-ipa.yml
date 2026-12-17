@@ -1,0 +1,87 @@
+name: Build iOS IPA (ModSkinPorter)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Download official BeeWare Python 3.12 iOS support (arm64)
+        run: |
+          mkdir -p Vendor/python
+          API_JSON=$(curl -fsSL "https://api.github.com/repos/beeware/Python-Apple-support/releases/latest")
+          TAR_URL=$(python3 -c 'import json,sys; d=json.load(sys.stdin); assets=[a["browser_download_url"] for a in d["assets"] if "Python-3.12-iOS-support" in a["name"] and a["name"].endswith(".tar.gz")]; print(assets[0])' <<< "$API_JSON")
+          echo "Downloading: $TAR_URL"
+          curl -fL "$TAR_URL" -o /tmp/python-ios.tar.gz
+          mkdir -p /tmp/py-ios-extract
+          tar -xzf /tmp/python-ios.tar.gz -C /tmp/py-ios-extract
+          cp -R /tmp/py-ios-extract/Python.xcframework Vendor/Python.xcframework
+          mkdir -p Vendor/python/stdlib
+          cp -R /tmp/py-ios-extract/python-stdlib/* Vendor/python/stdlib/
+          if [ -d /tmp/py-ios-extract/Python.xcframework/ios-arm64/Python.framework/lib/python3.12/lib-dynload ]; then
+            mkdir -p Vendor/python/stdlib/lib-dynload
+            cp -R /tmp/py-ios-extract/Python.xcframework/ios-arm64/Python.framework/lib/python3.12/lib-dynload/* Vendor/python/stdlib/lib-dynload/ || true
+          fi
+
+      - name: Compile official Facebook libzstd.dylib (arm64-apple-ios)
+        run: |
+          curl -fL "https://github.com/facebook/zstd/releases/download/v1.5.6/zstd-1.5.6.tar.gz" -o /tmp/zstd.tar.gz
+          tar -xzf /tmp/zstd.tar.gz -C /tmp
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          CC=$(xcrun --sdk iphoneos --find clang)
+          mkdir -p /tmp/zstd-obj
+          for src in /tmp/zstd-1.5.6/lib/common/*.c /tmp/zstd-1.5.6/lib/compress/*.c /tmp/zstd-1.5.6/lib/decompress/*.c /tmp/zstd-1.5.6/lib/dictBuilder/*.c; do
+            obj="/tmp/zstd-obj/$(basename "$src" .c)_$(echo "$src" | md5).o"
+            "$CC" -arch arm64 -isysroot "$SDK" -miphoneos-version-min=15.0 -O2 -fPIC \
+              -DZSTD_DISABLE_ASM -I/tmp/zstd-1.5.6/lib -I/tmp/zstd-1.5.6/lib/common \
+              -c "$src" -o "$obj"
+          done
+          "$CC" -arch arm64 -isysroot "$SDK" -miphoneos-version-min=15.0 -dynamiclib \
+            -install_name "@rpath/libzstd.dylib" \
+            /tmp/zstd-obj/*.o -o Vendor/libzstd.dylib
+          file Vendor/libzstd.dylib
+
+      - name: Generate Xcode project with XcodeGen
+        run: xcodegen generate
+
+      - name: Build unsigned arm64 iOS app
+        run: |
+          xcodebuild \
+            -project ModSkinPorter.xcodeproj \
+            -scheme ModSkinPorter \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package ModSkinPorter.ipa (TrollStore / ESign / KSign / Sideloadly)
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/ModSkinPorter.app"
+          test -d "$APP_PATH"
+          mkdir -p dist/Payload
+          cp -R "$APP_PATH" dist/Payload/
+          mkdir -p dist/Payload/ModSkinPorter.app/Frameworks
+          cp -f Vendor/libzstd.dylib dist/Payload/ModSkinPorter.app/Frameworks/libzstd.dylib
+          (cd dist && zip -qry ../ModSkinPorter.ipa Payload)
+          ls -lh ModSkinPorter.ipa
+
+      - name: Upload ModSkinPorter.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ModSkinPorter-iOS-IPA
+          path: ModSkinPorter.ipa
+          retention-days: 30
