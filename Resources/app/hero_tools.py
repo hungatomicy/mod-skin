@@ -57,6 +57,45 @@ def load_official_skin_catalog(goc_dir: Path) -> Dict[str, Any]:
                     lk, lv = line.split(" = ", 1)
                     lang[lk.strip()] = lv.strip()
 
+        # Also load HeroSkinShop.bytes to identify official Garena VN published skins
+        # (filters out unreleased/cancelled draft slots like Tachi #54208 & Bolt Baron #59803,
+        # and restores 8 real early skins whose names are empty in heroSkin.bytes).
+        shop_sids: set = set()
+        shop_fallback_names: Dict[int, str] = {}
+        shop_fp = goc_dir / "Databin/Client/Shop/HeroSkinShop.bytes"
+        if shop_fp.is_file():
+            try:
+                shop_dec, _ = zstd_codec.decompress_aov_bytes(shop_fp.read_bytes())
+                shop_tbl = mses_databin.parse_mses(shop_dec)
+                for sr in shop_tbl["recs"]:
+                    if len(sr) < 16:
+                        continue
+                    s_sid, _s_hid = struct.unpack_from("<II", sr, 0)
+                    shop_sids.add(s_sid)
+                    s_hname_b, so = mses_databin._read_len_str(sr, 8)
+                    if so + 4 > len(sr):
+                        continue
+                    s_slot = struct.unpack_from("<I", sr, so)[0]
+                    s_name_b, so = mses_databin._read_len_str(sr, so + 4)
+                    if s_slot == 0:
+                        continue
+                    s_nk = s_name_b.decode("utf-8", errors="replace").rstrip("\x00").strip()
+                    s_nv = lang.get(s_nk, "").replace("\xa0", " ").strip()
+                    if (
+                        s_nv
+                        and not s_nv.startswith("[ex]")
+                        and s_nv not in ("经典", "Original", "Dùng để giữ chỗ", "Trang phục mới")
+                    ):
+                        # Strip leading hero name prefix if present (e.g. "Krixi Công Chúa Bướm" -> "Công Chúa Bướm")
+                        s_hk = s_hname_b.decode("utf-8", errors="replace").rstrip("\x00").strip()
+                        s_hv = lang.get(s_hk, "").replace("\xa0", " ").strip()
+                        if s_hv and s_nv.lower().startswith(s_hv.lower() + " "):
+                            s_nv = s_nv[len(s_hv) + 1:].strip()
+                        if s_nv:
+                            shop_fallback_names[s_sid] = s_nv
+            except Exception:
+                pass
+
         hs_dec, _ = zstd_codec.decompress_aov_bytes(hs_fp.read_bytes())
         tbl = mses_databin.parse_mses(hs_dec)
         hero_names: Dict[int, str] = {}
@@ -78,17 +117,22 @@ def load_official_skin_catalog(goc_dir: Path) -> Dict[str, Any]:
             sk = sname_b.decode("utf-8", errors="replace").rstrip("\x00").strip()
             pic_id = picid_b.decode("utf-8", errors="replace").rstrip("\x00").strip()
 
-            hn = lang.get(hk, "").strip()
-            sn = lang.get(sk, "").strip()
+            hn = lang.get(hk, "").replace("\xa0", " ").strip()
+            sn = lang.get(sk, "").replace("\xa0", " ").strip()
 
             if hn and not hn.startswith("[ex]") and hid not in hero_names:
                 hero_names[hid] = hn
 
-            unreleased = (not sn) or sn.startswith("[ex]") or sn.isdigit()
-            clean_sn = "" if unreleased else sn
+            bad_hs = (not sn) or sn.startswith("[ex]") or sn.isdigit()
+            clean_sn = "" if bad_hs else sn
+            if not clean_sn and sid in shop_fallback_names:
+                clean_sn = shop_fallback_names[sid]
             if slot == 0 and not clean_sn:
                 clean_sn = "Mặc định"
-                unreleased = False
+
+            in_shop = (slot == 0) or (not shop_sids) or (sid in shop_sids)
+            is_evo_dup = (hid < 700 and slot >= 30)
+            unreleased = (not clean_sn) or (slot > 0 and not in_shop) or is_evo_dup
 
             skins[sid] = {
                 "skin_id": sid,
@@ -96,6 +140,7 @@ def load_official_skin_catalog(goc_dir: Path) -> Dict[str, Any]:
                 "slot": slot,
                 "name": clean_sn,
                 "pic_id": pic_id,
+                "in_shop": in_shop,
                 "unreleased": unreleased,
             }
             if clean_sn:
@@ -565,6 +610,7 @@ def inspect_hero(goc_root: str, hero_id: int, mod_root: Optional[str] = None) ->
                     "skin_slot": cid - lo,
                     "skin_name": oskin.get("name", ""),
                     "pic_id": oskin.get("pic_id", ""),
+                    "in_shop": bool(oskin.get("in_shop", True)),
                     "unreleased": bool(oskin.get("unreleased", False)),
                     "goc_paths": g_paths,
                     "mod_added": added,
