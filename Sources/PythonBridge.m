@@ -10,29 +10,39 @@ static BOOL sServerStarted = NO;
     return paths.firstObject ?: NSTemporaryDirectory();
 }
 
++ (void)ensureWorkspaceNow {
+    [self prepareWorkspaceDirectories:[self documentsRootPath]];
+}
+
 + (void)prepareWorkspaceDirectories:(NSString *)docsRoot {
     NSFileManager *fm = [NSFileManager defaultManager];
-    NSArray<NSString *> *subs = @[@"res goc", @"source", @"SkinLibrary", @"output"];
+    NSArray<NSString *> *subs = @[@"res goc", @"res mod", @"source", @"SkinLibrary", @"output"];
     for (NSString *sub in subs) {
         NSString *full = [docsRoot stringByAppendingPathComponent:sub];
         [fm createDirectoryAtPath:full withIntermediateDirectories:YES attributes:nil error:nil];
     }
 
-    NSString *readmePath = [docsRoot stringByAppendingPathComponent:@"HUONG_DAN_NHANH.txt"];
-    if (![fm fileExistsAtPath:readmePath]) {
-        NSString *guide =
-            @"AoV Mod Skin Porter - Huong dan nhanh tren iPhone:\n"
-            @"1. Chep thu muc 'Resources' (res goc 1.64.1) vao thu muc 'res goc' ben canh.\n"
-            @"2. Mo app ModSkinPorter -> Tab 3 -> chon All Skin -> bam Xuat Du an.\n"
-            @"3. Bam 'Tai / Gui Resources.zip sang app 3105' de cai vao Lien Quan!\n";
-        [guide writeToFile:readmePath atomically:YES encoding:NSUTF8StringEncoding error:nil];
-    }
+    // Apple Files (Tep) hides an app's Documents folder until at least 1 real file exists inside it!
+    NSDictionary<NSString *, NSString *> *markers = @{
+        @"HUONG_DAN_NHANH.txt":
+            @"AoV Mod Skin Porter - Thu muc tren iPhone (Tep -> Tren iPhone cua toi -> ModSkinPorter):\n"
+            @"1. res goc  : Chep thu muc 'Resources' goc moi nhat vao day.\n"
+            @"2. res mod  : Chep thu muc 'Resources' mod cu (outdate) vao day neu muon Chuyen Mod.\n"
+            @"3. output   : Chua cac du an DU_AN1, DU_AN2... va file Resources.zip sau khi xuat.\n"
+            @"4. source   : Chua nhieu goi res mod neu muon tong hop Thu vien Skin.\n",
+        @"res goc/CHEP_Resources_GOC_VAO_DAY.txt":
+            @"Chep thu muc Resources/1.64.1 (ban goc sach) vao thu muc res goc nay.\n",
+        @"res mod/CHEP_Resources_MOD_VAO_DAY.txt":
+            @"Chep thu muc Resources/1.64.1 (ban mod outdate) vao thu muc res mod nay.\n",
+        @"output/FILE_ZIP_XUAT_O_DAY.txt":
+            @"Cac du an DU_AN1, DU_AN2 va Resources.zip se duoc luu tai day.\n",
+    };
 
-    NSString *resHint = [[docsRoot stringByAppendingPathComponent:@"res goc"]
-                         stringByAppendingPathComponent:@"CHEP_THU_MUC_Resources_VAO_DAY.txt"];
-    if (![fm fileExistsAtPath:resHint]) {
-        [@"Chep thu muc Resources/1.64.1 vao thu muc nay.\n"
-         writeToFile:resHint atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    for (NSString *rel in markers) {
+        NSString *path = [docsRoot stringByAppendingPathComponent:rel];
+        if (![fm fileExistsAtPath:path]) {
+            [markers[rel] writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        }
     }
 }
 
@@ -83,11 +93,12 @@ static BOOL sServerStarted = NO;
         PyConfig config;
         PyConfig_InitIsolatedConfig(&config);
         config.write_bytecode = 0;
-        config.install_signal_handlers = 0;
+        config.install_signal_handlers = 0; // Mandatory when initializing Python on a non-main thread!
         config.module_search_paths_set = 1;
 
         PyConfig_SetBytesString(&config, &config.home, pyHome.UTF8String);
         if (execPath) {
+            // PEP 730 AppleFrameworkLoader resolves Frameworks/*.framework relative to sys.executable's directory!
             PyConfig_SetBytesString(&config, &config.executable, execPath.UTF8String);
         }
 
@@ -152,6 +163,7 @@ static BOOL sServerStarted = NO;
             return;
         }
 
+        // Release GIL so Python worker threads can handle HTTP requests concurrently
         PyEval_SaveThread();
 
         dispatch_async(dispatch_get_main_queue(), ^{
