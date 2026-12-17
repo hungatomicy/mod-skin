@@ -112,13 +112,14 @@ def detect_default_paths() -> Dict[str, Any]:
         except Exception:
             pass
     if IS_IOS:
-        try:
-            goc.mkdir(parents=True, exist_ok=True)
-        except Exception:
-            pass
+        for d in (goc, mod):
+            try:
+                d.mkdir(parents=True, exist_ok=True)
+            except Exception:
+                pass
     return {
         "goc": str(goc) if (goc.exists() or IS_IOS) else "",
-        "mod": str(mod) if mod.exists() else "",
+        "mod": str(mod) if (mod.exists() or IS_IOS) else "",
         "output": str(out),
         "source": str(src),
         "library": str(lib),
