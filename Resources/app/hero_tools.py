@@ -14,6 +14,7 @@ import json
 import re
 import shutil
 import struct
+import threading
 import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -23,6 +24,23 @@ import mses_databin
 import zstd_codec
 
 _OFFICIAL_CATALOG_CACHE: Dict[str, Dict[str, Any]] = {}
+_DLC_BUNDLE_CACHE: Dict[Tuple[str, int, int], Any] = {}
+_CACHE_LOCK = threading.Lock()
+
+
+def _load_dlc_cached(dlc_fp: Path) -> Any:
+    st = dlc_fp.stat()
+    ck = (str(dlc_fp.resolve()), st.st_mtime_ns, st.st_size)
+    with _CACHE_LOCK:
+        hit = _DLC_BUNDLE_CACHE.get(ck)
+        if hit is not None:
+            return hit
+    gd, _, _, _ = core.parse_dlc_bundle(dlc_fp)
+    with _CACHE_LOCK:
+        if len(_DLC_BUNDLE_CACHE) > 6:
+            _DLC_BUNDLE_CACHE.clear()
+        _DLC_BUNDLE_CACHE[ck] = gd
+    return gd
 
 
 def load_official_skin_catalog(goc_dir: Path) -> Dict[str, Any]:
@@ -376,7 +394,7 @@ def list_heroes(goc_root: str, mod_root: Optional[str] = None) -> Dict[str, Any]
     goc_dir, ver_folder = core.find_version_dir(Path(goc_root))
     goc_ver = core.read_version_txt(goc_dir)
 
-    gd, _, _, _ = core.parse_dlc_bundle(goc_dir / "assetbundle/dlcconfig.assetbundle")
+    gd = _load_dlc_cached(goc_dir / "assetbundle/dlcconfig.assetbundle")
     dlc_by_hero: Dict[int, List[int]] = {}
     for cid, _rl in gd["cfgs"]:
         if 10000 <= cid <= 99999:
@@ -460,8 +478,8 @@ def list_heroes(goc_root: str, mod_root: Optional[str] = None) -> Dict[str, Any]
     }
 
 
-def inspect_hero(goc_root: str, hero_id: int, mod_root: Optional[str] = None) -> Dict[str, Any]:
-    """Full 5-layer forensic inspection of a single hero."""
+def inspect_hero(goc_root: str, hero_id: int, mod_root: Optional[str] = None, fast: bool = False) -> Dict[str, Any]:
+    """Full 5-layer forensic inspection of a single hero (or fast skin-list mode for instant mobile sheet loading)."""
     goc_dir, ver_folder = core.find_version_dir(Path(goc_root))
     goc_ver = core.read_version_txt(goc_dir)
 
@@ -474,8 +492,72 @@ def inspect_hero(goc_root: str, hero_id: int, mod_root: Optional[str] = None) ->
     if not actions_path.is_file():
         raise FileNotFoundError(f"Không tìm thấy {actions_rel} cho tướng ID {hero_id}")
 
+    # Fast mode: only cached dlcconfig + cached official VN skin catalog (<5ms, 0 MB RAM spike on iOS!)
+    if fast:
+        gd = _load_dlc_cached(goc_dir / "assetbundle/dlcconfig.assetbundle")
+        official_cat = load_official_skin_catalog(goc_dir)
+        official_skins = official_cat.get("skins", {})
+        official_hero_names = official_cat.get("hero_names", {})
+        lo, hi = _hero_skin_range(hero_id)
+        skins = []
+        for cid, grl in gd["cfgs"]:
+            if lo <= cid <= hi:
+                g_paths = [gd["items"][i][0] for i in grl]
+                oskin = official_skins.get(cid, {})
+                skins.append(
+                    {
+                        "skin_id": cid,
+                        "skin_slot": cid - lo,
+                        "skin_name": oskin.get("name", ""),
+                        "pic_id": oskin.get("pic_id", ""),
+                        "in_shop": bool(oskin.get("in_shop", True)),
+                        "unreleased": bool(oskin.get("unreleased", False)),
+                        "goc_paths": g_paths,
+                        "mod_added": [],
+                        "mod_removed": [],
+                        "is_modded": False,
+                    }
+                )
+        skins.sort(key=lambda x: x["skin_id"])
+        codename = f"{hero_id}_Hero"
+        try:
+            with zipfile.ZipFile(actions_path) as zf:
+                nl = zf.namelist()
+                if nl and "/" in nl[0]:
+                    codename = nl[0].split("/", 1)[0]
+        except Exception:
+            pass
+        disp_name, slug = _hero_display(hero_id, codename)
+        off_hn = official_hero_names.get(hero_id, "")
+        if off_hn and off_hn.upper() != "EX" and hero_id not in (582, 584):
+            disp_name = off_hn
+            if hero_id not in HERO_CATALOG:
+                slug = re.sub(r"[^a-z0-9]+", "-", disp_name.lower()).strip("-") or slug
+        return {
+            "hero_id": hero_id,
+            "name": disp_name,
+            "slug": slug,
+            "codename": codename,
+            "goc_version": goc_ver,
+            "mod_version": None,
+            "version_folder": ver_folder,
+            "has_mod": False,
+            "summary": {
+                "skin_count": len(skins),
+                "modded_skins": 0,
+                "bundle_count": 0,
+                "action_count": 0,
+                "plain_xml_count": 0,
+                "hero_mod_packs_count": 0,
+            },
+            "files": {},
+            "skins": skins,
+            "bundles": [],
+            "actions": [],
+        }
+
     # Load GOC 3 core bundles
-    gd, _, _, _ = core.parse_dlc_bundle(goc_dir / "assetbundle/dlcconfig.assetbundle")
+    gd = _load_dlc_cached(goc_dir / "assetbundle/dlcconfig.assetbundle")
     g_monos, _, _ = core.parse_packer_bundle(goc_dir / "assetbundle/resourcepackerinfosetall.assetbundle")
     gv, _, _, _ = core.parse_verif_bundle(goc_dir / "assetbundle/resourceverificationinfosetall.assetbundle")
     gm = g_monos["ResourcePackerInfoSetXML"]

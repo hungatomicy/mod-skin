@@ -149,26 +149,93 @@ def _swap_actorinfo_bdom(
     orig_skins = copy.deepcopy(skin_prefab["children"])
     base_sid = hero_id * 100
 
-    ROOT_TO_SKIN = [
+    ROOT_TO_SKIN_RENAMED = [
         ("ArtPrefabLOD", "ArtSkinPrefabLOD"),
         ("ArtPrefabLODEx", "ArtSkinPrefabLODEx"),
         ("ArtLobbyShowLOD", "ArtSkinLobbyShowLOD"),
         ("ArtLobbyIdleShowLOD", "ArtSkinLobbyIdleShowLOD"),
-        ("ArtSkinLobbyShowCamera", "ArtSkinLobbyShowCamera"),
         ("ArtEnemyPrefabLOD", "ArtEnemySkinPrefabLOD"),
         ("ArtEnemyPrefabLODEx", "ArtEnemySkinPrefabLODEx"),
+        # CRITICAL ANTI-T-POSE MAPPING: SkinPrefab uses `useNewMecanim`,
+        # while default slot 0 (root ActorInfo) uses `oriSkinUseNewMecanim`!
+        ("oriSkinUseNewMecanim", "useNewMecanim"),
     ]
+
+    ROOT_TO_SKIN_SAME = [
+        "ArtSkinLobbyShowCamera",
+        "ArtSkinLobbyNode",
+        "ArtSkinLobbyShowMovie",
+        "ArtSkinLobbyShowHighMovie",
+        "ArtSkinLobbyShowMediumMovie",
+        "PreloadAnimatorEffects",
+        "useStateDrivenMecanim",
+        "ignoreActorInfoAnimatorSetting",
+        "isHokSkin",
+        "hasHokCameraAnim",
+        "dontUseBaseRes",
+        "bUseCodeAnimComponent",
+        "LookAt",
+        "LightConfig",
+        "LobbyScale",
+        "TransConfigs",
+        "IdleShowConfigs",
+        "CrossFadeTime",
+        "Cam02InterpolateTime",
+        "Cam02InterpolateDuration",
+        "bDisableDirLight",
+        "bUnityLight",
+        "bShadowCameraFollowLobbyActor",
+        "bDisableCameraOnLoaded",
+        "bShouldPlaySecondComeAnim",
+        "MSAA",
+        "enemyCampUseDifferentArtSkinPrefab",
+    ]
+
+    # Optional skin-specific flags on root that should be cleared if donor omits them
+    # (prevents old default-skin lobby/HoK/movie/Mecanim flags from clashing with donor!)
+    ROOT_CLEAR_IF_ABSENT = {
+        "oriSkinUseNewMecanim",
+        "ArtSkinLobbyNode",
+        "ArtSkinLobbyShowMovie",
+        "ArtSkinLobbyShowHighMovie",
+        "ArtSkinLobbyShowMediumMovie",
+        "PreloadAnimatorEffects",
+        "isHokSkin",
+        "hasHokCameraAnim",
+        "dontUseBaseRes",
+        "ignoreActorInfoAnimatorSetting",
+        "bDisableDirLight",
+        "bUnityLight",
+        "bShadowCameraFollowLobbyActor",
+        "bDisableCameraOnLoaded",
+        "bShouldPlaySecondComeAnim",
+        "MSAA",
+        "enemyCampUseDifferentArtSkinPrefab",
+    }
+
+    def _remove_child(parent: Dict[str, Any], child_name: str) -> None:
+        parent["children"] = [c for c in parent["children"] if c.get("name") != child_name]
+
+    def _is_true_bool_node(node: Optional[Dict[str, Any]]) -> bool:
+        if node is None:
+            return False
+        raw_v = mses_databin.dump_bdom(node).decode("utf-8", errors="ignore")
+        return "VTrue" in raw_v or "True" in raw_v
 
     def get_skin_element(skin_id: int) -> Optional[Dict[str, Any]]:
         slot = skin_id - base_sid
         if slot == 0:
             ch = []
-            for rname, sname in ROOT_TO_SKIN:
+            for rname, sname in ROOT_TO_SKIN_RENAMED:
                 rn = _find_child(orig_root, rname)
                 if rn is not None:
                     c = copy.deepcopy(rn)
                     c["name"] = sname
                     ch.append(c)
+            for fname in ROOT_TO_SKIN_SAME:
+                rn = _find_child(orig_root, fname)
+                if rn is not None:
+                    ch.append(copy.deepcopy(rn))
             return {"name": "Element", "attrs": [], "val": b"", "children": ch}
         idx = _resolve_skin_prefab_index(orig_skins, hero_id, skin_id, (dlc_cfgs or {}).get(skin_id))
         if idx is not None and 0 <= idx < len(orig_skins):
@@ -186,10 +253,37 @@ def _swap_actorinfo_bdom(
             continue
 
         if t_slot == 0:
-            for rname, sname in ROOT_TO_SKIN:
+            # 1. Copy renamed root <-> skin fields (includes ArtPrefabLOD + oriSkinUseNewMecanim!)
+            for rname, sname in ROOT_TO_SKIN_RENAMED:
                 dn = _find_child(donor_elem, sname)
                 if dn is not None:
                     _replace_or_set_child(tree, rname, dn)
+                elif rname in ROOT_CLEAR_IF_ABSENT:
+                    _remove_child(tree, rname)
+
+            # 2. Copy all animation/Mecanim/HoK/camera/movie/lighting/scale fields
+            for fname in ROOT_TO_SKIN_SAME:
+                dn = _find_child(donor_elem, fname)
+                if dn is not None:
+                    _replace_or_set_child(tree, fname, dn)
+                elif fname in ROOT_CLEAR_IF_ABSENT:
+                    _remove_child(tree, fname)
+
+            # 3. Clean up conflicting legacy animator flags on root:
+            #    - If root had `useNewMecanim`, convert to `oriSkinUseNewMecanim` (matches res mod on Tachi 542)
+            #    - If donor enables `useStateDrivenMecanim` or `ignoreActorInfoAnimatorSetting`,
+            #      remove legacy `useMecanim` on root so Unity uses the donor's StateDrivenMecanim controller!
+            root_unm = _find_child(tree, "useNewMecanim")
+            if root_unm is not None:
+                if _find_child(tree, "oriSkinUseNewMecanim") is None and _is_true_bool_node(root_unm):
+                    _replace_or_set_child(tree, "oriSkinUseNewMecanim", root_unm)
+                _remove_child(tree, "useNewMecanim")
+
+            donor_sdm = _is_true_bool_node(_find_child(donor_elem, "useStateDrivenMecanim"))
+            donor_ign = _is_true_bool_node(_find_child(donor_elem, "ignoreActorInfoAnimatorSetting"))
+            if donor_sdm or donor_ign:
+                _remove_child(tree, "useMecanim")
+
             changed = True
         else:
             t_idx = _resolve_skin_prefab_index(orig_skins, hero_id, tid, (dlc_cfgs or {}).get(tid))
@@ -681,6 +775,9 @@ def build_direct_skin_mod(
             info_hash_set = {h: ext for h, ext in info_pack["items"]}
             with zipfile.ZipFile(info_fp, "r") as zf:
                 for entry_name in zf.namelist():
+                    # Never overwrite tutorial actorinfo variants (matches res mod)
+                    if "tutor" in entry_name.lower():
+                        continue
                     no_ext = entry_name.rsplit(".", 1)[0]
                     # Try both exact path and `prefab_characters/<entry>` variants
                     hcode = None

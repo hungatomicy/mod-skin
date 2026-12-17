@@ -343,6 +343,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Connection", "close")
         self.end_headers()
         self.wfile.write(body)
 
@@ -548,7 +549,8 @@ class Handler(BaseHTTPRequestHandler):
                 goc = body.get("goc_dir", "").strip()
                 mod = body.get("mod_dir", "").strip() or None
                 hero_id = int(body.get("hero_id"))
-                data = hero_tools.inspect_hero(goc, hero_id, mod)
+                fast = bool(body.get("fast", False))
+                data = hero_tools.inspect_hero(goc, hero_id, mod, fast=fast)
                 self._send_json({"ok": True, "data": data})
             except Exception as e:
                 self._send_json({"ok": False, "error": str(e)}, status=400)
