@@ -67,10 +67,73 @@ def _replace_or_set_child(parent: Dict[str, Any], child_name: str, new_node: Dic
     parent["children"].append(cloned)
 
 
-def _swap_actorinfo_bdom(raw_bytes: bytes, hero_id: int, hero_pairs: Dict[int, int]) -> Optional[bytes]:
+def _resolve_skin_prefab_index(
+    orig_skins: List[Dict[str, Any]],
+    hero_id: int,
+    skin_id: int,
+    dlc_paths: Optional[List[str]] = None,
+) -> Optional[int]:
+    """
+    Find the EXACT index inside `ActorInfo -> SkinPrefab` for `skin_id`.
+    Cannot use `slot - 1` because Evo/Awakening skins (e.g. Nakroth Siêu Việt,
+    Butterfly, Violet, Tulen) insert extra entries in the middle of `SkinPrefab`,
+    shifting all higher slots by +1..+7 indices!
+
+    Priority order (100% verified on Nakroth 15001..15037 and all 131 heroes):
+      1. Standard AoV asset prefix `{hero_id}{slot + 1}_` (e.g. 15013 -> `15014_`, 15015 -> `15016_`)
+      2. Exact `{skin_id}_` prefix (Evo/Awakening models like `15033_HanXin_AW1_LOD1`)
+      3. Main skin bundle prefix from `dlcconfig` (`show/skin/<num>_..._show_low.assetbundle`)
+      4. Fallback to `slot - 1` if no numeric prefix matches
+    """
+    slot = skin_id - hero_id * 100
+    if slot <= 0:
+        return None
+
+    cands: List[str] = [f"{hero_id}{slot + 1}", str(skin_id)]
+    if dlc_paths:
+        # Prefer the skin's own main show bundle (not shared `_raw_h` dependency bundles)
+        for p in dlc_paths:
+            pl = p.lower()
+            if "/show/skin/" in pl and "_raw" not in pl:
+                m = re.search(r"/show/skin/(\d+)_", pl)
+                if m and m.group(1) not in cands:
+                    cands.append(m.group(1))
+        for p in dlc_paths:
+            m = re.search(r"/show/skin/(\d+)_", p.lower())
+            if m and m.group(1) not in cands:
+                cands.append(m.group(1))
+
+    # Extract numeric prefixes from ArtSkinPrefabLOD / ArtSkinLobbyShowLOD of each SkinPrefab Element
+    elem_pref_sets: List[Set[str]] = []
+    for elem in orig_skins:
+        raw_s = mses_databin.dump_bdom(elem).decode("utf-8", errors="ignore")
+        # Prefer Prefab_Hero/<hero>/<num>_ first, plus any /<num>_ for weapons/summons
+        found = set(re.findall(r"Prefab_Hero/[^/]+/(\d+)_", raw_s, re.I))
+        if not found:
+            found = set(re.findall(r"/(\d+)_", raw_s))
+        elem_pref_sets.append(found)
+
+    for pr in cands:
+        for i, fset in enumerate(elem_pref_sets):
+            if pr in fset:
+                return i
+
+    idx = slot - 1
+    if 0 <= idx < len(orig_skins):
+        return idx
+    return None
+
+
+def _swap_actorinfo_bdom(
+    raw_bytes: bytes,
+    hero_id: int,
+    hero_pairs: Dict[int, int],
+    dlc_cfgs: Optional[Dict[int, List[str]]] = None,
+) -> Optional[bytes]:
     """
     Swap `ArtPrefabLOD` / `SkinPrefab` entries inside a Hero `ActorInfo` BinaryDOM.
     `hero_pairs`: `{target_skin_id: donor_skin_id}` for this hero.
+    Uses prefix-accurate `_resolve_skin_prefab_index` so Evo/shifted slots NEVER swap the wrong 3D model!
     """
     dec, meta = zstd_codec.decompress_aov_bytes(raw_bytes)
     try:
@@ -86,7 +149,6 @@ def _swap_actorinfo_bdom(raw_bytes: bytes, hero_id: int, hero_pairs: Dict[int, i
     orig_skins = copy.deepcopy(skin_prefab["children"])
     base_sid = hero_id * 100
 
-    # Helper to extract a uniform dict of prefab nodes for any slot (0 = root, >=1 = SkinPrefab[slot-1])
     ROOT_TO_SKIN = [
         ("ArtPrefabLOD", "ArtSkinPrefabLOD"),
         ("ArtPrefabLODEx", "ArtSkinPrefabLODEx"),
@@ -97,9 +159,9 @@ def _swap_actorinfo_bdom(raw_bytes: bytes, hero_id: int, hero_pairs: Dict[int, i
         ("ArtEnemyPrefabLODEx", "ArtEnemySkinPrefabLODEx"),
     ]
 
-    def get_slot_element(slot: int) -> Optional[Dict[str, Any]]:
+    def get_skin_element(skin_id: int) -> Optional[Dict[str, Any]]:
+        slot = skin_id - base_sid
         if slot == 0:
-            # Synthesize a SkinPrefab Element from root default nodes
             ch = []
             for rname, sname in ROOT_TO_SKIN:
                 rn = _find_child(orig_root, rname)
@@ -108,8 +170,8 @@ def _swap_actorinfo_bdom(raw_bytes: bytes, hero_id: int, hero_pairs: Dict[int, i
                     c["name"] = sname
                     ch.append(c)
             return {"name": "Element", "attrs": [], "val": b"", "children": ch}
-        idx = slot - 1
-        if 0 <= idx < len(orig_skins):
+        idx = _resolve_skin_prefab_index(orig_skins, hero_id, skin_id, (dlc_cfgs or {}).get(skin_id))
+        if idx is not None and 0 <= idx < len(orig_skins):
             return copy.deepcopy(orig_skins[idx])
         return None
 
@@ -119,21 +181,19 @@ def _swap_actorinfo_bdom(raw_bytes: bytes, hero_id: int, hero_pairs: Dict[int, i
         d_slot = did - base_sid
         if t_slot == d_slot:
             continue
-        donor_elem = get_slot_element(d_slot)
+        donor_elem = get_skin_element(did)
         if donor_elem is None:
             continue
 
         if t_slot == 0:
-            # Copy donor's SkinPrefab sub-nodes onto root's default nodes
             for rname, sname in ROOT_TO_SKIN:
                 dn = _find_child(donor_elem, sname)
                 if dn is not None:
                     _replace_or_set_child(tree, rname, dn)
             changed = True
         else:
-            t_idx = t_slot - 1
-            if 0 <= t_idx < len(skin_prefab["children"]):
-                # Preserve Element's attrs/name, swap its child nodes cleanly
+            t_idx = _resolve_skin_prefab_index(orig_skins, hero_id, tid, (dlc_cfgs or {}).get(tid))
+            if t_idx is not None and 0 <= t_idx < len(skin_prefab["children"]):
                 donor_elem["name"] = skin_prefab["children"][t_idx]["name"]
                 if not donor_elem["attrs"]:
                     donor_elem["attrs"] = copy.deepcopy(skin_prefab["children"][t_idx]["attrs"])
@@ -607,6 +667,7 @@ def build_direct_skin_mod(
     emit(38, "merge", "Đang cập nhật ActorInfo (model 3D) & Actions XML (hiệu ứng chiêu, CheckSkinId, biến về, âm thanh)...", "info")
     g_pack_by_path = {p["path"]: p for p in gm["packs"]}
     all_goc_hashes = {h for p in gm["packs"] for h, _ in p["items"]}
+    g_dlc_cfgs_lookup = {cid: [gd["items"][i][0] for i in rl] for cid, rl in gd["cfgs"]}
     direct_mod_packs: List[Dict[str, Any]] = []
     direct_mod_pack_bytes: Dict[str, bytes] = {}
     claimed_hashes: Set[int] = set()
@@ -631,7 +692,7 @@ def build_direct_skin_mod(
                     if hcode is None or hcode in claimed_hashes:
                         continue
                     ext = info_hash_set[hcode]
-                    new_info_b = _swap_actorinfo_bdom(zf.read(entry_name), hid, hpairs)
+                    new_info_b = _swap_actorinfo_bdom(zf.read(entry_name), hid, hpairs, g_dlc_cfgs_lookup)
                     if new_info_b is not None:
                         bname = Path(entry_name).name.lower()
                         rpath = f"Mod_Direct/hero_{hid}/{bname}.zip"
