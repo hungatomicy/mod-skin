@@ -1,0 +1,4225 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>AoV Mod Skin Porter</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --bg-grad: radial-gradient(circle at 12% 0%, rgba(99, 102, 241, 0.16), transparent 42%),
+                 radial-gradient(circle at 88% 10%, rgba(16, 185, 129, 0.10), transparent 36%);
+      --card: #121826;
+      --card-elev: #171f31;
+      --border: #243047;
+      --border-soft: rgba(148, 163, 184, 0.14);
+      --text: #e6edf7;
+      --muted: #93a4bd;
+      --accent: #6366f1;
+      --accent-hover: #7578ff;
+      --accent-glow: rgba(99, 102, 241, 0.35);
+      --success: #10b981;
+      --success-bg: rgba(16, 185, 129, 0.12);
+      --warn: #f59e0b;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.12);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      background-image: var(--bg-grad);
+      background-attachment: fixed;
+      color: var(--text);
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 24px 22px 48px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .logo {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #6366f1, #22d3ee);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: #0b0f19;
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.32);
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--card-elev);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .pill .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15.5px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .step-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: rgba(99, 102, 241, 0.18);
+      color: #a5b4fc;
+      display: inline-grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Folder Inputs */
+    .field-grid {
+      display: grid;
+      gap: 13px;
+    }
+    .field-row {
+      display: grid;
+      grid-template-columns: 185px 1fr auto;
+      align-items: center;
+      gap: 12px;
+    }
+    .field-label {
+      font-weight: 600;
+      color: #cbd5e1;
+      font-size: 13.5px;
+    }
+    .field-label small {
+      display: block;
+      font-weight: 400;
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+    input[type="text"] {
+      width: 100%;
+      background: #0c111d;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 13px;
+      border-radius: 9px;
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    input[type="text"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.18);
+    }
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      border-radius: 9px;
+      font-weight: 600;
+      font-size: 13.5px;
+      transition: transform 0.08s, background 0.15s, box-shadow 0.15s, opacity 0.15s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    button:active:not(:disabled) { transform: translateY(1px); }
+    button:disabled { opacity: 0.48; cursor: not-allowed; }
+
+    .btn-secondary {
+      background: var(--card-elev);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #1f2a42;
+      border-color: #364769;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: #fff;
+      padding: 11px 20px;
+      box-shadow: 0 6px 18px var(--accent-glow);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #7578ff, #5b52f0);
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.48);
+    }
+    .btn-success {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: #fff;
+      padding: 11px 22px;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.32);
+    }
+    .btn-success:hover:not(:disabled) {
+      background: linear-gradient(135deg, #18c88e, #0ea572);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      font-size: 12.5px;
+    }
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text);
+      border-color: #3a4c6e;
+    }
+
+    .action-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-soft);
+      flex-wrap: wrap;
+    }
+
+    /* Version comparison banner */
+    .version-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.13), rgba(16, 185, 129, 0.11));
+      border: 1px solid rgba(99, 102, 241, 0.30);
+      border-radius: 11px;
+      padding: 13px 16px;
+      margin-bottom: 16px;
+    }
+    .ver-flow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 14.5px;
+    }
+    .ver-tag {
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+    }
+    .ver-old { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .ver-new { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .ver-meta { font-size: 12px; color: var(--muted); }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-box {
+      background: var(--card-elev);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 13px 14px;
+    }
+    .stat-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .stat-value {
+      font-size: 21px;
+      font-weight: 800;
+      margin: 4px 0 2px;
+      color: #fff;
+    }
+    .stat-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Options & Direct Databins */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1.25fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .sub-panel {
+      background: #0e1422;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 14px 15px;
+    }
+    .sub-panel h3 {
+      margin: 0 0 10px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #cbd5e1;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      padding: 6px 0;
+      cursor: pointer;
+      user-select: none;
+    }
+    .check-item input[type="checkbox"] {
+      margin-top: 3px;
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+    }
+    .check-title { font-size: 13px; font-weight: 600; color: var(--text); }
+    .check-desc { font-size: 11.5px; color: var(--muted); }
+    .mono { font-family: Consolas, monospace; font-size: 12px; }
+
+    /* Callouts */
+    .alert {
+      border-radius: 10px;
+      padding: 11px 14px;
+      font-size: 12.8px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .alert-warn {
+      background: var(--warn-bg);
+      border: 1px solid rgba(245, 158, 11, 0.32);
+      color: #fde68a;
+    }
+    .alert-error {
+      background: var(--danger-bg);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fecaca;
+    }
+    .alert-success {
+      background: var(--success-bg);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      color: #a7f3d0;
+    }
+
+    /* Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .step-node {
+      background: var(--card-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 10px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+    .step-node.active {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.16);
+      color: #c7d2fe;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.18);
+    }
+    .step-node.done {
+      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.13);
+      color: #6ee7b7;
+    }
+    .step-node.error {
+      border-color: rgba(239, 68, 68, 0.6);
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+    }
+
+    /* Progress bar */
+    .progress-wrap {
+      margin-bottom: 14px;
+    }
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    .progress-track {
+      height: 11px;
+      background: #0b101c;
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #6366f1, #22d3ee, #10b981);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    /* Log console */
+    .log-box {
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      height: 230px;
+      overflow-y: auto;
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 12.2px;
+      line-height: 1.55;
+    }
+    .log-line { margin-bottom: 3px; white-space: pre-wrap; word-break: break-word; }
+    .log-time { color: #64748b; margin-right: 8px; }
+    .log-info { color: #cbd5e1; }
+    .log-success { color: #34d399; }
+    .log-warn { color: #fbbf24; }
+    .log-error { color: #f87171; }
+
+    /* Final Scorecard */
+    .audit-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .audit-chip {
+      background: rgba(16, 185, 129, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+    .audit-chip b { display: block; font-size: 15px; color: #6ee7b7; }
+    .audit-chip span { font-size: 11.5px; color: var(--muted); }
+
+    .hidden { display: none !important; }
+
+    /* Tabs */
+    .main-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 6px;
+      border-radius: 12px;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 10px 16px;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .tab-btn.active {
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.25), rgba(34, 211, 238, 0.14));
+      color: #fff;
+      border: 1px solid rgba(99, 102, 241, 0.45);
+    }
+    .sub-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border-soft);
+      padding-bottom: 10px;
+    }
+    .sub-tab-btn {
+      padding: 7px 13px;
+      border-radius: 8px;
+      background: var(--card-elev);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .sub-tab-btn.active {
+      background: rgba(99, 102, 241, 0.22);
+      border-color: var(--accent);
+      color: #e0e7ff;
+    }
+
+    /* Hero Picker Grid */
+    .hero-toolbar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .hero-toolbar input[type="text"] { flex: 1; min-width: 240px; }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 4px 2px;
+    }
+    .hero-item {
+      background: #0e1422;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, background 0.15s;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 10px;
+    }
+    .hero-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: linear-gradient(135deg, #1e293b, #312e81);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 13px;
+      color: #c7d2fe;
+      overflow: hidden;
+    }
+    .hero-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .hero-avatar-lg { width: 54px; height: 54px; border-radius: 12px; font-size: 16px; }
+    .hero-item-body { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+
+    /* Visual Skin Gallery & Multi-Skin Bar */
+    .multi-skin-bar {
+      background: linear-gradient(90deg, rgba(99, 102, 241, 0.12), rgba(16, 185, 129, 0.09));
+      border: 1px solid rgba(99, 102, 241, 0.30);
+      border-radius: 11px;
+      padding: 13px 15px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .multi-skin-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    select.skin-select {
+      background: #0c111d;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      min-width: 260px;
+      flex: 1;
+      outline: none;
+    }
+    select.skin-select:focus { border-color: var(--accent); }
+    .skin-gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+    }
+    .skin-tile {
+      background: #0d1321;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .skin-tile.checked {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+    }
+    .skin-thumb-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: linear-gradient(135deg, #131c31, #1e1b4b);
+      overflow: hidden;
+      cursor: zoom-in;
+    }
+    .skin-thumb-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      display: block;
+      transition: transform 0.25s ease;
+    }
+    .skin-thumb-wrap:hover img { transform: scale(1.04); }
+    .skin-thumb-fallback {
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      color: #94a3b8;
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      padding: 10px;
+    }
+    .skin-slot-pill {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(11, 15, 25, 0.82);
+      backdrop-filter: blur(4px);
+      color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-family: Consolas, monospace;
+      font-weight: 700;
+    }
+    .skin-mod-pill {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+    }
+    .skin-tile-body {
+      padding: 10px 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+    }
+    .pair-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .pair-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #0b101d;
+      border: 1px solid rgba(99, 102, 241, 0.35);
+      border-radius: 10px;
+      padding: 8px 11px;
+      flex-wrap: wrap;
+    }
+    .pair-sides {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex: 1;
+      min-width: 240px;
+    }
+    .pair-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #131b2e;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 9px 4px 4px;
+    }
+    .pair-chip img, .pair-chip .pair-ph {
+      width: 48px;
+      height: 28px;
+      border-radius: 5px;
+      object-fit: cover;
+      object-position: center 20%;
+      background: #1e293b;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      font-family: Consolas, monospace;
+      color: #a5b4fc;
+      flex-shrink: 0;
+    }
+    .pair-arrow {
+      font-weight: 800;
+      color: #34d399;
+      font-size: 15px;
+    }
+    .card-pair-select {
+      width: 100%;
+      background: #090e19;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 6px 8px;
+      font-family: inherit;
+      font-size: 12px;
+      outline: none;
+    }
+    .card-pair-select:focus { border-color: var(--accent); }
+    .card-pair-select.active {
+      border-color: var(--success);
+      background: rgba(16, 185, 129, 0.10);
+      color: #a7f3d0;
+    }
+    .skin-pick-label {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .skin-pick-label input[type="checkbox"] {
+      margin-top: 3px;
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+    .skin-name-title { font-weight: 700; font-size: 13px; color: #f1f5f9; line-height: 1.3; }
+    .skin-sub-meta { font-size: 11.2px; color: var(--muted); }
+    .skin-dlc-details {
+      margin-top: auto;
+      padding-top: 6px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 11.5px;
+    }
+    .skin-dlc-details summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-weight: 600;
+      list-style: none;
+    }
+
+    /* Splash Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 15, 0.88);
+      backdrop-filter: blur(6px);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .lightbox-inner {
+      max-width: 960px;
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+    .lightbox-inner img {
+      width: 100%;
+      max-height: 75vh;
+      object-fit: contain;
+      background: #070a12;
+      display: block;
+    }
+    .lightbox-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+    }
+    .hero-item:hover { border-color: #4f5f86; background: #141c2f; }
+    .hero-item.selected {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.16);
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.18);
+    }
+    .hero-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+    .hero-id { font-family: Consolas, monospace; font-weight: 800; color: #a5b4fc; font-size: 13px; }
+    .hero-name { font-weight: 600; color: var(--text); font-size: 12.8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .hero-meta { font-size: 11px; color: var(--muted); }
+    .badge-mod {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      font-weight: 700;
+    }
+    .badge-warn {
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--warn-bg);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-weight: 600;
+    }
+
+    /* Tables & Skin Cards */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.3px;
+    }
+    .data-table th {
+      text-align: left;
+      padding: 8px 10px;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      font-weight: 600;
+      font-size: 11.5px;
+      text-transform: uppercase;
+    }
+    .data-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border-soft);
+      vertical-align: top;
+      word-break: break-all;
+    }
+    .table-wrap { max-height: 360px; overflow-y: auto; border: 1px solid var(--border); border-radius: 10px; background: #0b101c; }
+    .skin-card {
+      background: #0d1321;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 14px;
+      margin-bottom: 10px;
+    }
+    .skin-card summary {
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-weight: 700;
+      list-style: none;
+    }
+    .path-list {
+      margin: 10px 0 0;
+      padding-left: 16px;
+      font-family: Consolas, monospace;
+      font-size: 11.8px;
+      color: #cbd5e1;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    .path-add { color: #34d399; }
+    .path-rem { color: #f87171; text-decoration: line-through; opacity: 0.85; }
+    textarea.xml-editor {
+      width: 100%;
+      min-height: 200px;
+      background: #080c15;
+      color: #e2e8f0;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-family: Consolas, "Cascadia Code", monospace;
+      font-size: 12px;
+      resize: vertical;
+      outline: none;
+    }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Project Manager Cards (Tab 3) */
+    .project-create-bar {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .project-create-bar input[type="text"] {
+      max-width: 260px;
+      font-weight: 600;
+    }
+    .project-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .project-card {
+      background: #0d1321;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: all 0.14s ease;
+    }
+    .project-card:hover {
+      border-color: #4f5f86;
+      background: #131b2e;
+    }
+    .project-card.active {
+      border-color: var(--accent);
+      background: rgba(99, 102, 241, 0.14);
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.22);
+    }
+    .project-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .project-name {
+      font-weight: 800;
+      font-size: 14.5px;
+      color: #e2e8f0;
+      font-family: Consolas, "Cascadia Code", monospace;
+    }
+    .project-meta {
+      font-size: 11.8px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .project-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+    .project-actions button {
+      padding: 5px 10px;
+      font-size: 11.8px;
+      border-radius: 8px;
+    }
+    .source-chips {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 10px 0 12px;
+    }
+    .source-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: #0d1424;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 10px 5px 12px;
+      font-size: 12px;
+      color: var(--text);
+    }
+    .source-chip small { color: var(--muted); font-family: Consolas, monospace; font-size: 11px; }
+    .source-chip button {
+      background: transparent;
+      border: none;
+      color: #fca5a5;
+      padding: 0 3px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .lib-skin-line {
+      font-size: 11.3px;
+      color: #93c5fd;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-top: 2px;
+    }
+    .lib-src-line {
+      font-size: 10.6px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-top: 1px;
+    }
+    .badge-new {
+      font-size: 9.8px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.2);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      font-weight: 700;
+    }
+
+    @media (max-width: 820px) {
+      .field-row { grid-template-columns: 1fr; }
+      .stats-grid, .audit-grid { grid-template-columns: repeat(2, 1fr); }
+      .two-col { grid-template-columns: 1fr; }
+      .stepper { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 768px) {
+      .container {
+        padding: calc(14px + env(safe-area-inset-top, 0px)) 12px calc(32px + env(safe-area-inset-bottom, 0px));
+      }
+      .topbar { flex-direction: column; align-items: stretch; gap: 10px; }
+      .topbar-actions { justify-content: flex-start; flex-wrap: wrap; }
+      .main-tabs { display: grid; grid-template-columns: 1fr; gap: 6px; }
+      .main-tab, .sub-tab { min-height: 42px; font-size: 13px; }
+      .field-row { grid-template-columns: 1fr !important; gap: 6px; }
+      .field-row button { width: 100%; min-height: 40px; }
+      .hero-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 8px; }
+      .skin-gallery { grid-template-columns: repeat(2, 1fr) !important; gap: 10px; }
+      .project-grid { grid-template-columns: 1fr !important; }
+      .two-col, .audit-grid { grid-template-columns: 1fr !important; }
+      .stepper { flex-wrap: wrap; gap: 6px; }
+      .action-bar { flex-direction: column; align-items: stretch; gap: 10px; }
+      .action-bar button { width: 100%; min-height: 44px; }
+      button, select, input[type="text"] { font-size: 14px; }
+    }
+    .fs-modal-list {
+      max-height: 55vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin: 10px 0;
+    }
+    .fs-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: var(--card-elev);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+    .fs-item:hover { border-color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <div class="header">
+      <div class="brand">
+        <div class="logo">MS</div>
+        <div>
+          <h1>AoV Mod Skin Porter</h1>
+          <p>Chuyển mod skin outdate lên tài nguyên gốc mới • Tự động hợp nhất UnityFS v8 &amp; đồng bộ CRC32</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <span id="zstdStatusPill" class="pill" title="Trạng thái từ điển Zstd giải nén Databin &amp; Actions XML"><span class="dot"></span> Zstd: đang kiểm tra...</span>
+        <button class="btn-secondary" style="padding:5px 10px; font-size:12px;" onclick="extractDictFromIpa()" title="Trích xuất bytesDict mới từ file .ipa đã giải mã">Nạp Dict từ .ipa</button>
+        <button class="btn-ghost" onclick="shutdownApp()">Thoát app</button>
+      </div>
+    </div>
+
+    <!-- Main Tab Switcher -->
+    <div class="main-tabs">
+      <button id="tabBtnPort" class="tab-btn active" onclick="switchMainTab('port')">1. Chuyển Mod toàn bộ</button>
+      <button id="tabBtnHero" class="tab-btn" onclick="switchMainTab('hero')">2. Soi &amp; Mod 1 Tướng</button>
+      <button id="tabBtnCustom" class="tab-btn" onclick="switchMainTab('custom')">3. Tự tạo gói Mod tự chọn</button>
+    </div>
+
+    <div id="tabPort">
+    <!-- Step 1: Select Folders -->
+    <div class="card">
+      <div class="card-header">
+        <h2 class="card-title"><span class="step-badge">1</span> Chọn thư mục tài nguyên</h2>
+        <span style="font-size:12px; color:var(--muted);">Tự động tìm thư mục <span class="mono">Resources/&lt;version&gt;</span> bên trong</span>
+      </div>
+
+      <div class="field-grid">
+        <div class="field-row">
+          <div class="field-label">
+            Thư mục gốc (mới)
+            <small>Ví dụ: res goc</small>
+          </div>
+          <input type="text" id="gocDir" placeholder="Chọn thư mục chứa Resources gốc mới nhất..." />
+          <button class="btn-secondary" onclick="pickFolder('gocDir', 'Chọn thư mục tài nguyên GỐC (mới nhất)')">Chọn thư mục...</button>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label">
+            Thư mục mod (outdate)
+            <small>Ví dụ: res mod</small>
+          </div>
+          <input type="text" id="modDir" placeholder="Chọn thư mục chứa Resources bản mod cũ..." />
+          <button class="btn-secondary" onclick="pickFolder('modDir', 'Chọn thư mục tài nguyên MOD (outdate)')">Chọn thư mục...</button>
+        </div>
+
+        <div class="field-row">
+          <div class="field-label">
+            Thư mục xuất kết quả
+            <small>Ví dụ: output</small>
+          </div>
+          <input type="text" id="outDir" placeholder="Chọn thư mục xuất file sau khi chuyển mod..." />
+          <button class="btn-secondary" onclick="pickFolder('outDir', 'Chọn thư mục XUẤT kết quả (output)')">Chọn thư mục...</button>
+        </div>
+      </div>
+
+      <div id="scanError" class="alert alert-error hidden" style="margin-top:14px;"></div>
+
+      <div class="action-bar">
+        <span style="font-size:12.5px; color:var(--muted);">
+          Bước đầu sẽ quét &amp; đối chiếu cấu trúc 3 bundle chỉ mục mà chưa sửa file nào.
+        </span>
+        <button id="btnScan" class="btn-primary" onclick="runScan()">
+          <span>Quét &amp; Phân tích</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 2: Scan Preview & Options -->
+    <div id="scanCard" class="card hidden">
+      <div class="card-header">
+        <h2 class="card-title"><span class="step-badge">2</span> Xem trước phân tích &amp; Tùy chọn</h2>
+        <span id="modFolderPill" class="pill"></span>
+      </div>
+
+      <div class="version-banner">
+        <div class="ver-flow">
+          <span class="ver-tag ver-old" id="vOld">—</span>
+          <span>→</span>
+          <span class="ver-tag ver-new" id="vNew">—</span>
+        </div>
+        <div class="ver-meta" id="vMeta">—</div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-box">
+          <div class="stat-label">Gói Mod phát hiện</div>
+          <div class="stat-value" id="stModPacks">0</div>
+          <div class="stat-sub" id="stModFiles">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Chuyển hướng Packer</div>
+          <div class="stat-value" id="stPackerOps">0</div>
+          <div class="stat-sub" id="stPackerSub">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Đồng bộ CRC32</div>
+          <div class="stat-value" id="stCrc">0</div>
+          <div class="stat-sub" id="stCrcSub">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">DLC Skin Config</div>
+          <div class="stat-value" id="stDlc">0</div>
+          <div class="stat-sub" id="stDlcSub">—</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="sub-panel">
+          <h3>Tùy chọn xuất</h3>
+          <label class="check-item">
+            <input type="checkbox" id="optZip" checked />
+            <div>
+              <div class="check-title">Đóng gói Resources.zip</div>
+              <div class="check-desc">Tạo sẵn file nén chuẩn <span class="mono">Resources/&lt;ver&gt;/...</span> và kiểm tra <span class="mono">testzip</span>.</div>
+            </div>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="optManifest" checked />
+            <div>
+              <div class="check-title">Xuất manifest.json</div>
+              <div class="check-desc">Ghi lại SHA256 trước/sau, thống kê gộp và hướng dẫn khôi phục.</div>
+            </div>
+          </label>
+          <label class="check-item">
+            <input type="checkbox" id="optClean" checked />
+            <div>
+              <div class="check-title">Dọn file thừa trong output</div>
+              <div class="check-desc">Tự xóa các file cũ không thuộc bản gốc mới hoặc thư mục mod.</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="sub-panel">
+          <h3>Databin ghi đè trực tiếp (<span id="directCount">0</span>)</h3>
+          <div id="directList" style="max-height: 170px; overflow-y: auto;"></div>
+        </div>
+      </div>
+
+      <div id="warningsWrap"></div>
+
+      <div class="action-bar">
+        <span style="font-size:12.5px; color:var(--muted);">
+          Quy trình luôn chạy kiểm thử round-trip trên bundle gốc sạch trước khi ghi kết quả.
+        </span>
+        <button id="btnPort" class="btn-success" onclick="startPort()">
+          <span>Bắt đầu chuyển Mod sang bản gốc</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 3: Live Progress & Verification -->
+    <div id="progressCard" class="card hidden">
+      <div class="card-header">
+        <h2 class="card-title"><span class="step-badge">3</span> Tiến trình thực hiện &amp; Kiểm định</h2>
+        <button id="btnOpenOut" class="btn-secondary hidden" onclick="openOutputFolder()">Mở thư mục Output</button>
+      </div>
+
+      <div class="stepper">
+        <div class="step-node" id="st-roundtrip">1. Round-trip gốc</div>
+        <div class="step-node" id="st-merge">2. Hợp nhất 3 bundle</div>
+        <div class="step-node" id="st-sync">3. Đồng bộ file</div>
+        <div class="step-node" id="st-verify">4. Kiểm định 100%</div>
+        <div class="step-node" id="st-package">5. Đóng gói ZIP</div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-head">
+          <span id="progStatus">Đang khởi tạo...</span>
+          <span id="progPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progFill"></div>
+        </div>
+      </div>
+
+      <div class="log-box" id="logBox"></div>
+
+      <div id="finalBanner" class="hidden" style="margin-top:14px;"></div>
+      <div id="auditGrid" class="audit-grid hidden"></div>
+    </div>
+    </div><!-- /tabPort -->
+
+    <!-- ==================== TAB 2: HERO WORKBENCH ==================== -->
+    <div id="tabHero" class="hidden">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-badge">H</span> Chọn tướng để soi cấu trúc &amp; tự mod</h2>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span id="cdnStatusPill" class="pill" style="font-size:11.5px;">Ảnh CDN: đang tải...</span>
+            <button id="btnLoadHeroes" class="btn-secondary" onclick="loadHeroList()">Tải lại danh sách tướng</button>
+          </div>
+        </div>
+
+        <div class="hero-toolbar">
+          <input type="text" id="heroSearch" placeholder="Tìm theo tên Liên Quân, ID hoặc tên mã (vd: Toro, Violet, Yan, 544, 105, Florentino)..." oninput="renderHeroGrid()" />
+          <label class="check-item" style="padding:0;">
+            <input type="checkbox" id="heroFilterMod" onchange="renderHeroGrid()" />
+            <span class="check-title" style="font-size:12.5px;">Chỉ tướng đã mod trong res mod</span>
+          </label>
+          <span class="pill" id="heroCountPill">Chưa tải</span>
+        </div>
+
+        <div id="heroErr" class="alert alert-error hidden"></div>
+        <div id="heroGrid" class="hero-grid"></div>
+      </div>
+
+      <!-- Hero X-Ray Detail Card -->
+      <div id="heroDetailCard" class="card hidden">
+        <div class="card-header">
+          <div style="display:flex; align-items:center; gap:13px;">
+            <div id="hdAvatar" class="hero-avatar hero-avatar-lg"></div>
+            <div>
+              <h2 class="card-title" id="hdTitle">—</h2>
+              <div style="font-size:12px; color:var(--muted); margin-top:3px;" id="hdSub">—</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="btnExportWs" class="btn-success" onclick="exportHeroWorkspace()">Xuất Workspace chuẩn cho tướng này</button>
+          </div>
+        </div>
+
+        <div id="wsResultBanner" class="hidden"></div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-label">Skin trong DLC</div>
+            <div class="stat-value" id="hdSkins">0</div>
+            <div class="stat-sub" id="hdSkinsSub">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">AssetBundles</div>
+            <div class="stat-value" id="hdBundles">0</div>
+            <div class="stat-sub">battle / show / skin</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Actions XML</div>
+            <div class="stat-value" id="hdActions">0</div>
+            <div class="stat-sub" id="hdActionsSub">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Gói Mod liên quan</div>
+            <div class="stat-value" id="hdModPacks">0</div>
+            <div class="stat-sub">trong res mod</div>
+          </div>
+        </div>
+
+        <div class="sub-tabs">
+          <button class="sub-tab-btn active" id="hsubBtn-skins" onclick="switchHeroSub('skins')">1. Ảnh Skin &amp; Mod nhiều Skin</button>
+          <button class="sub-tab-btn" id="hsubBtn-bundles" onclick="switchHeroSub('bundles')">2. AssetBundles &amp; Phụ thuộc</button>
+          <button class="sub-tab-btn" id="hsubBtn-actions" onclick="switchHeroSub('actions')">3. Actions XML &amp; Repack</button>
+          <button class="sub-tab-btn" id="hsubBtn-files" onclick="switchHeroSub('files')">4. AssetRef / Infos / CRC</button>
+        </div>
+
+        <!-- Sub-tab 1: Visual Skins Gallery & Multi-Skin Replacer -->
+        <div id="hsub-skins"></div>
+
+        <!-- Sub-tab 2: Bundles -->
+        <div id="hsub-bundles" class="hidden">
+          <input type="text" id="bundleSearch" placeholder="Lọc đường dẫn bundle (vd: battle_base, show, 5443)..." oninput="renderHeroBundles()" style="margin-bottom:10px;" />
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Đường dẫn AssetBundle</th>
+                  <th>Items</th>
+                  <th>Phụ thuộc cha (_raw)</th>
+                  <th>Trạng thái Mod</th>
+                </tr>
+              </thead>
+              <tbody id="bundleTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Sub-tab 3: Actions XML & Repack -->
+        <div id="hsub-actions" class="hidden">
+          <input type="text" id="actionSearch" placeholder="Lọc file action (vd: A1.xml, S1, Back)..." oninput="renderHeroActions()" style="margin-bottom:10px;" />
+          <div class="table-wrap" style="max-height:240px; margin-bottom:12px;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Entry trong Actor_ID_Actions.pkg.bytes</th>
+                  <th>Định dạng</th>
+                  <th>Kích thước</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="actionTbody"></tbody>
+            </table>
+          </div>
+
+          <div id="xmlPanel" class="sub-panel hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:8px; flex-wrap:wrap;">
+              <h3 style="margin:0;">Soi &amp; Repack Entry: <span id="xmlEntryName" class="mono" style="color:#a5b4fc;"></span></h3>
+              <button class="btn-ghost" onclick="document.getElementById('xmlPanel').classList.add('hidden')">Đóng</button>
+            </div>
+            <div id="xmlNote" class="alert alert-warn hidden"></div>
+            <div id="xmlRefs" style="font-size:11.5px; color:var(--muted); margin-bottom:8px;"></div>
+            <textarea id="xmlEditor" class="xml-editor" placeholder="Dán nội dung XML rõ tại đây để thay thế vào entry này khi đóng gói lại ZIP..."></textarea>
+            <div style="display:flex; gap:10px; margin-top:10px; align-items:center; flex-wrap:wrap;">
+              <input type="text" id="repackOutPath" style="flex:1;" placeholder="Đường dẫn lưu file Actor_ID_Actions.edited.pkg.bytes..." />
+              <button class="btn-primary" onclick="repackSelectedAction()">Ghi đè &amp; Repack ZIP</button>
+            </div>
+            <div id="repackMsg" class="hidden" style="margin-top:10px;"></div>
+          </div>
+        </div>
+
+        <!-- Sub-tab 4: AssetRef / Infos / CRC -->
+        <div id="hsub-files" class="hidden"></div>
+      </div>
+
+      <!-- Direct res goc Multi-Hero Mod Project Queue Card (Tab 2) -->
+      <div id="directModCard" class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-badge">★</span> Giỏ Tự Mod trực tiếp từ <span class="mono">res goc</span> (đủ 5 lớp — không cần <span class="mono">res mod</span>)</h2>
+          <span id="directQueuePill" class="pill">0 cặp skin</span>
+        </div>
+        <div style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">
+          Chọn bất kỳ tướng nào ở trên → ghép các cặp skin (vd: <b>Mặc định → Ultraman</b>, <b>Dạ Hội → Samurai</b>) → bấm <b>+ Đưa vào Giỏ Mod trực tiếp</b>. Có thể gom cặp của <b>nhiều tướng khác nhau</b> rồi xuất trọn bộ 5 lớp (<span class="mono">heroSkin</span>, <span class="mono">5 bảng Sound/Bank</span>, <span class="mono">ActorInfo</span>, <span class="mono">Actions XML</span>, <span class="mono">DLC/Packer/CRC32</span>) vào dự án riêng <span class="mono">output\DU_ANx</span>.
+        </div>
+        <div id="directQueueList" class="pair-list" style="margin-bottom:12px;">
+          <div style="font-size:12px; color:var(--muted);">Giỏ trống — hãy chọn 1 tướng ở trên, ghép cặp skin rồi bấm <b>+ Đưa vào Giỏ Mod trực tiếp</b>.</div>
+        </div>
+        <div class="field-row" style="margin-bottom:12px;">
+          <div class="field-label">
+            Thư mục dự án xuất
+            <small>Ví dụ: d:\mod\output\DU_AN_GOC1</small>
+          </div>
+          <input type="text" id="directOutDir" placeholder="d:\mod\output\DU_AN_GOC1" />
+          <div style="display:flex; gap:6px;">
+            <button class="btn-secondary" onclick="pickFolder('directOutDir', 'Chọn thư mục xuất Dự án Mod trực tiếp')">Chọn...</button>
+            <button id="btnDirectOpenOut" class="btn-secondary hidden" onclick="openSpecificFolder(document.getElementById('directOutDir').value.trim())">Mở</button>
+          </div>
+        </div>
+        <div class="action-bar" style="margin-top:0;">
+          <button class="btn-ghost" onclick="clearDirectQueue()">Xóa sạch giỏ</button>
+          <button id="btnBuildDirect" class="btn-success" onclick="startDirectModBuild()">
+            <span>Xuất trọn bộ 5 lớp từ res goc (Resources.zip + manifest.json)</span>
+          </button>
+        </div>
+        <div id="directProgWrap" class="hidden" style="margin-top:14px; padding-top:14px; border-top:1px solid var(--border-soft);">
+          <div class="progress-wrap">
+            <div class="progress-head">
+              <span id="dProgStatus">Đang khởi tạo...</span>
+              <span id="dProgPct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="dProgFill"></div>
+            </div>
+          </div>
+          <div class="log-box" id="dLogBox" style="max-height:180px;"></div>
+          <div id="dFinalBanner" class="hidden" style="margin-top:12px;"></div>
+        </div>
+      </div>
+    </div><!-- /tabHero -->
+
+    <!-- ==================== TAB 3: CUSTOM MOD PACK BUILDER ==================== -->
+    <div id="tabCustom" class="hidden">
+      <!-- Project Manager Card -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-badge">1</span> Quản lý Dự án Mod (<span class="mono">DU_AN1</span>, <span class="mono">DU_AN2</span>...)</h2>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <span id="projectCountPill" class="pill">0 dự án</span>
+            <button class="btn-secondary" onclick="loadCustomProjects()">Tải lại dự án</button>
+          </div>
+        </div>
+
+        <div style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">
+          Mỗi dự án nằm trong 1 thư mục riêng bên trong <span class="mono">output</span> (vd: <span class="mono">output\DU_AN1</span>, <span class="mono">output\DU_AN2</span>). Khi xuất, tool sẽ <b>copy sạch bản <span class="mono">res goc</span></b>, nạp các mod skin bạn chọn rồi xuất trọn bộ <span class="mono">Resources/</span>, <span class="mono">Resources.zip</span> và <span class="mono">manifest.json</span> vào đúng thư mục dự án đó.
+        </div>
+
+        <div class="field-row" style="margin-bottom:12px;">
+          <div class="field-label">
+            Thư mục chứa các dự án
+            <small>Mặc định: d:\mod\output</small>
+          </div>
+          <input type="text" id="customProjectsRoot" placeholder="Chọn thư mục gốc chứa DU_AN1, DU_AN2..." onchange="loadCustomProjects()" />
+          <button class="btn-secondary" onclick="pickProjectsRoot()">Chọn thư mục...</button>
+        </div>
+
+        <div class="project-create-bar">
+          <input type="text" id="newProjectName" placeholder="DU_AN1" />
+          <button id="btnCreateProject" class="btn-primary" onclick="createNewProject()">+ Tạo dự án mới</button>
+          <button id="btnSaveProjectDraft" class="btn-secondary hidden" onclick="saveActiveProjectDraft()">Lưu nháp cấu hình</button>
+          <span id="projectActionMsg" style="font-size:12px; color:#6ee7b7;"></span>
+        </div>
+
+        <div id="projectErr" class="alert alert-error hidden"></div>
+        <div id="activeProjectBanner" class="alert alert-success hidden" style="margin-bottom:10px;"></div>
+        <div id="projectList" class="project-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-badge">2</span> Chọn Skin cho Dự án</h2>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <span id="tab3DirectPill" class="pill">0 cặp skin (0 tướng)</span>
+            <span id="customSelPill" class="pill hidden">Đã chọn 0 skin</span>
+            <span id="libStatsPill" class="pill hidden">0 nguồn • 0 skin</span>
+          </div>
+        </div>
+
+        <div class="sub-tabs" style="margin-bottom:14px;">
+          <button id="btnTab3ModeDirect" class="sub-tab active" onclick="switchTab3Mode('direct')">
+            ★ All Skin tự chọn trực tiếp từ res goc (đủ tất cả tướng &amp; skin)
+          </button>
+          <button id="btnTab3ModeLibrary" class="sub-tab" onclick="switchTab3Mode('library')">
+            📦 Nhặt từ Thư viện Skin (gói res mod trong source)
+          </button>
+        </div>
+
+        <!-- ===== MODE A: ALL SKIN TRỰC TIẾP TỪ RES GOC ===== -->
+        <div id="tab3DirectWrap">
+          <div style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">
+            Hiển thị <b>tất cả tướng &amp; toàn bộ skin thật trong <span class="mono">res goc</span></b> (tên tiếng Việt chính thức + ảnh minh họa, <b>không cần file res mod ngoài</b>). Bấm <b>⚡ Ghép All Skin</b> để 1 chạm đổi Mặc định → Skin mới nhất cho toàn bộ tướng, hoặc bấm vào bất kỳ tướng nào để tự chọn từng cặp skin theo ý thích!
+          </div>
+
+          <div class="hero-toolbar" style="margin-bottom:10px;">
+            <input type="text" id="tab3DirectSearch" placeholder="Tìm nhanh tướng trong tất cả 131 tướng (vd: Tulen, Ryoma, Violet, Nakroth, 190)..." oninput="renderTab3DirectHeroGrid()" />
+            <button id="btnTab3LoadDirect" class="btn-secondary" onclick="loadTab3DirectHeroes(true)">Tải lại All Skin</button>
+            <button class="btn-primary" onclick="tab3AutoSelectAllNewest()" title="Tự động ghép Mặc định -> Skin mới nhất đã ra mắt cho tất cả tướng">⚡ Ghép All Skin (Mặc định → Mới nhất)</button>
+            <button class="btn-ghost" onclick="tab3ClearAllDirectPairs()">Xóa hết cặp</button>
+          </div>
+
+          <div id="tab3DirectErr" class="alert alert-error hidden" style="margin-bottom:10px;"></div>
+          <div id="tab3DirectHeroGrid" class="hero-grid" style="max-height:280px;"></div>
+
+          <!-- Inline Skin Picker for the clicked hero -->
+          <div id="tab3HeroSkinPanel" class="sub-panel hidden" style="margin-top:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+              <div>
+                <h3 id="tab3HeroSkinTitle" style="margin:0;">Chọn cặp skin</h3>
+                <div id="tab3HeroSkinSub" style="font-size:12px; color:var(--muted); margin-top:2px;">Chọn skin muốn thay thế ngay bên dưới — tự động lưu vào Giỏ Dự án.</div>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="btn-secondary" onclick="tab3QuickHeroNewest()">⚡ Mặc định → Skin mới nhất tướng này</button>
+                <button class="btn-ghost" onclick="tab3ClearCurrentHeroPairs()">Bỏ hết cặp tướng này</button>
+                <button class="btn-ghost" onclick="document.getElementById('tab3HeroSkinPanel').classList.add('hidden')">Đóng ✕</button>
+              </div>
+            </div>
+            <div id="tab3HeroSkinGallery" class="skin-gallery" style="max-height:420px; overflow-y:auto; padding-right:4px;"></div>
+          </div>
+
+          <!-- Selected Pairs Queue inside Tab 3 -->
+          <div class="sub-panel" style="margin-top:14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <h3 style="margin:0;">Giỏ cặp skin sẽ xuất cho Dự án (<span id="tab3QueueCount">0</span> cặp)</h3>
+              <span style="font-size:11.5px; color:#6ee7b7;">✔ Tự vá 6 lớp sạch từ res goc (model + hiệu ứng chiêu + biến về + âm thanh + Chống Trận Ảo)</span>
+            </div>
+            <div id="tab3DirectQueueList" class="pair-list" style="max-height:200px; overflow-y:auto;"></div>
+          </div>
+        </div>
+
+        <!-- ===== MODE B: THƯ VIỆN SKIN TỪ SOURCE (RES MOD) ===== -->
+        <div id="tab3LibraryWrap" class="hidden">
+        <div style="font-size:12.5px; color:var(--muted); margin-bottom:12px;">
+          Chép nhiều thư mục <span class="mono">res mod</span> (hoặc file <span class="mono">.zip</span>) vào <span class="mono">d:\mod\source</span> rồi bấm <b>Quét &amp; Tổng hợp</b>. App tự tách mọi skin độc nhất vào kho <span class="mono">SkinLibrary</span>; nếu cùng 1 skin bị trùng giữa bản cũ và mới sẽ <b>tự ưu tiên giữ bản mới nhất</b>.
+        </div>
+
+        <div class="field-grid" style="margin-bottom:12px;">
+          <div class="field-row">
+            <div class="field-label">
+              Thư mục nguồn <span class="mono">source</span>
+              <small>Chứa nhiều folder/zip res mod</small>
+            </div>
+            <input type="text" id="libSourceDir" placeholder="d:\mod\source" />
+            <div style="display:flex; gap:6px;">
+              <button class="btn-secondary" onclick="pickFolder('libSourceDir', 'Chọn thư mục source chứa các gói res mod')">Chọn...</button>
+              <button class="btn-secondary" onclick="openSpecificFolder(document.getElementById('libSourceDir').value.trim())">Mở</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field-label">
+              Kho Thư viện Skin
+              <small>Lưu độc lập, chống trùng file</small>
+            </div>
+            <input type="text" id="libDir" placeholder="d:\mod\SkinLibrary" onchange="loadSkinLibrary()" />
+            <button class="btn-secondary" onclick="pickLibraryDir()">Chọn...</button>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
+          <button id="btnSyncSource" class="btn-primary" onclick="syncSourceToLibrary()">
+            <span>Quét &amp; Tổng hợp từ thư mục source</span>
+          </button>
+          <button id="btnImportOneSource" class="btn-secondary" onclick="importOneSourceFolder()">
+            <span>+ Nhập lẻ 1 thư mục res mod...</span>
+          </button>
+          <label class="check-item" style="padding:0;">
+            <input type="checkbox" id="optIncludeMainMod" checked />
+            <span class="check-title" style="font-size:12px;">Gộp kèm luôn <span class="mono">res mod</span> ở Tab 1</span>
+          </label>
+        </div>
+
+        <div id="libSyncMsg" class="alert alert-success hidden" style="margin-bottom:10px;"></div>
+        <div id="customScanErr" class="alert alert-error hidden" style="margin-bottom:10px;"></div>
+        <div id="libSourcesBar" class="source-chips"></div>
+
+        <div class="hero-toolbar">
+          <input type="text" id="customHeroSearch" placeholder="Tìm theo tên tướng, tên skin, ID hoặc tên nguồn (vd: Ultraman, Nakroth, Ryoma, 111)..." oninput="renderLibraryGrid()" />
+          <select id="libSourceFilter" style="max-width:210px;" onchange="renderLibraryGrid()">
+            <option value="">Tất cả nguồn trong Thư viện</option>
+          </select>
+          <button class="btn-ghost" onclick="librarySelectAllNewest(true)">Chọn tất cả (mới nhất)</button>
+          <button class="btn-ghost" onclick="librarySelectAllNewest(false)">Bỏ chọn hết</button>
+        </div>
+
+        <div id="customHeroGrid" class="hero-grid" style="max-height:360px;"></div>
+
+        <div class="sub-panel" style="margin-top:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:10px;">
+            <h3 style="margin:0;">Thành phần dùng chung đi kèm (Databin / UI / Ngôn ngữ)</h3>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <span style="font-size:12px; color:var(--muted);">Nguồn Databin ưu tiên:</span>
+              <select id="libDatabinSource" style="width:auto; min-width:230px; padding:5px 10px; font-size:12px;">
+                <option value="auto">Tự động (nhiều tướng chọn nhất &amp; mới nhất)</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:8px;">
+            <label class="check-item">
+              <input type="checkbox" id="cOptSharedDb" checked />
+              <div>
+                <div class="check-title">Bảng Skin &amp; Âm thanh MSES (<span id="cSharedDbCnt">0</span> gói)</div>
+                <div class="check-desc">Tự động trộn từng dòng MSES từ nhiều tác giả lên nền res goc mới nhất + đồng bộ CRC32 100%.</div>
+              </div>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" id="cOptUiLang" checked />
+              <div>
+                <div class="check-title">UI &amp; Ngôn ngữ Mod (<span id="cUiLangCnt">0</span> gói)</div>
+                <div class="check-desc">allshared, loadingnotice và languageMap.txt.</div>
+              </div>
+            </label>
+            <label class="check-item">
+              <input type="checkbox" id="cOptDirectDb" checked />
+              <div>
+                <div class="check-title">Databin ghi đè trực tiếp (<span id="cDirectDbCnt">0</span> file)</div>
+                <div class="check-desc">60FPSWhiteList, DefaultRenderHD, AwakenSound...</div>
+              </div>
+            </label>
+          </div>
+        </div>
+        </div><!-- /tab3LibraryWrap -->
+      </div>
+
+      <div id="tab3ExtraModCard" class="card hidden">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-badge">3</span> Ghép thêm thư mục Mod lẻ bên ngoài (tùy chọn)</h2>
+          <button class="btn-secondary" onclick="addExtraModFolder()">+ Thêm thư mục Mod lẻ...</button>
+        </div>
+        <div style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">
+          Hỗ trợ cả thư mục mod ghi đè trực tiếp (như gói lẻ 1 tướng Yan, Ryoma...) lẫn thư mục mod dạng KPM. Các file meta phiên bản gốc (<span class="mono">version.txt</span>, <span class="mono">filelist.json</span>) luôn được bảo vệ.
+        </div>
+        <div id="extraModList" class="pair-list">
+          <div style="font-size:12.5px; color:var(--muted);">Chưa thêm thư mục mod lẻ nào.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title"><span class="step-badge">4</span> Copy bản gốc &amp; Xuất Dự án (<span class="mono">Resources.zip</span> + <span class="mono">manifest.json</span>)</h2>
+          <button id="btnCustomOpenOut" class="btn-secondary hidden" onclick="openCustomOutputFolder()">Mở thư mục dự án</button>
+        </div>
+
+        <div class="field-row" style="margin-bottom:14px;">
+          <div class="field-label">
+            Thư mục xuất dự án
+            <small>Tự động theo dự án đang chọn</small>
+          </div>
+          <input type="text" id="customOutDir" placeholder="Ví dụ: d:\mod\output\DU_AN1" />
+          <button class="btn-secondary" onclick="pickFolder('customOutDir', 'Chọn thư mục XUẤT cho dự án này')">Chọn thư mục...</button>
+        </div>
+
+        <div style="display:flex; gap:18px; flex-wrap:wrap; margin-bottom:14px;">
+          <label class="check-item"><input type="checkbox" id="cOptZip" checked /><span class="check-title">Đóng gói Resources.zip đầy đủ</span></label>
+          <label class="check-item"><input type="checkbox" id="cOptManifest" checked /><span class="check-title">Xuất manifest.json</span></label>
+          <label class="check-item"><input type="checkbox" id="cOptClean" checked /><span class="check-title">Dọn file thừa trong thư mục dự án</span></label>
+        </div>
+
+        <div class="action-bar" style="margin-top:0;">
+          <span style="font-size:12.5px; color:var(--muted);">
+            Tự lưu <span class="mono">project.json</span>, copy sạch <span class="mono">res goc</span>, nạp mod đã chọn, kiểm định 100% CRC32 rồi xuất ZIP.
+          </span>
+          <button id="btnBuildCustom" class="btn-success" onclick="startCustomBuild()">
+            <span>Xuất Dự án (Resources.zip + manifest.json)</span>
+          </button>
+        </div>
+
+        <div id="customProgWrap" class="hidden" style="margin-top:18px; padding-top:16px; border-top:1px solid var(--border-soft);">
+          <div class="stepper">
+            <div class="step-node" id="cst-roundtrip">1. Round-trip gốc</div>
+            <div class="step-node" id="cst-merge">2. Lọc &amp; Gộp bundle</div>
+            <div class="step-node" id="cst-sync">3. Đồng bộ file</div>
+            <div class="step-node" id="cst-verify">4. Kiểm định 100%</div>
+            <div class="step-node" id="cst-package">5. Đóng gói ZIP</div>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress-head">
+              <span id="cProgStatus">Đang khởi tạo...</span>
+              <span id="cProgPct">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="cProgFill"></div>
+            </div>
+          </div>
+
+          <div class="log-box" id="cLogBox"></div>
+          <div id="cFinalBanner" class="hidden" style="margin-top:14px;"></div>
+          <div id="cAuditGrid" class="audit-grid hidden"></div>
+        </div>
+      </div>
+    </div><!-- /tabCustom -->
+  </div>
+
+  <!-- Splash Art Lightbox Modal -->
+  <div id="splashLightbox" class="lightbox hidden" onclick="if (event.target === this) closeSplash()">
+    <div class="lightbox-inner">
+      <img id="lightboxImg" src="" alt="" />
+      <div class="lightbox-bar">
+        <div id="lightboxTitle" style="font-weight:700; font-size:14px;">—</div>
+        <button class="btn-secondary" onclick="closeSplash()">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cross-platform Touch Folder/File Picker Modal (iPhone / iPad / macOS / Linux) -->
+  <div id="webFsModal" class="lightbox hidden" onclick="if (event.target === this) closeWebFsPicker(null)">
+    <div class="lightbox-inner" style="max-width:560px; width:94vw; padding:16px; background:var(--card);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <div id="webFsTitle" style="font-weight:700; font-size:15px;">Chọn thư mục</div>
+        <button class="btn-ghost" onclick="closeWebFsPicker(null)">Đóng ✕</button>
+      </div>
+      <div id="webFsCurrent" class="mono" style="font-size:11.5px; color:#93c5fd; margin-top:6px; word-break:break-all;"></div>
+      <div id="webFsList" class="fs-modal-list"></div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:8px;">
+        <button class="btn-ghost" onclick="closeWebFsPicker(null)">Hủy</button>
+        <button id="webFsSelectBtn" class="btn-primary" onclick="confirmWebFsDir()">✔ Chọn thư mục này</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let lastReport = null;
+    let pollTimer = null;
+    let lastLogCount = 0;
+    let appPlatform = { is_windows: true, is_ios: false, is_ios_app: false, path_sep: "\\" };
+    let _webFsResolve = null;
+    let _webFsState = { current: "", ext: "" };
+
+    function joinPath(base, child) {
+      const sep = appPlatform.path_sep || "\\";
+      return (base || "").replace(/[\\/]+$/, "") + sep + child;
+    }
+
+    function exportZipToPhone(zipOrDirPath) {
+      if (!zipOrDirPath) return;
+      const p = zipOrDirPath.toLowerCase().endsWith(".zip")
+        ? zipOrDirPath
+        : joinPath(zipOrDirPath, "Resources.zip");
+      // Inside native iOS .ipa: trigger native UIActivityViewController Share Sheet (1 tap -> App 3105!)
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.iosShare) {
+        window.webkit.messageHandlers.iosShare.postMessage({ path: p });
+        return;
+      }
+      // Inside Safari (iPhone a-Shell or LAN): stream download straight to Files app
+      window.location.href = "/api/download-zip?path=" + encodeURIComponent(p);
+    }
+
+    function openWebFsPicker(title, initialDir, extFilter = "") {
+      return new Promise(async (resolve) => {
+        _webFsResolve = resolve;
+        _webFsState = { current: initialDir || "", ext: extFilter || "" };
+        document.getElementById("webFsTitle").textContent = title || (extFilter ? "Chọn file" : "Chọn thư mục");
+        document.getElementById("webFsSelectBtn").classList.toggle("hidden", Boolean(extFilter));
+        document.getElementById("webFsModal").classList.remove("hidden");
+        await refreshWebFsList(initialDir || "");
+      });
+    }
+
+    async function refreshWebFsList(dirPath) {
+      const listEl = document.getElementById("webFsList");
+      listEl.innerHTML = `<div style="color:var(--muted); padding:10px;">Đang đọc thư mục...</div>`;
+      try {
+        const res = await api("/api/browse-fs", {
+          method: "POST",
+          body: JSON.stringify({ path: dirPath, ext: _webFsState.ext }),
+        });
+        const d = res.data;
+        _webFsState.current = d.current;
+        document.getElementById("webFsCurrent").textContent = d.current;
+        const rows = [];
+        if (d.parent) {
+          rows.push(`<button class="fs-item" onclick='refreshWebFsList(${JSON.stringify(d.parent)})'><span>⬆ .. (Thư mục cha)</span></button>`);
+        }
+        for (const dir of d.dirs || []) {
+          rows.push(`<button class="fs-item" onclick='refreshWebFsList(${JSON.stringify(dir.path)})'><span>📁 ${dir.name}</span><span style="color:var(--muted); font-size:12px;">Mở ›</span></button>`);
+        }
+        for (const f of d.files || []) {
+          rows.push(`<button class="fs-item" onclick='closeWebFsPicker(${JSON.stringify(f.path)})'><span>📦 ${f.name}</span><span style="color:#6ee7b7; font-size:12px;">${fmtBytes(f.size)}</span></button>`);
+        }
+        if (!rows.length) {
+          rows.push(`<div style="color:var(--muted); padding:12px; text-align:center;">Thư mục trống</div>`);
+        }
+        listEl.innerHTML = rows.join("");
+      } catch (e) {
+        listEl.innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+      }
+    }
+
+    function confirmWebFsDir() {
+      closeWebFsPicker(_webFsState.current || null);
+    }
+
+    function closeWebFsPicker(val) {
+      document.getElementById("webFsModal").classList.add("hidden");
+      if (_webFsResolve) {
+        const fn = _webFsResolve;
+        _webFsResolve = null;
+        fn(val || "");
+      }
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json" },
+        ...opts,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      return data;
+    }
+
+    async function loadDefaults() {
+      try {
+        const d = await api("/api/defaults");
+        appPlatform = {
+          is_windows: d.is_windows !== false,
+          is_ios: Boolean(d.is_ios),
+          is_ios_app: Boolean(d.is_ios_app),
+          path_sep: d.path_sep || "\\",
+        };
+        if (d.goc) document.getElementById("gocDir").value = d.goc;
+        if (d.mod) document.getElementById("modDir").value = d.mod;
+        if (d.output) {
+          document.getElementById("outDir").value = d.output;
+          document.getElementById("customProjectsRoot").value = d.output;
+          document.getElementById("customOutDir").value = joinPath(d.output, "DU_AN1");
+          document.getElementById("directOutDir").value = joinPath(d.output, "DU_AN_GOC1");
+        }
+        if (d.source) document.getElementById("libSourceDir").value = d.source;
+        if (d.library) document.getElementById("libDir").value = d.library;
+        loadZstdStatus();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function pickFolder(inputId, title) {
+      const inp = document.getElementById(inputId);
+      try {
+        const data = await api("/api/pick-folder", {
+          method: "POST",
+          body: JSON.stringify({ title, initial_dir: inp.value.trim() }),
+        });
+        if (data.use_web_picker) {
+          const chosen = await openWebFsPicker(title, inp.value.trim(), "");
+          if (chosen) inp.value = chosen;
+        } else if (data.path) {
+          inp.value = data.path;
+        }
+      } catch (e) {
+        alert("Không mở được hộp thoại chọn thư mục: " + e.message);
+      }
+    }
+
+    function setBtnLoading(btn, loading, text) {
+      btn.disabled = loading;
+      btn.innerHTML = loading ? `<span class="spinner"></span><span>${text}</span>` : `<span>${text}</span>`;
+    }
+
+    async function runScan() {
+      const errBox = document.getElementById("scanError");
+      errBox.classList.add("hidden");
+      const goc_dir = document.getElementById("gocDir").value.trim();
+      const mod_dir = document.getElementById("modDir").value.trim();
+      const btn = document.getElementById("btnScan");
+      setBtnLoading(btn, true, "Đang quét & giải mã...");
+
+      try {
+        const res = await api("/api/scan", {
+          method: "POST",
+          body: JSON.stringify({ goc_dir, mod_dir }),
+        });
+        lastReport = res.report;
+        renderScanReport(lastReport);
+      } catch (e) {
+        errBox.textContent = "Lỗi phân tích: " + e.message;
+        errBox.classList.remove("hidden");
+        document.getElementById("scanCard").classList.add("hidden");
+      } finally {
+        setBtnLoading(btn, false, "Quét & Phân tích");
+      }
+    }
+
+    function fmtBytes(b) {
+      if (b >= 1024 * 1024) return (b / (1024 * 1024)).toFixed(2) + " MB";
+      if (b >= 1024) return (b / 1024).toFixed(1) + " KB";
+      return b + " B";
+    }
+
+    function renderScanReport(r) {
+      document.getElementById("scanCard").classList.remove("hidden");
+      document.getElementById("vOld").textContent = r.mod_version;
+      document.getElementById("vNew").textContent = r.goc_version;
+      document.getElementById("vMeta").textContent =
+        `Resources/${r.version_folder} • Gốc: ${r.goc_file_count.toLocaleString()} file (${r.goc_bundle_format}) • Mod: ${r.mod_bundle_format}`;
+
+      document.getElementById("modFolderPill").textContent =
+        r.mod_payload_dirs.length ? "Kho mod: " + r.mod_payload_dirs.join(", ") : "Không thấy thư mục mod riêng";
+
+      document.getElementById("stModPacks").textContent = r.mod_packs_count.toLocaleString();
+      document.getElementById("stModFiles").textContent =
+        `${r.mod_payload_files.toLocaleString()} file (${r.mod_payload_size_mb} MB)`;
+
+      const s = r.stats;
+      document.getElementById("stPackerOps").textContent =
+        (s.removed_overlap_packs + s.emptied_packs + s.replaced_zero_parents.length).toLocaleString();
+      document.getElementById("stPackerSub").textContent =
+        `Gỡ ${s.removed_overlap_packs} trùng + ${s.replaced_zero_parents.length} cha rỗng, rỗng ${s.emptied_packs} skin, vá ${s.lang_patches} ngôn ngữ`;
+
+      document.getElementById("stCrc").textContent = `${s.verif_db_updates} bảng`;
+      document.getElementById("stCrcSub").textContent =
+        `Tự động tính lại CRC32 Databin + thêm ${s.verif_zip_adds} ZIP`;
+
+      document.getElementById("stDlc").textContent = s.dlc_swapped_cfgs.toLocaleString();
+      document.getElementById("stDlcSub").textContent =
+        `Giữ ${s.dlc_system_kept_cfgs} hệ thống + ${s.dlc_new_cfgs} skin mới`;
+
+      // Direct Databin list
+      const list = document.getElementById("directList");
+      document.getElementById("directCount").textContent = r.direct_databins.length;
+      if (!r.direct_databins.length) {
+        list.innerHTML = `<div style="color:var(--muted); font-size:12.5px;">Không phát hiện file Databin ghi đè trực tiếp nào.</div>`;
+      } else {
+        list.innerHTML = r.direct_databins
+          .map(
+            (item, idx) => `
+          <label class="check-item">
+            <input type="checkbox" class="direct-cb" value="${item.path}" ${item.selected_by_default ? "checked" : ""} />
+            <div>
+              <div class="check-title mono">${item.path.replace("Databin/Client/", "")}</div>
+              <div class="check-desc">Gốc ${fmtBytes(item.goc_size)} → Mod ${fmtBytes(item.mod_size)} • ${item.reason}</div>
+            </div>
+          </label>`
+          )
+          .join("");
+      }
+
+      // Warnings
+      const wWrap = document.getElementById("warningsWrap");
+      wWrap.innerHTML = (r.warnings || [])
+        .map((w) => `<div class="alert alert-warn"><span>⚠</span><div>${w}</div></div>`)
+        .join("");
+
+      document.getElementById("scanCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    const STAGE_ORDER = ["roundtrip", "merge", "sync", "verify", "package"];
+
+    function updateStepper(stage, status) {
+      const curIdx = stage === "done" ? STAGE_ORDER.length : STAGE_ORDER.indexOf(stage);
+      STAGE_ORDER.forEach((st, idx) => {
+        const el = document.getElementById("st-" + st);
+        el.className = "step-node";
+        if (status === "error" && idx === Math.max(curIdx, 0)) {
+          el.classList.add("error");
+        } else if (idx < curIdx || stage === "done") {
+          el.classList.add("done");
+        } else if (idx === curIdx && status === "running") {
+          el.classList.add("active");
+        }
+      });
+    }
+
+    async function startPort() {
+      const goc_dir = document.getElementById("gocDir").value.trim();
+      const mod_dir = document.getElementById("modDir").value.trim();
+      const output_dir = document.getElementById("outDir").value.trim();
+      if (!output_dir) {
+        alert("Vui lòng chọn thư mục xuất (output).");
+        return;
+      }
+
+      const direct_databins = Array.from(document.querySelectorAll(".direct-cb:checked")).map((c) => c.value);
+      const export_zip = document.getElementById("optZip").checked;
+      const export_manifest = document.getElementById("optManifest").checked;
+      const clean_stray_files = document.getElementById("optClean").checked;
+
+      document.getElementById("progressCard").classList.remove("hidden");
+      document.getElementById("btnOpenOut").classList.add("hidden");
+      document.getElementById("finalBanner").classList.add("hidden");
+      document.getElementById("auditGrid").classList.add("hidden");
+      document.getElementById("logBox").innerHTML = "";
+      document.getElementById("progFill").style.width = "2%";
+      document.getElementById("progPct").textContent = "0%";
+      document.getElementById("progStatus").textContent = "Đang khởi chạy tiến trình...";
+      lastLogCount = 0;
+
+      const btnPort = document.getElementById("btnPort");
+      const btnScan = document.getElementById("btnScan");
+      setBtnLoading(btnPort, true, "Đang chuyển mod...");
+      btnScan.disabled = true;
+      document.getElementById("progressCard").scrollIntoView({ behavior: "smooth", block: "start" });
+
+      try {
+        const res = await api("/api/port", {
+          method: "POST",
+          body: JSON.stringify({
+            goc_dir,
+            mod_dir,
+            output_dir,
+            direct_databins,
+            export_zip,
+            export_manifest,
+            clean_stray_files,
+          }),
+        });
+        pollJob(res.job_id);
+      } catch (e) {
+        setBtnLoading(btnPort, false, "Bắt đầu chuyển Mod sang bản gốc");
+        btnScan.disabled = false;
+        alert("Không thể khởi chạy: " + e.message);
+      }
+    }
+
+    function appendLogs(logs) {
+      const box = document.getElementById("logBox");
+      for (let i = lastLogCount; i < logs.length; i++) {
+        const entry = logs[i];
+        const div = document.createElement("div");
+        div.className = "log-line log-" + (entry.level || "info");
+        div.innerHTML = `<span class="log-time">[${entry.time}]</span>`;
+        div.appendChild(document.createTextNode(entry.message));
+        box.appendChild(div);
+      }
+      lastLogCount = logs.length;
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function pollJob(jobId) {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(async () => {
+        try {
+          const job = await api("/api/job/" + jobId);
+          document.getElementById("progFill").style.width = job.percent + "%";
+          document.getElementById("progPct").textContent = job.percent + "%";
+          if (job.logs.length) {
+            document.getElementById("progStatus").textContent = job.logs[job.logs.length - 1].message.split("\n")[0];
+          }
+          appendLogs(job.logs);
+          updateStepper(job.stage, job.status);
+
+          if (job.status === "done" || job.status === "error") {
+            clearInterval(pollTimer);
+            pollTimer = null;
+            setBtnLoading(document.getElementById("btnPort"), false, "Bắt đầu chuyển Mod sang bản gốc");
+            document.getElementById("btnScan").disabled = false;
+
+            const banner = document.getElementById("finalBanner");
+            banner.classList.remove("hidden");
+
+            if (job.status === "done") {
+              const r = job.result;
+              const a = r.audit;
+              document.getElementById("btnOpenOut").classList.remove("hidden");
+              banner.className = "alert alert-success";
+              banner.innerHTML = `<span>✔</span><div><b>Chuyển mod thành công trong ${r.elapsed_sec}s!</b> Đầu ra sẵn sàng tại <span class="mono">${r.output_version_dir}</span>${
+                r.zip ? ` và <span class="mono">${r.zip.path}</span> (${fmtBytes(r.zip.bytes)})` : ""
+              }.</div>`;
+
+              const ag = document.getElementById("auditGrid");
+              ag.classList.remove("hidden");
+              ag.innerHTML = `
+                <div class="audit-chip"><b>${a.total_files.toLocaleString()} file</b><span>Tổng file xuất sạch</span></div>
+                <div class="audit-chip"><b>${a.hash_collisions} xung đột</b><span>HashCode Mod vs Gốc</span></div>
+                <div class="audit-chip"><b>${a.verif_databins_ok}/${a.verif_databins_ok} CRC32</b><span>Databin khớp 100%</span></div>
+                <div class="audit-chip"><b>${a.edges.toLocaleString()} liên kết</b><span>blocks_pos = 144 chuẩn</span></div>
+              `;
+            } else {
+              banner.className = "alert alert-error";
+              banner.innerHTML = `<span>✖</span><div><b>Chuyển mod gặp lỗi:</b> ${job.error}</div>`;
+            }
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }, 450);
+    }
+
+    async function openOutputFolder() {
+      const p = document.getElementById("outDir").value.trim();
+      try {
+        await api("/api/open-folder", { method: "POST", body: JSON.stringify({ path: p }) });
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    async function shutdownApp() {
+      try {
+        await api("/api/shutdown", { method: "POST", body: "{}" });
+      } catch (_) {}
+      document.body.innerHTML =
+        `<div style="display:grid;place-items:center;height:100vh;color:#93a4bd;font-family:Segoe UI,sans-serif;text-align:center;">
+           <div><h2 style="color:#e6edf7;margin-bottom:6px;">Đã tắt AoV Mod Skin Porter</h2><p>Bạn có thể đóng cửa sổ này.</p></div>
+         </div>`;
+      window.close();
+    }
+
+    /* ==================== TAB 2: HERO WORKBENCH JS ==================== */
+    const CDN_HEROES_URL = "https://cdn.jsdelivr.net/gh/MLuc24/lien-quan-data@main/data/heroes.json";
+    const CDN_CACHE_KEY = "aov_cdn_heroes_v1";
+    let cdnHeroMap = {}; // normalized slug/name -> hero object from CDN
+    let officialSkinNames = {}; // skin_id (str) -> official Garena VN skin name from res goc
+    let heroListCache = null;
+    let currentHeroData = null;
+    let currentActionEntry = null;
+
+    function normKey(s) {
+      return (s || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/[^a-z0-9]/g, "");
+    }
+
+    function indexCdnHeroes(arr) {
+      cdnHeroMap = {};
+      if (!Array.isArray(arr)) return;
+      for (const h of arr) {
+        if (h.slug) cdnHeroMap[normKey(h.slug)] = h;
+        if (h.name) cdnHeroMap[normKey(h.name)] = h;
+        if (h.id != null) cdnHeroMap["id:" + h.id] = h;
+      }
+    }
+
+    async function loadCdnHeroMedia() {
+      const pill = document.getElementById("cdnStatusPill");
+      // Try cache first for instant display
+      try {
+        const cached = localStorage.getItem(CDN_CACHE_KEY);
+        if (cached) {
+          indexCdnHeroes(JSON.parse(cached));
+          pill.textContent = "Ảnh CDN: đã sẵn sàng (cache)";
+          renderHeroGrid();
+          if (currentHeroData) renderHeroDetail(currentHeroData);
+        }
+      } catch (_) {}
+
+      try {
+        const res = await fetch(CDN_HEROES_URL);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const arr = await res.json();
+        indexCdnHeroes(arr);
+        try { localStorage.setItem(CDN_CACHE_KEY, JSON.stringify(arr)); } catch (_) {}
+        pill.textContent = `Ảnh CDN: ${arr.length} tướng`;
+        renderHeroGrid();
+        renderCustomHeroGrid();
+        renderTab3DirectHeroGrid();
+        if (tab3DirectHeroData) renderTab3HeroSkins(tab3DirectHeroData);
+        if (currentHeroData) renderHeroDetail(currentHeroData);
+      } catch (e) {
+        if (!Object.keys(cdnHeroMap).length) {
+          pill.textContent = "Ảnh CDN: offline (dùng huy hiệu ID)";
+        }
+      }
+    }
+
+    function getCdnHero(heroObj) {
+      if (!heroObj) return null;
+      return (
+        cdnHeroMap["id:" + heroObj.hero_id] ||
+        cdnHeroMap[normKey(heroObj.slug)] ||
+        cdnHeroMap[normKey(heroObj.name)] ||
+        cdnHeroMap[normKey((heroObj.codename || "").split("_").slice(1).join(""))] ||
+        null
+      );
+    }
+
+    function getHeroAvatarUrl(heroObj) {
+      const ch = getCdnHero(heroObj);
+      if (!ch) return null;
+      if (ch.avatar) return ch.avatar;
+      if (ch.icon) return ch.icon;
+      if (Array.isArray(ch.skins) && ch.skins.length) {
+        return ch.skins[0].thumb || ch.skins[0].splash || null;
+      }
+      return null;
+    }
+
+    function getOfficialSkinName(skinId, slot, explicitName) {
+      if (explicitName) return explicitName;
+      if (skinId != null && officialSkinNames[String(skinId)]) return officialSkinNames[String(skinId)];
+      if (slot === 0) return "Mặc định";
+      return "";
+    }
+
+    function getCdnSkin(heroObj, skinSlot, officialName) {
+      const ch = getCdnHero(heroObj);
+      if (!ch || !Array.isArray(ch.skins)) return null;
+      const on = normKey(officialName || "");
+      // 1. Exact or substring match by official Vietnamese skin name from res goc (immune to skipped slots!)
+      if (on && on !== "macdinh") {
+        const exact = ch.skins.find(
+          (s) => normKey(s.shortName) === on || normKey(s.name) === on
+        );
+        if (exact) return exact;
+        if (on.length >= 4) {
+          const partial = ch.skins.find((s) => {
+            const a = normKey(s.shortName || "");
+            const b = normKey(s.name || "");
+            return (a.length >= 4 && (a.includes(on) || on.includes(a))) ||
+                   (b.length >= 4 && (b.includes(on) || on.includes(b)));
+          });
+          if (partial) return partial;
+        }
+        // If we know the exact official VN name and CDN doesn't have it yet, do NOT return a mismatched skin by shifted slot!
+        const bySlot = ch.skins.find((s) => Number(s.index) === skinSlot + 1);
+        if (bySlot) {
+          const sn = normKey(bySlot.shortName || bySlot.name || "");
+          if (!sn || sn === on || sn.includes(on) || on.includes(sn)) return bySlot;
+        }
+        return null;
+      }
+      if (skinSlot === 0) {
+        return ch.skins.find((s) => Number(s.index) === 1) || ch.skins[0] || null;
+      }
+      // 2. Fallback by slot index when official name isn't loaded yet
+      return (
+        ch.skins.find((s) => Number(s.index) === skinSlot + 1) ||
+        ch.skins[skinSlot] ||
+        null
+      );
+    }
+
+    function openSplash(url, title) {
+      if (!url) return;
+      document.getElementById("lightboxImg").src = url;
+      document.getElementById("lightboxTitle").textContent = title;
+      document.getElementById("splashLightbox").classList.remove("hidden");
+    }
+    function closeSplash() {
+      document.getElementById("splashLightbox").classList.add("hidden");
+    }
+
+    function switchMainTab(tab) {
+      document.getElementById("tabPort").classList.toggle("hidden", tab !== "port");
+      document.getElementById("tabHero").classList.toggle("hidden", tab !== "hero");
+      document.getElementById("tabCustom").classList.toggle("hidden", tab !== "custom");
+      document.getElementById("tabBtnPort").classList.toggle("active", tab === "port");
+      document.getElementById("tabBtnHero").classList.toggle("active", tab === "hero");
+      document.getElementById("tabBtnCustom").classList.toggle("active", tab === "custom");
+      if (tab === "hero" || tab === "custom") {
+        if (!Object.keys(cdnHeroMap).length) loadCdnHeroMedia();
+      }
+      if (tab === "hero" && !heroListCache) loadHeroList();
+      if (tab === "custom") {
+        loadCustomProjects();
+        loadSkinLibrary();
+        loadTab3DirectHeroes(false);
+      }
+    }
+
+    function switchHeroSub(sub) {
+      ["skins", "bundles", "actions", "files"].forEach((k) => {
+        document.getElementById("hsub-" + k).classList.toggle("hidden", k !== sub);
+        document.getElementById("hsubBtn-" + k).classList.toggle("active", k === sub);
+      });
+    }
+
+    async function loadHeroList() {
+      const err = document.getElementById("heroErr");
+      err.classList.add("hidden");
+      const goc_dir = document.getElementById("gocDir").value.trim();
+      const mod_dir = document.getElementById("modDir").value.trim();
+      const btn = document.getElementById("btnLoadHeroes");
+      setBtnLoading(btn, true, "Đang quét tướng...");
+      try {
+        const res = await api("/api/heroes/list", {
+          method: "POST",
+          body: JSON.stringify({ goc_dir, mod_dir }),
+        });
+        heroListCache = res.data;
+        if (heroListCache.skin_names) {
+          Object.assign(officialSkinNames, heroListCache.skin_names);
+        }
+        document.getElementById("heroCountPill").textContent =
+          `${heroListCache.total_heroes} tướng (${heroListCache.modded_count} có mod)`;
+        renderHeroGrid();
+        renderCustomHeroGrid();
+      } catch (e) {
+        err.textContent = "Lỗi tải danh sách tướng: " + e.message;
+        err.classList.remove("hidden");
+      } finally {
+        setBtnLoading(btn, false, "Tải lại danh sách tướng");
+      }
+    }
+
+    function renderHeroGrid() {
+      if (!heroListCache) return;
+      const q = normKey(document.getElementById("heroSearch").value.trim());
+      const qRaw = document.getElementById("heroSearch").value.trim().toLowerCase();
+      const onlyMod = document.getElementById("heroFilterMod").checked;
+      const grid = document.getElementById("heroGrid");
+      const curId = currentHeroData ? currentHeroData.hero_id : null;
+
+      const filtered = heroListCache.heroes.filter((h) => {
+        if (onlyMod && !h.modded_in_res_mod) return false;
+        if (!qRaw) return true;
+        return (
+          String(h.hero_id).includes(qRaw) ||
+          h.codename.toLowerCase().includes(qRaw) ||
+          normKey(h.name).includes(q)
+        );
+      });
+
+      grid.innerHTML = filtered
+        .map((h) => {
+          const av = getHeroAvatarUrl(h);
+          const initials = (h.name || String(h.hero_id)).slice(0, 2).toUpperCase();
+          return `
+        <button class="hero-item ${h.hero_id === curId ? "selected" : ""}" onclick="inspectHero(${h.hero_id})">
+          <div class="hero-avatar">${
+            av
+              ? `<img src="${av}" alt="${h.name}" loading="lazy" onerror="this.remove()" />`
+              : initials
+          }</div>
+          <div class="hero-item-body">
+            <div class="hero-item-top">
+              <span class="hero-id">#${h.hero_id}</span>
+              ${h.modded_in_res_mod ? '<span class="badge-mod">MOD</span>' : ""}
+            </div>
+            <div class="hero-name" title="${h.name} (${h.codename})">${h.name}</div>
+            <div class="hero-meta">${h.skin_count} skin • ${h.codename}</div>
+          </div>
+        </button>`;
+        })
+        .join("");
+    }
+
+    async function inspectHero(heroId) {
+      const err = document.getElementById("heroErr");
+      err.classList.add("hidden");
+      const goc_dir = document.getElementById("gocDir").value.trim();
+      const mod_dir = document.getElementById("modDir").value.trim();
+      document.getElementById("wsResultBanner").classList.add("hidden");
+      document.getElementById("xmlPanel").classList.add("hidden");
+
+      try {
+        const res = await api("/api/heroes/inspect", {
+          method: "POST",
+          body: JSON.stringify({ goc_dir, mod_dir, hero_id: heroId }),
+        });
+        currentHeroData = res.data;
+        renderHeroGrid();
+        renderHeroDetail(currentHeroData);
+      } catch (e) {
+        err.textContent = "Lỗi soi tướng #" + heroId + ": " + e.message;
+        err.classList.remove("hidden");
+      }
+    }
+
+    function renderHeroDetail(d) {
+      document.getElementById("heroDetailCard").classList.remove("hidden");
+      const av = getHeroAvatarUrl(d);
+      const hdAv = document.getElementById("hdAvatar");
+      hdAv.innerHTML = av
+        ? `<img src="${av}" alt="${d.name}" onerror="this.remove()" />`
+        : (d.name || String(d.hero_id)).slice(0, 2).toUpperCase();
+
+      document.getElementById("hdTitle").textContent = `${d.name} (#${d.hero_id} — ${d.codename})`;
+      document.getElementById("hdSub").textContent =
+        `Gốc: ${d.goc_version} (Resources/${d.version_folder})` + (d.has_mod ? ` • Đối chiếu Mod: ${d.mod_version}` : "");
+
+      document.getElementById("hdSkins").textContent = d.summary.skin_count;
+      document.getElementById("hdSkinsSub").textContent = d.has_mod ? `${d.summary.modded_skins} skin đã đổi DLC` : "trong dlcconfig";
+      document.getElementById("hdBundles").textContent = d.summary.bundle_count;
+      document.getElementById("hdActions").textContent = d.summary.action_count;
+      document.getElementById("hdActionsSub").textContent = `${d.summary.plain_xml_count} XML rõ / ${d.summary.action_count - d.summary.plain_xml_count} Zstd`;
+      document.getElementById("hdModPacks").textContent = d.summary.hero_mod_packs_count;
+
+      // Sub-tab 1: Visual Skin Gallery + Independent Skin Pairs (X -> A, Y -> B)
+      const skinsEl = document.getElementById("hsub-skins");
+      if (!d.skins.length) {
+        skinsEl.innerHTML = `<div style="color:var(--muted);">Không có cấu hình skin nào trong dlcconfig cho tướng này.</div>`;
+      } else {
+        // Reset per-hero pair map when switching hero
+        if (skinPairHeroId !== d.hero_id) {
+          skinPairHeroId = d.hero_id;
+          skinPairMap = {};
+        }
+
+        const resolveSkinLabel = (s) => {
+          const offName = getOfficialSkinName(s.skin_id, s.skin_slot, s.skin_name);
+          const cs = getCdnSkin(d, s.skin_slot, offName);
+          if (offName) return { name: offName, cs };
+          if (s.unreleased) return { name: `Slot ${s.skin_slot} (chưa ra mắt)`, cs: null };
+          const fallback = cs ? (cs.shortName || cs.name || `Slot ${s.skin_slot}`) : (s.skin_slot === 0 ? "Mặc định" : `Trang phục #${s.skin_slot}`);
+          return { name: fallback, cs };
+        };
+
+        const buildDonorOptionsHtml = (excludeSkinId, selectedVal) => {
+          const opts = [`<option value="">— Giữ nguyên bản —</option>`];
+          if (d.has_mod && d.summary.modded_skins > 0) {
+            opts.push(`<option value="-1" ${String(selectedVal) === "-1" ? "selected" : ""}>★ Skin mod hiện có trong res mod</option>`);
+          }
+          d.skins.forEach((s) => {
+            if (s.skin_id === excludeSkinId) return;
+            const { name: sName } = resolveSkinLabel(s);
+            opts.push(`<option value="${s.skin_id}" ${String(selectedVal) === String(s.skin_id) ? "selected" : ""}>#${s.skin_id} (slot ${s.skin_slot}) — ${sName}</option>`);
+          });
+          return opts.join("");
+        };
+
+        const targetQuickOpts = d.skins
+          .map((s) => {
+            const { name: sName } = resolveSkinLabel(s);
+            return `<option value="${s.skin_id}">#${s.skin_id} (slot ${s.skin_slot}) — ${sName}</option>`;
+          })
+          .join("");
+
+        const multiBar = `
+          <div class="multi-skin-bar">
+            <div style="font-size:12.5px; color:#cbd5e1; font-weight:700;">
+              Ghép cặp thay thế độc lập (ví dụ: Mặc định → Skin A, Skin phụ → Skin B)
+            </div>
+            <div class="multi-skin-row">
+              <select id="quickTargetSelect" class="skin-select" title="Skin bạn chọn trong game">${targetQuickOpts}</select>
+              <span class="pair-arrow">→</span>
+              <select id="quickDonorSelect" class="skin-select" title="Skin muốn hiển thị">${buildDonorOptionsHtml(-999, "")}</select>
+              <button class="btn-secondary" onclick="addQuickPair()">+ Thêm cặp</button>
+            </div>
+            <div id="pairQueueWrap" class="pair-list"></div>
+            <div class="multi-skin-row" style="justify-content:space-between; padding-top:4px; border-top:1px solid var(--border-soft);">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn-ghost" onclick="clearAllPairs()">Xóa hết cặp</button>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button id="btnRestoreSkins" class="btn-secondary" onclick="restoreSelectedSkins()">Khôi phục các skin trong cặp về gốc</button>
+                <button id="btnAddToDirectQueue" class="btn-success" onclick="addCurrentPairsToDirectQueue()">+ Đưa vào Giỏ Mod trực tiếp (5 lớp)</button>
+                <button id="btnApplyPairs" class="btn-primary" onclick="applySkinPairs()">Áp dụng nhanh DLC/Packer</button>
+              </div>
+            </div>
+            <div id="multiSkinMsg" class="hidden"></div>
+          </div>`;
+
+        const cards = d.skins
+          .map((s) => {
+            if (s.skin_name) officialSkinNames[String(s.skin_id)] = s.skin_name;
+            const { name: sName, cs } = resolveSkinLabel(s);
+            const thumb = cs ? (cs.thumb || cs.splash) : null;
+            const splash = cs ? (cs.splash || cs.thumb) : null;
+            const heroBg = !thumb ? getHeroAvatarUrl(d) : null;
+            const mappedDonor = skinPairMap[s.skin_id] != null ? String(skinPairMap[s.skin_id]) : "";
+            const fallbackHtml = `<div class="skin-thumb-fallback" style="${heroBg ? `background:linear-gradient(180deg,rgba(15,23,42,.68),rgba(15,23,42,.92)),url('${heroBg}') center/cover;` : ""}">
+              <div style="font-weight:700; color:#f8fafc; font-size:12.5px; padding:0 8px;">${sName}</div>
+              <div style="font-size:10.5px; color:#94a3b8; margin-top:4px;">${s.unreleased ? "Slot giữ chỗ chưa phát hành" : "Chưa có ảnh trên CDN"}${s.pic_id ? ` • ${s.pic_id}` : ""}</div>
+            </div>`;
+            return `
+            <div class="skin-tile ${mappedDonor ? "checked" : ""}" id="tile-${s.skin_id}" style="${s.unreleased ? "opacity:0.62;" : ""}">
+              <div class="skin-thumb-wrap" onclick='${splash ? `openSplash(${JSON.stringify(splash)}, ${JSON.stringify(d.name + " — " + sName + " (" + s.skin_id + ")")})` : ""}'>
+                ${
+                  thumb
+                    ? `<img src="${thumb}" alt="${sName}" loading="lazy" onerror="this.outerHTML='<div class=skin-thumb-fallback><b>${sName.replace(/'/g, "")}</b><br>Skin ${s.skin_id}</div>'" />`
+                    : fallbackHtml
+                }
+                <span class="skin-slot-pill">#${s.skin_id} • slot ${s.skin_slot}</span>
+                ${
+                  s.is_modded
+                    ? `<span class="badge-mod skin-mod-pill">MOD +${s.mod_added.length}</span>`
+                    : ""
+                }
+              </div>
+              <div class="skin-tile-body">
+                <div>
+                  <div class="skin-name-title">${sName}</div>
+                  <div class="skin-sub-meta">${s.goc_paths.length} DLC gốc${s.is_modded ? ` • res mod +${s.mod_added.length}/-${s.mod_removed.length}` : ""}</div>
+                </div>
+                <div>
+                  <div style="font-size:11px; color:var(--muted); margin-bottom:3px;">Khi chọn skin này → hiển thị thành:</div>
+                  <select class="card-pair-select ${mappedDonor ? "active" : ""}" id="pairSel-${s.skin_id}" onchange="setSkinPair(${s.skin_id}, this.value)">
+                    ${buildDonorOptionsHtml(s.skin_id, mappedDonor)}
+                  </select>
+                </div>
+                <details class="skin-dlc-details">
+                  <summary>Xem danh sách file DLC (${s.goc_paths.length + s.mod_added.length})</summary>
+                  <ul class="path-list">
+                    ${s.mod_added.map((p) => `<li class="path-add">+ [MOD] ${p}</li>`).join("")}
+                    ${s.mod_removed.map((p) => `<li class="path-rem">- [GỠ] ${p}</li>`).join("")}
+                    ${s.goc_paths
+                      .filter((p) => !s.mod_removed.includes(p))
+                      .map((p) => `<li>${p}</li>`)
+                      .join("")}
+                  </ul>
+                </details>
+              </div>
+            </div>`;
+          })
+          .join("");
+
+        skinsEl.innerHTML = multiBar + `<div class="skin-gallery">${cards}</div>`;
+        renderPairQueue();
+      }
+
+      renderHeroBundles();
+      renderHeroActions();
+
+      // Sub-tab 4: AssetRef / Infos / CRC
+      const f = d.files;
+      document.getElementById("hsub-files").innerHTML = `
+        <div class="two-col">
+          <div class="sub-panel">
+            <h3>AssetRef &amp; Actor Infos</h3>
+            <div style="font-size:12.5px; line-height:1.8;">
+              <div><b>AssetRef:</b> <span class="mono">${f.assetref.path}</span></div>
+              <div>Trạng thái: ${f.assetref.exists ? `${f.assetref.format} (dict=${f.assetref.dict_id || "none"}, ${fmtBytes(f.assetref.compressed_bytes)} → ~${fmtBytes(f.assetref.uncompressed_bytes)})` : "Không có"}</div>
+              ${f.assetref.mod_override_pack ? `<div style="color:#34d399;">Mod override: <span class="mono">${f.assetref.mod_override_pack}</span></div>` : ""}
+              <hr style="border:none; border-top:1px solid var(--border-soft); margin:10px 0;" />
+              <div><b>Actor Infos:</b> <span class="mono">${f.infos.path}</span> (${f.infos.exists ? fmtBytes(f.infos.size) : "Không có"})</div>
+              ${(f.infos.entries || []).map((e) => `<div class="mono" style="color:var(--muted);">• ${e.name} — ${e.format} (dict=${e.dict_id || "none"})</div>`).join("")}
+              ${(f.infos.mod_override_packs || []).length ? `<div style="color:#34d399;">Mod override: <span class="mono">${f.infos.mod_override_packs.join(", ")}</span></div>` : ""}
+            </div>
+          </div>
+          <div class="sub-panel">
+            <h3>Xác thực toàn vẹn (CrcXor)</h3>
+            <div style="font-size:12.5px; line-height:1.8;">
+              <div><b>Actions ZIP:</b> <span class="mono">${f.actions_rel}</span> (${fmtBytes(f.actions_size)})</div>
+              <div>CrcXor: <span class="mono" style="color:#fcd34d;">${f.verif.actions_crcxor_hex || "Không có"}</span></div>
+              <div>Số gói KPM ghi đè chiêu: <b>${f.actions_mod_packs_count}</b></div>
+              <hr style="border:none; border-top:1px solid var(--border-soft); margin:10px 0;" />
+              <div><b>Actor Infos CrcXor:</b> <span class="mono" style="color:#fcd34d;">${f.verif.infos_crcxor_hex || "Không có"}</span></div>
+              <div><b>RapidActions:</b> ${f.verif.rapid_exists ? "Có tồn tại" : "Không có"}</div>
+            </div>
+          </div>
+        </div>`;
+
+      document.getElementById("heroDetailCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    let skinPairHeroId = null;
+    let skinPairMap = {}; // target_skin_id -> donor_skin_id
+
+    function getSkinInfoMeta(d, skinId) {
+      if (skinId === -1) {
+        return { id: -1, name: "★ Skin mod từ res mod", thumb: null };
+      }
+      const s = d.skins.find((x) => x.skin_id === skinId);
+      if (!s) return { id: skinId, name: officialSkinNames[String(skinId)] || ("Skin #" + skinId), thumb: null };
+      const offName = getOfficialSkinName(s.skin_id, s.skin_slot, s.skin_name);
+      const cs = getCdnSkin(d, s.skin_slot, offName);
+      return {
+        id: skinId,
+        name: offName || (s.unreleased ? `Slot ${s.skin_slot} (chưa ra mắt)` : (cs ? (cs.shortName || cs.name) : `Slot ${s.skin_slot}`)),
+        thumb: cs ? (cs.thumb || cs.splash) : null,
+      };
+    }
+
+    function setSkinPair(targetId, donorVal) {
+      if (donorVal === "" || Number(donorVal) === targetId) {
+        delete skinPairMap[targetId];
+      } else {
+        skinPairMap[targetId] = Number(donorVal);
+      }
+      const tile = document.getElementById("tile-" + targetId);
+      const sel = document.getElementById("pairSel-" + targetId);
+      const active = skinPairMap[targetId] != null;
+      if (tile) tile.classList.toggle("checked", active);
+      if (sel) {
+        sel.value = active ? String(skinPairMap[targetId]) : "";
+        sel.classList.toggle("active", active);
+      }
+      renderPairQueue();
+    }
+
+    function addQuickPair() {
+      const tid = Number(document.getElementById("quickTargetSelect").value);
+      const dval = document.getElementById("quickDonorSelect").value;
+      if (!dval) {
+        alert("Vui lòng chọn Skin muốn hiển thị ở ô bên phải.");
+        return;
+      }
+      if (Number(dval) === tid) {
+        alert("Skin gốc và Skin hiển thị đang trùng nhau.");
+        return;
+      }
+      setSkinPair(tid, dval);
+    }
+
+    function clearAllPairs() {
+      Object.keys(skinPairMap).forEach((k) => setSkinPair(Number(k), ""));
+    }
+
+    function renderPairQueue() {
+      const wrap = document.getElementById("pairQueueWrap");
+      const btn = document.getElementById("btnApplyPairs");
+      if (!wrap || !currentHeroData) return;
+      const entries = Object.entries(skinPairMap).map(([t, dn]) => [Number(t), Number(dn)]);
+      if (btn) {
+        btn.innerHTML = `<span>Áp dụng ${entries.length ? entries.length + " cặp" : "các cặp"} vào Output</span>`;
+      }
+      if (!entries.length) {
+        wrap.innerHTML = `<div style="font-size:12px; color:var(--muted);">Chưa ghép cặp nào — chọn trực tiếp ở thanh trên hoặc trên từng thẻ ảnh skin bên dưới.</div>`;
+        return;
+      }
+      wrap.innerHTML = entries
+        .map(([tid, did]) => {
+          const tm = getSkinInfoMeta(currentHeroData, tid);
+          const dm = getSkinInfoMeta(currentHeroData, did);
+          return `
+          <div class="pair-row">
+            <div class="pair-sides">
+              <div class="pair-chip">
+                ${tm.thumb ? `<img src="${tm.thumb}" alt="${tm.name}" />` : `<div class="pair-ph">#${tid}</div>`}
+                <div>
+                  <div style="font-size:12px; font-weight:700;">${tm.name}</div>
+                  <div class="mono" style="font-size:10.5px; color:var(--muted);">Chọn trong game (#${tid})</div>
+                </div>
+              </div>
+              <span class="pair-arrow">→</span>
+              <div class="pair-chip" style="border-color:rgba(16,185,129,0.4);">
+                ${dm.thumb ? `<img src="${dm.thumb}" alt="${dm.name}" />` : `<div class="pair-ph">${did === -1 ? "MOD" : "#" + did}</div>`}
+                <div>
+                  <div style="font-size:12px; font-weight:700; color:#6ee7b7;">${dm.name}</div>
+                  <div class="mono" style="font-size:10.5px; color:var(--muted);">Hiển thị thành (${did === -1 ? "res mod" : "#" + did})</div>
+                </div>
+              </div>
+            </div>
+            <button class="btn-ghost" style="padding:4px 9px;" onclick="setSkinPair(${tid}, '')">✕</button>
+          </div>`;
+        })
+        .join("");
+    }
+
+    async function applySkinPairs() {
+      if (!currentHeroData) return;
+      const pairs = Object.entries(skinPairMap).map(([t, dn]) => ({
+        target_skin_id: Number(t),
+        donor_skin_id: Number(dn),
+      }));
+      if (!pairs.length) {
+        alert("Vui lòng ghép ít nhất 1 cặp skin (Skin gốc → Skin muốn hiển thị).");
+        return;
+      }
+      const goc_dir = document.getElementById("gocDir").value.trim();
+      const mod_dir = document.getElementById("modDir").value.trim();
+      const output_dir = document.getElementById("outDir").value.trim();
+      const btn = document.getElementById("btnApplyPairs");
+      const msg = document.getElementById("multiSkinMsg");
+      setBtnLoading(btn, true, "Đang áp dụng các cặp...");
+      try {
+        const res = await api("/api/heroes/apply-skin-pairs", {
+          method: "POST",
+          body: JSON.stringify({
+            goc_dir,
+            mod_dir,
+            output_dir,
+            hero_id: currentHeroData.hero_id,
+            pairs,
+          }),
+        });
+        const pairSummary = res.pairs.map((p) => `#${p.target_skin_id} → ${p.donor_skin_id === -1 ? "res mod" : "#" + p.donor_skin_id}`).join(" | ");
+        msg.className = "alert alert-success";
+        msg.innerHTML = `<span>✔</span><div><b>Đã áp dụng ${res.pairs.length} cặp skin độc lập:</b> <span class="mono">${pairSummary}</span><br>Làm rỗng ${res.emptied_battle_packs.length} pack battle/skin cũ trong <span class="mono">resourcepackerinfosetall</span>.<br><small style="opacity:0.9;">${res.note}</small></div>`;
+        msg.classList.remove("hidden");
+      } catch (e) {
+        msg.className = "alert alert-error";
+        msg.textContent = "✖ Lỗi áp dụng cặp skin: " + e.message;
+        msg.classList.remove("hidden");
+      } finally {
+        setBtnLoading(btn, false, `Áp dụng ${pairs.length} cặp vào Output`);
+      }
+    }
+
+    async function restoreSelectedSkins() {
+      if (!currentHeroData) return;
+      const goc_dir = document.getElementById("gocDir").value.trim();
+      const output_dir = document.getElementById("outDir").value.trim();
+      const target_skin_ids = Object.keys(skinPairMap).map((k) => Number(k));
+      if (!target_skin_ids.length) {
+        alert("Vui lòng chọn ít nhất 1 skin trong danh sách cặp (hoặc chọn trên thẻ) muốn khôi phục về bản gốc.");
+        return;
+      }
+      const btn = document.getElementById("btnRestoreSkins");
+      const msg = document.getElementById("multiSkinMsg");
+      setBtnLoading(btn, true, "Đang khôi phục...");
+      try {
+        const res = await api("/api/heroes/restore-skins", {
+          method: "POST",
+          body: JSON.stringify({
+            goc_dir,
+            output_dir,
+            hero_id: currentHeroData.hero_id,
+            target_skin_ids,
+          }),
+        });
+        msg.className = "alert alert-success";
+        msg.innerHTML = `<span>✔</span><div><b>Đã khôi phục ${res.restored_dlc_skins.length} skin (${res.restored_dlc_skins.join(", ")}) về bản gốc!</b> Phục hồi ${res.restored_battle_packs.length} pack battle/skin trong <span class="mono">resourcepackerinfosetall</span>.</div>`;
+        msg.classList.remove("hidden");
+      } catch (e) {
+        msg.className = "alert alert-error";
+        msg.textContent = "✖ Lỗi khôi phục: " + e.message;
+        msg.classList.remove("hidden");
+      } finally {
+        setBtnLoading(btn, false, "Khôi phục các skin trong cặp về gốc");
+      }
+    }
+
+    function renderHeroBundles() {
+      if (!currentHeroData) return;
+      const q = document.getElementById("bundleSearch").value.trim().toLowerCase();
+      const rows = currentHeroData.bundles.filter((b) => !q || b.path.toLowerCase().includes(q));
+      document.getElementById("bundleTbody").innerHTML = rows
+        .map(
+          (b) => `
+        <tr>
+          <td class="mono">${b.path}</td>
+          <td>${b.item_count}</td>
+          <td class="mono" style="font-size:11px; color:var(--muted);">${b.parents.length ? b.parents.join("<br>") : "—"}</td>
+          <td>
+            ${b.mod_status !== "Gốc" ? `<span class="badge-mod">${b.mod_status}</span>` : `<span style="color:var(--muted);">Gốc</span>`}
+            ${b.mod_redirects.length ? `<div class="mono" style="font-size:10.5px; color:#6ee7b7; margin-top:4px;">${b.mod_redirects.slice(0, 2).join("<br>")}${b.mod_redirects_total > 2 ? `<br>...(+${b.mod_redirects_total - 2})` : ""}</div>` : ""}
+          </td>
+        </tr>`
+        )
+        .join("");
+    }
+
+    function renderHeroActions() {
+      if (!currentHeroData) return;
+      const q = document.getElementById("actionSearch").value.trim().toLowerCase();
+      const rows = currentHeroData.actions.filter((a) => !q || a.name.toLowerCase().includes(q));
+      document.getElementById("actionTbody").innerHTML = rows
+        .map(
+          (a) => `
+        <tr>
+          <td class="mono">${a.name}</td>
+          <td>${a.plain_text ? `<span class="badge-mod">${a.format}</span>` : `<span class="badge-warn">${a.format}${a.dict_id ? " • " + a.dict_id : ""}</span>`}</td>
+          <td class="mono">${fmtBytes(a.compressed_bytes)} → ~${fmtBytes(a.uncompressed_bytes)}</td>
+          <td><button class="btn-secondary" style="padding:4px 10px; font-size:12px;" onclick='openActionEntry(${JSON.stringify(a.name)})'>Soi / Repack</button></td>
+        </tr>`
+        )
+        .join("");
+    }
+
+    async function openActionEntry(entryName) {
+      if (!currentHeroData) return;
+      currentActionEntry = entryName;
+      const goc_dir = document.getElementById("gocDir").value.trim();
+      const out_dir = document.getElementById("outDir").value.trim();
+
+      document.getElementById("xmlPanel").classList.remove("hidden");
+      document.getElementById("xmlEntryName").textContent = entryName;
+      document.getElementById("repackMsg").classList.add("hidden");
+      document.getElementById("repackOutPath").value =
+        (out_dir || goc_dir) + `\\Actor_${currentHeroData.hero_id}_Actions.edited.pkg.bytes`;
+
+      try {
+        const res = await api("/api/heroes/action-read", {
+          method: "POST",
+          body: JSON.stringify({ goc_dir, hero_id: currentHeroData.hero_id, entry_name: entryName }),
+        });
+        const d = res.data;
+        const noteEl = document.getElementById("xmlNote");
+        if (d.note) {
+          noteEl.textContent = d.note;
+          noteEl.classList.remove("hidden");
+        } else {
+          noteEl.classList.add("hidden");
+        }
+        document.getElementById("xmlEditor").value = d.xml_text || "";
+        document.getElementById("xmlRefs").innerHTML = d.extracted_refs.length
+          ? `<b>Tham chiếu tìm thấy:</b> <span class="mono">${d.extracted_refs.slice(0, 8).join(" | ")}</span>`
+          : "";
+      } catch (e) {
+        alert("Lỗi đọc entry: " + e.message);
+      }
+    }
+
+    async function repackSelectedAction() {
+      if (!currentHeroData || !currentActionEntry) return;
+      const goc_dir = document.getElementById("gocDir").value.trim();
+      const xml_text = document.getElementById("xmlEditor").value;
+      const output_pkg_path = document.getElementById("repackOutPath").value.trim();
+      if (!xml_text.trim()) {
+        alert("Vui lòng nhập hoặc dán nội dung XML trước khi repack.");
+        return;
+      }
+      const msg = document.getElementById("repackMsg");
+      try {
+        const res = await api("/api/heroes/action-repack", {
+          method: "POST",
+          body: JSON.stringify({
+            goc_dir,
+            hero_id: currentHeroData.hero_id,
+            entry_name: currentActionEntry,
+            xml_text,
+            output_pkg_path,
+          }),
+        });
+        msg.className = "alert alert-success";
+        msg.textContent = `✔ Đã đóng gói thành công (${fmtBytes(res.zip_bytes)}, testzip OK): ${res.output_path}`;
+        msg.classList.remove("hidden");
+      } catch (e) {
+        msg.className = "alert alert-error";
+        msg.textContent = "✖ Lỗi repack: " + e.message;
+        msg.classList.remove("hidden");
+      }
+    }
+
+    async function exportHeroWorkspace() {
+      if (!currentHeroData) return;
+      const goc_dir = document.getElementById("gocDir").value.trim();
+      const mod_dir = document.getElementById("modDir").value.trim();
+      const btn = document.getElementById("btnExportWs");
+
+      // Pick destination folder (default: parent of output + \workspaces)
+      let target_dir = "";
+      try {
+        const picked = await api("/api/pick-folder", {
+          method: "POST",
+          body: JSON.stringify({
+            title: `Chọn thư mục chứa Workspace cho tướng #${currentHeroData.hero_id} (${currentHeroData.codename})`,
+            initial_dir: document.getElementById("outDir").value.trim(),
+          }),
+        });
+        target_dir = picked.path;
+      } catch (e) {
+        alert("Không mở được hộp thoại chọn thư mục: " + e.message);
+        return;
+      }
+      if (!target_dir) return;
+
+      setBtnLoading(btn, true, "Đang trích xuất Workspace...");
+      const banner = document.getElementById("wsResultBanner");
+      try {
+        const res = await api("/api/heroes/export-workspace", {
+          method: "POST",
+          body: JSON.stringify({
+            goc_dir,
+            mod_dir,
+            hero_id: currentHeroData.hero_id,
+            target_dir,
+          }),
+        });
+        banner.className = "alert alert-success";
+        banner.innerHTML = `<span>✔</span><div><b>Đã xuất Workspace chuẩn!</b> Trích ${res.clean_files} file gốc vào <span class="mono">clean/</span>, ${res.donor_files} file mod vào <span class="mono">donor/</span>, kèm <span class="mono">mapping_${currentHeroData.hero_id}.json</span> &amp; <span class="mono">HUONG_DAN_${currentHeroData.hero_id}.md</span> tại <span class="mono">${res.workspace_dir}</span> <button class="btn-secondary" style="padding:3px 9px; margin-left:8px; font-size:12px;" onclick='openSpecificFolder(${JSON.stringify(res.workspace_dir)})'>Mở thư mục</button></div>`;
+        banner.classList.remove("hidden");
+      } catch (e) {
+        banner.className = "alert alert-error";
+        banner.textContent = "✖ Lỗi xuất workspace: " + e.message;
+        banner.classList.remove("hidden");
+      } finally {
+        setBtnLoading(btn, false, "Xuất Workspace chuẩn cho tướng này");
+      }
+    }
+
+    async function openSpecificFolder(p) {
+      const res = await api("/api/open-folder", { method: "POST", body: JSON.stringify({ path: p }) });
+      if (res && res.ios_path) {
+        alert("Đường dẫn trên iPhone (mở bằng app Tệp / Filza):\n" + res.ios_path);
+      }
+    }
+
+    /* ==================== TAB 3: SKIN LIBRARY + PROJECT BUILDER JS ==================== */
+    let customScanCache = null;
+    let libraryCache = null;
+    let selectedEntryIds = new Set(); // entry_id from SkinLibrary (at most 1 per hero_id)
+    let extraModDirs = [];
+    let customPollTimer = null;
+    let customLastLogCount = 0;
+    let customProjectsCache = [];
+    let activeProject = null;
+    let suggestedProjectName = "DU_AN1";
+
+    function getProjectsRoot() {
+      return (
+        document.getElementById("customProjectsRoot").value.trim() ||
+        document.getElementById("outDir").value.trim()
+      );
+    }
+
+    function getLibraryDir() {
+      return document.getElementById("libDir").value.trim();
+    }
+
+    function getSelectedHeroIdsFromEntries() {
+      if (!libraryCache) return [];
+      const hids = new Set();
+      for (const e of libraryCache.entries || []) {
+        if (selectedEntryIds.has(e.entry_id)) hids.add(e.hero_id);
+      }
+      return Array.from(hids).sort((a, b) => a - b);
+    }
+
+    let tab3Mode = "direct"; // "direct" (All Skin from res goc) | "library" (from source res mod)
+    let tab3DirectHeroData = null;
+    const tab3HeroInspectCache = {}; // hero_id -> inspect_hero response
+
+    function switchTab3Mode(mode) {
+      tab3Mode = mode === "library" ? "library" : "direct";
+      const isDirect = tab3Mode === "direct";
+      document.getElementById("btnTab3ModeDirect").classList.toggle("active", isDirect);
+      document.getElementById("btnTab3ModeLibrary").classList.toggle("active", !isDirect);
+      document.getElementById("tab3DirectWrap").classList.toggle("hidden", !isDirect);
+      document.getElementById("tab3LibraryWrap").classList.toggle("hidden", isDirect);
+      document.getElementById("tab3ExtraModCard").classList.toggle("hidden", isDirect);
+      document.getElementById("tab3DirectPill").classList.toggle("hidden", !isDirect);
+      document.getElementById("customSelPill").classList.toggle("hidden", isDirect);
+      document.getElementById("libStatsPill").classList.toggle("hidden", isDirect);
+      if (isDirect) {
+        loadTab3DirectHeroes(false);
+        renderTab3DirectQueue();
+      }
+      updateBuildButtonLabel();
+    }
+
+    async function loadTab3DirectHeroes(force = false) {
+      const err = document.getElementById("tab3DirectErr");
+      if (err) err.classList.add("hidden");
+      if (heroListCache && !force) {
+        renderTab3DirectHeroGrid();
+        renderTab3DirectQueue();
+        return;
+      }
+      const goc_dir = document.getElementById("gocDir").value.trim();
+      const mod_dir = document.getElementById("modDir").value.trim();
+      if (!goc_dir) return;
+      const btn = document.getElementById("btnTab3LoadDirect");
+      if (btn) setBtnLoading(btn, true, "Đang tải...");
+      try {
+        const res = await api("/api/heroes/list", {
+          method: "POST",
+          body: JSON.stringify({ goc_dir, mod_dir }),
+        });
+        heroListCache = res.data;
+        if (heroListCache.skin_names) {
+          Object.assign(officialSkinNames, heroListCache.skin_names);
+        }
+        renderHeroGrid();
+        renderTab3DirectHeroGrid();
+        renderTab3DirectQueue();
+      } catch (e) {
+        if (err) {
+          err.textContent = "Lỗi tải danh sách All Skin từ res goc: " + e.message;
+          err.classList.remove("hidden");
+        }
+      } finally {
+        if (btn) setBtnLoading(btn, false, "Tải lại All Skin");
+      }
+    }
+
+    function renderTab3DirectHeroGrid() {
+      const grid = document.getElementById("tab3DirectHeroGrid");
+      if (!grid || !heroListCache) return;
+      const qRaw = (document.getElementById("tab3DirectSearch")?.value || "").trim().toLowerCase();
+      const q = normKey(qRaw);
+      const countByHero = {};
+      for (const x of directModQueue) {
+        countByHero[x.hero_id] = (countByHero[x.hero_id] || 0) + 1;
+      }
+      const activeHid = tab3DirectHeroData ? tab3DirectHeroData.hero_id : null;
+      const heroes = (heroListCache.heroes || []).filter((h) => {
+        if ((h.released_skin_count || h.skin_count || 0) <= 1) return false; // skip dummy with 0/1 skin
+        if (!qRaw) return true;
+        return (
+          String(h.hero_id).includes(qRaw) ||
+          (h.codename || "").toLowerCase().includes(qRaw) ||
+          normKey(h.name).includes(q)
+        );
+      });
+      grid.innerHTML = heroes
+        .map((h) => {
+          const av = getHeroAvatarUrl(h);
+          const initials = (h.name || String(h.hero_id)).slice(0, 2).toUpperCase();
+          const cnt = countByHero[h.hero_id] || 0;
+          const isSel = h.hero_id === activeHid;
+          const relCnt = h.released_skin_count || h.skin_count;
+          return `
+            <button class="hero-item ${isSel ? "selected" : ""} ${cnt ? "checked" : ""}" onclick="openTab3HeroSkins(${h.hero_id})">
+              <div class="hero-avatar">${
+                av ? `<img src="${av}" alt="${h.name}" loading="lazy" onerror="this.remove()" />` : initials
+              }</div>
+              <div class="hero-item-body">
+                <div class="hero-item-top">
+                  <span class="hero-id">#${h.hero_id}</span>
+                  ${cnt ? `<span class="badge-mod">✔ ${cnt} cặp</span>` : ""}
+                </div>
+                <div class="hero-name" title="${h.name}">${h.name}</div>
+                <div class="hero-meta">${relCnt} skin thật</div>
+              </div>
+            </button>`;
+        })
+        .join("");
+    }
+
+    async function openTab3HeroSkins(heroId) {
+      const panel = document.getElementById("tab3HeroSkinPanel");
+      const gallery = document.getElementById("tab3HeroSkinGallery");
+      panel.classList.remove("hidden");
+      gallery.innerHTML = `<div style="color:var(--muted); padding:10px;">Đang tải danh sách skin thật từ res goc...</div>`;
+      try {
+        let d = tab3HeroInspectCache[heroId];
+        if (!d) {
+          const goc_dir = document.getElementById("gocDir").value.trim();
+          const mod_dir = document.getElementById("modDir").value.trim();
+          const res = await api("/api/heroes/inspect", {
+            method: "POST",
+            body: JSON.stringify({ goc_dir, mod_dir, hero_id: heroId }),
+          });
+          d = res.data;
+          tab3HeroInspectCache[heroId] = d;
+        }
+        tab3DirectHeroData = d;
+        renderTab3HeroSkins(d);
+        renderTab3DirectHeroGrid();
+        panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      } catch (e) {
+        gallery.innerHTML = `<div class="alert alert-error">Lỗi tải skin: ${e.message}</div>`;
+      }
+    }
+
+    function renderTab3HeroSkins(d) {
+      const titleEl = document.getElementById("tab3HeroSkinTitle");
+      const subEl = document.getElementById("tab3HeroSkinSub");
+      const gallery = document.getElementById("tab3HeroSkinGallery");
+      const released = (d.skins || []).filter((s) => !s.unreleased);
+      titleEl.textContent = `${d.name} (#${d.hero_id}) — ${released.length} skin đã ra mắt`;
+      subEl.textContent = `Chọn skin muốn biến thành ở từng thẻ bên dưới (tự động đưa thẳng vào Giỏ Dự án).`;
+
+      const curPairs = {};
+      for (const x of directModQueue) {
+        if (x.hero_id === d.hero_id) curPairs[x.target_skin_id] = x.donor_skin_id;
+      }
+
+      const labelOf = (s) => {
+        const off = getOfficialSkinName(s.skin_id, s.skin_slot, s.skin_name);
+        const cs = getCdnSkin(d, s.skin_slot, off);
+        if (off) return { name: off, cs };
+        if (s.unreleased) return { name: `Slot ${s.skin_slot} (chưa ra mắt)`, cs: null };
+        return { name: cs ? (cs.shortName || cs.name || `Slot ${s.skin_slot}`) : `Slot ${s.skin_slot}`, cs };
+      };
+
+      const donorOpts = (excludeSid, selectedDid) => {
+        const opts = [`<option value="">— Giữ nguyên bản —</option>`];
+        for (const s of released) {
+          if (s.skin_id === excludeSid) continue;
+          const { name } = labelOf(s);
+          opts.push(`<option value="${s.skin_id}" ${String(selectedDid) === String(s.skin_id) ? "selected" : ""}>#${s.skin_id} (slot ${s.skin_slot}) — ${name}</option>`);
+        }
+        return opts.join("");
+      };
+
+      gallery.innerHTML = released
+        .map((s) => {
+          if (s.skin_name) officialSkinNames[String(s.skin_id)] = s.skin_name;
+          const { name: sName, cs } = labelOf(s);
+          const thumb = cs ? (cs.thumb || cs.splash) : null;
+          const splash = cs ? (cs.splash || cs.thumb) : null;
+          const heroBg = !thumb ? getHeroAvatarUrl(d) : null;
+          const mappedDid = curPairs[s.skin_id] != null ? String(curPairs[s.skin_id]) : "";
+          const fallbackHtml = `<div class="skin-thumb-fallback" style="${heroBg ? `background:linear-gradient(180deg,rgba(15,23,42,.68),rgba(15,23,42,.92)),url('${heroBg}') center/cover;` : ""}">
+            <div style="font-weight:700; color:#f8fafc; font-size:12.5px; padding:0 8px;">${sName}</div>
+            <div style="font-size:10.5px; color:#94a3b8; margin-top:4px;">Skin #${s.skin_id}</div>
+          </div>`;
+          return `
+            <div class="skin-tile ${mappedDid ? "checked" : ""}">
+              <div class="skin-thumb-wrap" onclick='${splash ? `openSplash(${JSON.stringify(splash)}, ${JSON.stringify(d.name + " — " + sName)})` : ""}'>
+                ${
+                  thumb
+                    ? `<img src="${thumb}" alt="${sName}" loading="lazy" onerror="this.outerHTML='<div class=skin-thumb-fallback><b>${sName.replace(/'/g, "")}</b><br>Skin ${s.skin_id}</div>'" />`
+                    : fallbackHtml
+                }
+                <span class="skin-slot-pill">#${s.skin_id} • slot ${s.skin_slot}</span>
+              </div>
+              <div class="skin-tile-body">
+                <div class="skin-name-title">${sName}</div>
+                <select class="card-pair-select ${mappedDid ? "active" : ""}" onchange="setTab3DirectPair(${d.hero_id}, ${s.skin_id}, this.value)">
+                  ${donorOpts(s.skin_id, mappedDid)}
+                </select>
+              </div>
+            </div>`;
+        })
+        .join("");
+    }
+
+    function setTab3DirectPair(heroId, targetSkinId, donorVal) {
+      const did = donorVal ? Number(donorVal) : 0;
+      const idx = directModQueue.findIndex((x) => x.target_skin_id === targetSkinId);
+      if (!did || did === targetSkinId) {
+        if (idx >= 0) directModQueue.splice(idx, 1);
+      } else {
+        const hObj = (heroListCache?.heroes || []).find((h) => h.hero_id === heroId);
+        const heroName = tab3DirectHeroData?.hero_id === heroId ? tab3DirectHeroData.name : (hObj ? hObj.name : `#${heroId}`);
+        const item = {
+          hero_id: heroId,
+          hero_name: heroName,
+          target_skin_id: targetSkinId,
+          target_name: getOfficialSkinName(targetSkinId, targetSkinId - heroId * 100, "") || `Slot ${targetSkinId - heroId * 100}`,
+          donor_skin_id: did,
+          donor_name: getOfficialSkinName(did, did - heroId * 100, "") || `Skin #${did}`,
+        };
+        if (idx >= 0) directModQueue[idx] = item;
+        else directModQueue.push(item);
+      }
+      renderDirectQueue();
+      renderTab3DirectQueue();
+      renderTab3DirectHeroGrid();
+      if (tab3DirectHeroData && tab3DirectHeroData.hero_id === heroId) {
+        renderTab3HeroSkins(tab3DirectHeroData);
+      }
+    }
+
+    function tab3QuickHeroNewest() {
+      if (!tab3DirectHeroData) return;
+      const released = (tab3DirectHeroData.skins || []).filter((s) => !s.unreleased);
+      const nonDef = released.filter((s) => s.skin_slot > 0);
+      if (!nonDef.length) return;
+      const newest = nonDef[nonDef.length - 1];
+      const baseSid = tab3DirectHeroData.hero_id * 100;
+      setTab3DirectPair(tab3DirectHeroData.hero_id, baseSid, newest.skin_id);
+    }
+
+    function tab3ClearCurrentHeroPairs() {
+      if (!tab3DirectHeroData) return;
+      directModQueue = directModQueue.filter((x) => x.hero_id !== tab3DirectHeroData.hero_id);
+      renderDirectQueue();
+      renderTab3DirectQueue();
+      renderTab3DirectHeroGrid();
+      renderTab3HeroSkins(tab3DirectHeroData);
+    }
+
+    function tab3AutoSelectAllNewest() {
+      if (!heroListCache || !heroListCache.heroes) {
+        loadTab3DirectHeroes(true);
+        return;
+      }
+      const nextQueue = [];
+      for (const h of heroListCache.heroes) {
+        if (!h.newest_skin_id) continue;
+        const tid = h.hero_id * 100;
+        const did = h.newest_skin_id;
+        if (tid === did) continue;
+        nextQueue.push({
+          hero_id: h.hero_id,
+          hero_name: h.name,
+          target_skin_id: tid,
+          target_name: "Mặc định",
+          donor_skin_id: did,
+          donor_name: officialSkinNames[String(did)] || `Skin #${did}`,
+        });
+      }
+      directModQueue = nextQueue;
+      renderDirectQueue();
+      renderTab3DirectQueue();
+      renderTab3DirectHeroGrid();
+      if (tab3DirectHeroData) renderTab3HeroSkins(tab3DirectHeroData);
+    }
+
+    function tab3ClearAllDirectPairs() {
+      directModQueue = [];
+      renderDirectQueue();
+      renderTab3DirectQueue();
+      renderTab3DirectHeroGrid();
+      if (tab3DirectHeroData) renderTab3HeroSkins(tab3DirectHeroData);
+    }
+
+    function renderTab3DirectQueue() {
+      const wrap = document.getElementById("tab3DirectQueueList");
+      const pill = document.getElementById("tab3DirectPill");
+      const cntEl = document.getElementById("tab3QueueCount");
+      const heroCnt = new Set(directModQueue.map((x) => x.hero_id)).size;
+      if (pill) pill.textContent = `${directModQueue.length} cặp skin (${heroCnt} tướng)`;
+      if (cntEl) cntEl.textContent = String(directModQueue.length);
+      if (!wrap) return;
+      if (!directModQueue.length) {
+        wrap.innerHTML = `<div style="font-size:12px; color:var(--muted);">Giỏ trống — bấm <b>⚡ Ghép All Skin</b> hoặc bấm vào bất kỳ tướng nào ở trên để chọn skin muốn mod.</div>`;
+        return;
+      }
+      wrap.innerHTML = directModQueue
+        .map(
+          (x) => `
+          <div class="pair-row">
+            <div style="font-size:12.5px;">
+              <b>#${x.hero_id} ${x.hero_name}:</b>
+              <span class="mono" style="color:#cbd5e1;">${x.target_name} (#${x.target_skin_id})</span>
+              <span style="color:#6ee7b7; font-weight:800; margin:0 6px;">→</span>
+              <span class="mono" style="color:#6ee7b7; font-weight:700;">${x.donor_name} (#${x.donor_skin_id})</span>
+            </div>
+            <button class="btn-ghost" style="padding:3px 8px;" onclick="setTab3DirectPair(${x.hero_id}, ${x.target_skin_id}, '')">✕</button>
+          </div>`
+        )
+        .join("");
+    }
+
+    function currentProjectConfig() {
+      return {
+        goc_dir: document.getElementById("gocDir").value.trim(),
+        mod_dir: document.getElementById("modDir").value.trim(),
+        tab3_mode: tab3Mode,
+        direct_pairs: directModQueue.map((x) => ({
+          hero_id: x.hero_id,
+          target_skin_id: x.target_skin_id,
+          donor_skin_id: x.donor_skin_id,
+        })),
+        selected_hero_ids: tab3Mode === "direct"
+          ? Array.from(new Set(directModQueue.map((x) => x.hero_id))).sort((a, b) => a - b)
+          : getSelectedHeroIdsFromEntries(),
+        selected_entry_ids: Array.from(selectedEntryIds),
+        databin_source_id: document.getElementById("libDatabinSource").value || "auto",
+        include_shared_databins: document.getElementById("cOptSharedDb").checked,
+        include_ui_lang: document.getElementById("cOptUiLang").checked,
+        include_direct_databins: document.getElementById("cOptDirectDb").checked,
+        extra_mod_dirs: [...extraModDirs],
+        export_zip: document.getElementById("cOptZip").checked,
+        export_manifest: document.getElementById("cOptManifest").checked,
+      };
+    }
+
+    function updateBuildButtonLabel() {
+      const btn = document.getElementById("btnBuildCustom");
+      if (!btn || btn.disabled) return;
+      const proj = activeProject ? activeProject.name : suggestedProjectName;
+      const suffix = tab3Mode === "direct" ? "All Skin trực tiếp" : "từ Thư viện";
+      const label = `Xuất Dự án ${proj} (${suffix} — Resources.zip)`;
+      btn.innerHTML = `<span>${label}</span>`;
+    }
+
+    async function pickProjectsRoot() {
+      await pickFolder("customProjectsRoot", "Chọn thư mục gốc chứa các dự án (DU_AN1, DU_AN2...)");
+      await loadCustomProjects();
+    }
+
+    async function pickLibraryDir() {
+      await pickFolder("libDir", "Chọn thư mục lưu kho Thư viện Skin (SkinLibrary)");
+      await loadSkinLibrary();
+    }
+
+    async function loadCustomProjects(selectName = null) {
+      const err = document.getElementById("projectErr");
+      err.classList.add("hidden");
+      const output_root = getProjectsRoot();
+      if (!output_root) return;
+
+      try {
+        const res = await api("/api/custom/projects/list", {
+          method: "POST",
+          body: JSON.stringify({ output_root }),
+        });
+        const d = res.data;
+        customProjectsCache = d.projects || [];
+        suggestedProjectName = d.suggested_name || "DU_AN1";
+        document.getElementById("newProjectName").value = suggestedProjectName;
+        document.getElementById("projectCountPill").textContent = `${customProjectsCache.length} dự án`;
+
+        if (selectName) {
+          const found = customProjectsCache.find((p) => p.name === selectName);
+          if (found) selectProject(found.name, false);
+        } else if (activeProject) {
+          const stillThere = customProjectsCache.find((p) => p.name === activeProject.name);
+          activeProject = stillThere || null;
+          renderActiveProjectBanner();
+        } else {
+          // Point default output path to next suggested project if none selected
+          document.getElementById("customOutDir").value = joinPath(d.output_root, suggestedProjectName);
+          renderActiveProjectBanner();
+        }
+        renderProjectList();
+        updateBuildButtonLabel();
+      } catch (e) {
+        err.textContent = "Lỗi tải danh sách dự án: " + e.message;
+        err.classList.remove("hidden");
+      }
+    }
+
+    function renderActiveProjectBanner() {
+      const banner = document.getElementById("activeProjectBanner");
+      const btnSave = document.getElementById("btnSaveProjectDraft");
+      if (!activeProject) {
+        banner.classList.add("hidden");
+        btnSave.classList.add("hidden");
+        return;
+      }
+      btnSave.classList.remove("hidden");
+      banner.classList.remove("hidden");
+      banner.innerHTML = `<span>📁</span><div>Đang mở dự án <b>${activeProject.name}</b> • Thư mục xuất: <span class="mono">${activeProject.path}</span></div>`;
+    }
+
+    function renderProjectList() {
+      const wrap = document.getElementById("projectList");
+      if (!customProjectsCache.length) {
+        wrap.innerHTML = `<div style="grid-column:1/-1; font-size:12.5px; color:var(--muted); padding:8px 2px;">Chưa có dự án nào trong thư mục này. Bấm <b>+ Tạo dự án mới</b> để tạo <span class="mono">${suggestedProjectName}</span> (hoặc chọn tướng bên dưới rồi bấm Xuất, app sẽ tự tạo <span class="mono">${suggestedProjectName}</span>).</div>`;
+        return;
+      }
+      wrap.innerHTML = customProjectsCache
+        .map((p) => {
+          const isAct = activeProject && activeProject.name === p.name;
+          const badge =
+            p.status === "built" || p.has_zip
+              ? `<span class="badge-mod">Đã xuất</span>`
+              : `<span class="badge-warn">Bản nháp</span>`;
+          const heroCnt = (p.selected_hero_ids || []).length;
+          const extraCnt = (p.extra_mod_dirs || []).length;
+          const zipText = p.has_zip ? ` • ZIP ${fmtBytes(p.zip_bytes)}` : "";
+          return `
+          <div class="project-card ${isAct ? "active" : ""}">
+            <div class="project-card-head">
+              <span class="project-name">${p.name}</span>
+              ${badge}
+            </div>
+            <div class="project-meta">
+              ${heroCnt} tướng chọn lọc${extraCnt ? ` + ${extraCnt} mod lẻ` : ""}${zipText}<br/>
+              ${p.updated_at ? `Cập nhật: ${p.updated_at}` : "Chưa xuất file"}
+            </div>
+            <div class="project-actions">
+              <button class="${isAct ? "btn-primary" : "btn-secondary"}" onclick='selectProject(${JSON.stringify(p.name)}, true)'>${isAct ? "✔ Đang mở" : "Mở dự án"}</button>
+              ${p.has_zip ? `<button class="btn-success" onclick='exportZipToPhone(${JSON.stringify(p.path)})'>⬇ Tải / Gửi 3105</button>` : ""}
+              <button class="btn-secondary" onclick='openSpecificFolder(${JSON.stringify(p.path)})'>Mở thư mục</button>
+              <button class="btn-ghost" style="color:#fca5a5;" onclick='deleteCustomProject(${JSON.stringify(p.name)})'>Xóa</button>
+            </div>
+          </div>`;
+        })
+        .join("");
+    }
+
+    async function selectProject(name, applyConfig = true) {
+      const p = customProjectsCache.find((x) => x.name === name);
+      if (!p) return;
+      activeProject = p;
+      document.getElementById("customOutDir").value = p.path;
+      document.getElementById("btnCustomOpenOut").classList.toggle("hidden", !p.has_zip);
+
+      if (applyConfig) {
+        selectedEntryIds = new Set(Array.isArray(p.selected_entry_ids) ? p.selected_entry_ids : []);
+        // Back-compat: if old project saved only selected_hero_ids, pick newest entry per hero
+        if (!selectedEntryIds.size && Array.isArray(p.selected_hero_ids) && p.selected_hero_ids.length && libraryCache) {
+          const want = new Set(p.selected_hero_ids.map((x) => Number(x)));
+          for (const e of libraryCache.entries || []) {
+            if (want.has(e.hero_id) && e.is_newest_for_hero) selectedEntryIds.add(e.entry_id);
+          }
+        }
+        const dbSel = document.getElementById("libDatabinSource");
+        if (dbSel && p.databin_source_id) dbSel.value = p.databin_source_id;
+        document.getElementById("cOptSharedDb").checked = p.include_shared_databins !== false;
+        document.getElementById("cOptUiLang").checked = p.include_ui_lang !== false;
+        document.getElementById("cOptDirectDb").checked = p.include_direct_databins !== false;
+        document.getElementById("cOptZip").checked = p.export_zip !== false;
+        document.getElementById("cOptManifest").checked = p.export_manifest !== false;
+        const prevExtras = JSON.stringify(extraModDirs);
+        extraModDirs = Array.isArray(p.extra_mod_dirs) ? [...p.extra_mod_dirs] : [];
+        if (prevExtras !== JSON.stringify(extraModDirs)) {
+          await scanExtraFoldersOnly();
+        } else {
+          renderExtraModList();
+        }
+        if (Array.isArray(p.direct_pairs) && p.direct_pairs.length) {
+          directModQueue = p.direct_pairs.map((x) => {
+            const hid = Number(x.hero_id || Math.floor(Number(x.target_skin_id) / 100));
+            const tid = Number(x.target_skin_id);
+            const did = Number(x.donor_skin_id);
+            const hObj = (heroListCache?.heroes || []).find((h) => h.hero_id === hid);
+            return {
+              hero_id: hid,
+              hero_name: hObj ? hObj.name : `#${hid}`,
+              target_skin_id: tid,
+              target_name: getOfficialSkinName(tid, tid - hid * 100, "") || `Slot ${tid - hid * 100}`,
+              donor_skin_id: did,
+              donor_name: getOfficialSkinName(did, did - hid * 100, "") || `Skin #${did}`,
+            };
+          });
+          switchTab3Mode("direct");
+          renderDirectQueue();
+          renderTab3DirectQueue();
+          renderTab3DirectHeroGrid();
+        } else if (p.tab3_mode === "library" || (Array.isArray(p.selected_entry_ids) && p.selected_entry_ids.length)) {
+          switchTab3Mode("library");
+        }
+        renderLibraryGrid();
+      }
+
+      renderActiveProjectBanner();
+      renderProjectList();
+      updateBuildButtonLabel();
+    }
+
+    async function createNewProject() {
+      const err = document.getElementById("projectErr");
+      const msg = document.getElementById("projectActionMsg");
+      err.classList.add("hidden");
+      msg.textContent = "";
+
+      const output_root = getProjectsRoot();
+      const name = (document.getElementById("newProjectName").value.trim() || suggestedProjectName);
+      if (!output_root) {
+        alert("Vui lòng chọn thư mục gốc chứa dự án.");
+        return;
+      }
+
+      const btn = document.getElementById("btnCreateProject");
+      setBtnLoading(btn, true, "Đang tạo...");
+      try {
+        const res = await api("/api/custom/projects/create", {
+          method: "POST",
+          body: JSON.stringify({
+            output_root,
+            name,
+            config: { ...currentProjectConfig(), status: "draft" },
+            allow_existing: false,
+          }),
+        });
+        msg.textContent = `✔ Đã tạo dự án ${res.name} tại ${res.path}`;
+        await loadCustomProjects(res.name);
+      } catch (e) {
+        err.textContent = "Lỗi tạo dự án: " + e.message;
+        err.classList.remove("hidden");
+      } finally {
+        setBtnLoading(btn, false, "+ Tạo dự án mới");
+      }
+    }
+
+    async function saveActiveProjectDraft() {
+      if (!activeProject) return;
+      const msg = document.getElementById("projectActionMsg");
+      const err = document.getElementById("projectErr");
+      err.classList.add("hidden");
+      try {
+        await api("/api/custom/projects/create", {
+          method: "POST",
+          body: JSON.stringify({
+            output_root: getProjectsRoot(),
+            name: activeProject.name,
+            config: currentProjectConfig(),
+            allow_existing: true,
+          }),
+        });
+        msg.textContent = `✔ Đã lưu cấu hình nháp cho ${activeProject.name}`;
+        await loadCustomProjects(activeProject.name);
+      } catch (e) {
+        err.textContent = "Lỗi lưu nháp: " + e.message;
+        err.classList.remove("hidden");
+      }
+    }
+
+    async function deleteCustomProject(name) {
+      if (!confirm(`Xóa hoàn toàn thư mục dự án "${name}" cùng toàn bộ file bên trong?`)) return;
+      const err = document.getElementById("projectErr");
+      err.classList.add("hidden");
+      try {
+        await api("/api/custom/projects/delete", {
+          method: "POST",
+          body: JSON.stringify({ output_root: getProjectsRoot(), name }),
+        });
+        if (activeProject && activeProject.name === name) activeProject = null;
+        document.getElementById("projectActionMsg").textContent = `Đã xóa dự án ${name}.`;
+        await loadCustomProjects();
+      } catch (e) {
+        err.textContent = "Lỗi xóa dự án: " + e.message;
+        err.classList.remove("hidden");
+      }
+    }
+
+    function formatEntrySkinSummary(e) {
+      const pairs = e.skin_pairs || [];
+      if (!pairs.length) return `${e.pack_count} gói tài nguyên mod`;
+      const labels = [];
+      for (const p of pairs) {
+        const dSlot = p.donor_slot;
+        const offName = officialSkinNames[String(p.donor_skin_id)] || "";
+        if (offName) {
+          if (!labels.includes(offName)) labels.push(offName);
+        } else if (dSlot != null) {
+          const cdnSkin = getCdnSkin(e, dSlot, offName);
+          const name = (cdnSkin && cdnSkin.name) ? cdnSkin.name : `Skin #${p.donor_skin_id}`;
+          if (!labels.includes(name)) labels.push(name);
+        }
+      }
+      if (!labels.length) return `${pairs.length} skin mod`;
+      return labels.slice(0, 2).join(" • ") + (labels.length > 2 ? ` (+${labels.length - 2})` : "");
+    }
+
+    function getEntryThumbUrl(e) {
+      const pairs = e.skin_pairs || [];
+      for (const p of pairs) {
+        if (p.donor_slot != null) {
+          const offName = officialSkinNames[String(p.donor_skin_id)] || "";
+          const cs = getCdnSkin(e, p.donor_slot, offName);
+          if (cs && (cs.thumb || cs.splash)) return cs.thumb || cs.splash;
+        }
+      }
+      return getHeroAvatarUrl(e);
+    }
+
+    async function loadSkinLibrary() {
+      const err = document.getElementById("customScanErr");
+      err.classList.add("hidden");
+      const library_dir = getLibraryDir();
+      if (!library_dir) return;
+      try {
+        const res = await api("/api/library/get", {
+          method: "POST",
+          body: JSON.stringify({ library_dir }),
+        });
+        applyLibraryData(res.data);
+      } catch (e) {
+        err.textContent = "Lỗi đọc Thư viện Skin: " + e.message;
+        err.classList.remove("hidden");
+      }
+    }
+
+    function applyLibraryData(lib) {
+      libraryCache = lib;
+      const st = lib.stats || {};
+      const dupText = st.superseded_duplicates ? ` • Gộp ${st.superseded_duplicates} trùng` : "";
+      document.getElementById("libStatsPill").textContent =
+        `${st.source_count || 0} nguồn • ${st.entry_count || 0} gói skin (${st.unique_heroes || 0} tướng${dupText})`;
+
+      // Update source chips
+      const sBar = document.getElementById("libSourcesBar");
+      const sources = lib.sources || [];
+      if (!sources.length) {
+        sBar.innerHTML = `<span style="font-size:12px; color:var(--muted);">Thư viện đang trống — hãy bỏ các folder/zip <span class="mono">res mod</span> vào <span class="mono">source</span> rồi bấm <b>Quét &amp; Tổng hợp</b>.</span>`;
+      } else {
+        sBar.innerHTML = sources
+          .map(
+            (s, idx) => `
+          <span class="source-chip">
+            <b>${idx === 0 ? "★ " : ""}${s.name}</b>
+            <small>${s.version || s.mtime_str} • ${s.hero_count} tướng</small>
+            <button title="Gỡ nguồn này khỏi Thư viện" onclick='deleteLibrarySource(${JSON.stringify(s.source_id)}, ${JSON.stringify(s.name)})'>✕</button>
+          </span>`
+          )
+          .join("");
+      }
+
+      // Populate source filter & databin priority selector
+      const sf = document.getElementById("libSourceFilter");
+      const curSf = sf.value;
+      sf.innerHTML =
+        `<option value="">Tất cả nguồn (${sources.length})</option>` +
+        sources.map((s) => `<option value="${s.source_id}">${s.name} (${s.version || s.mtime_str})</option>`).join("");
+      if (sources.some((s) => s.source_id === curSf)) sf.value = curSf;
+
+      const dbs = document.getElementById("libDatabinSource");
+      const curDb = dbs.value || "auto";
+      dbs.innerHTML =
+        `<option value="auto">Tự động (nhiều tướng chọn nhất &amp; mới nhất)</option>` +
+        sources.map((s) => `<option value="${s.source_id}">${s.name} — ${s.version || s.mtime_str} (${s.databin_packs} gói Databin)</option>`).join("");
+      if (curDb === "auto" || sources.some((s) => s.source_id === curDb)) dbs.value = curDb;
+
+      // Update shared counts preview from newest source
+      const topSrc = sources[0];
+      document.getElementById("cSharedDbCnt").textContent = topSrc ? topSrc.databin_packs : 0;
+      document.getElementById("cUiLangCnt").textContent = topSrc ? topSrc.ui_lang_packs : 0;
+      document.getElementById("cDirectDbCnt").textContent = topSrc ? topSrc.direct_databins : 0;
+
+      // Prune stale selectedEntryIds
+      const validIds = new Set((lib.entries || []).map((e) => e.entry_id));
+      for (const id of Array.from(selectedEntryIds)) {
+        if (!validIds.has(id)) selectedEntryIds.delete(id);
+      }
+      renderLibraryGrid();
+    }
+
+    async function syncSourceToLibrary() {
+      const err = document.getElementById("customScanErr");
+      const msg = document.getElementById("libSyncMsg");
+      err.classList.add("hidden");
+      msg.classList.add("hidden");
+
+      const goc_dir = document.getElementById("gocDir").value.trim();
+      const library_dir = getLibraryDir();
+      const source_dir = document.getElementById("libSourceDir").value.trim();
+      const also_include_mod_root = document.getElementById("optIncludeMainMod").checked
+        ? document.getElementById("modDir").value.trim()
+        : "";
+
+      const btn = document.getElementById("btnSyncSource");
+      setBtnLoading(btn, true, "Đang quét & tổng hợp...");
+      try {
+        const res = await api("/api/library/sync-source", {
+          method: "POST",
+          body: JSON.stringify({ goc_dir, library_dir, source_dir, also_include_mod_root }),
+        });
+        applyLibraryData(res.library);
+        const nSrc = (res.imported_sources || []).length;
+        const nSkip = (res.skipped || []).length;
+        const nDup = res.duplicates_merged || 0;
+        const st = res.library.stats;
+        msg.classList.remove("hidden");
+        msg.innerHTML = `<span>✔</span><div>${
+          nSrc
+            ? `<b>Đã tổng hợp xong ${nSrc} nguồn!</b> Hiện có <b>${st.entry_count} bộ skin</b> (${st.unique_heroes} tướng) trong Thư viện${
+                nDup ? ` • đã tự gộp <b>${nDup}</b> skin trùng (giữ bản mới nhất)` : ""
+              }${nSkip ? ` • bỏ qua ${nSkip} mục không phải gói res mod` : ""}.`
+            : res.message || "Không tìm thấy gói res mod nào mới."
+        }</div>`;
+      } catch (e) {
+        err.textContent = "Lỗi tổng hợp từ source: " + e.message;
+        err.classList.remove("hidden");
+      } finally {
+        setBtnLoading(btn, false, "Quét & Tổng hợp từ thư mục source");
+      }
+    }
+
+    async function importOneSourceFolder() {
+      const err = document.getElementById("customScanErr");
+      const msg = document.getElementById("libSyncMsg");
+      err.classList.add("hidden");
+      msg.classList.add("hidden");
+      try {
+        const picked = await api("/api/pick-folder", {
+          method: "POST",
+          body: JSON.stringify({
+            title: "Chọn thư mục res mod muốn nhập vào Thư viện Skin",
+            initial_dir: document.getElementById("libSourceDir").value.trim() || document.getElementById("modDir").value.trim(),
+          }),
+        });
+        if (!picked.path) return;
+        const btn = document.getElementById("btnImportOneSource");
+        setBtnLoading(btn, true, "Đang nhập...");
+        try {
+          const res = await api("/api/library/import-one", {
+            method: "POST",
+            body: JSON.stringify({
+              goc_dir: document.getElementById("gocDir").value.trim(),
+              library_dir: getLibraryDir(),
+              mod_root: picked.path,
+            }),
+          });
+          applyLibraryData(res.library);
+          msg.classList.remove("hidden");
+          msg.innerHTML = `<span>✔</span><div>Đã nhập nguồn <b>${res.imported.name}</b> (${res.imported.version}) — tìm thấy ${res.imported.heroes_found} tướng${
+            res.duplicates_merged ? `, tự gộp ${res.duplicates_merged} bản trùng (giữ bản mới nhất)` : ""
+          }.</div>`;
+        } finally {
+          setBtnLoading(btn, false, "+ Nhập lẻ 1 thư mục res mod...");
+        }
+      } catch (e) {
+        err.textContent = "Lỗi nhập nguồn: " + e.message;
+        err.classList.remove("hidden");
+      }
+    }
+
+    async function deleteLibrarySource(sourceId, name) {
+      if (!confirm(`Gỡ nguồn "${name}" và các skin thuộc nguồn này khỏi Thư viện?`)) return;
+      try {
+        const res = await api("/api/library/delete-source", {
+          method: "POST",
+          body: JSON.stringify({ library_dir: getLibraryDir(), source_id: sourceId }),
+        });
+        applyLibraryData(res.library);
+      } catch (e) {
+        alert("Lỗi xóa nguồn: " + e.message);
+      }
+    }
+
+    function updateCustomSelectionPill() {
+      const entries = (libraryCache && libraryCache.entries) || [];
+      let mb = 0;
+      let packs = 0;
+      for (const e of entries) {
+        if (selectedEntryIds.has(e.entry_id)) {
+          mb += e.size_mb || 0;
+          packs += e.pack_count || 0;
+        }
+      }
+      document.getElementById("customSelPill").textContent =
+        `Đã chọn ${selectedEntryIds.size} tướng (${packs} gói • ~${mb.toFixed(1)} MB)`;
+    }
+
+    function toggleLibraryEntry(entryId) {
+      if (!libraryCache) return;
+      const target = (libraryCache.entries || []).find((e) => e.entry_id === entryId);
+      if (!target) return;
+      if (selectedEntryIds.has(entryId)) {
+        selectedEntryIds.delete(entryId);
+      } else {
+        // Enforce at most 1 active variant per hero_id
+        for (const e of libraryCache.entries || []) {
+          if (e.hero_id === target.hero_id && e.entry_id !== entryId) {
+            selectedEntryIds.delete(e.entry_id);
+          }
+        }
+        selectedEntryIds.add(entryId);
+      }
+      renderLibraryGrid();
+    }
+
+    function librarySelectAllNewest(on) {
+      selectedEntryIds.clear();
+      if (on && libraryCache) {
+        const srcFilter = document.getElementById("libSourceFilter").value;
+        const pickedHeroes = new Set();
+        for (const e of libraryCache.entries || []) {
+          if (srcFilter && e.source_id !== srcFilter) continue;
+          if (!pickedHeroes.has(e.hero_id) && (e.is_newest_for_hero || srcFilter)) {
+            pickedHeroes.add(e.hero_id);
+            selectedEntryIds.add(e.entry_id);
+          }
+        }
+      }
+      renderLibraryGrid();
+    }
+
+    function renderCustomHeroGrid() {
+      renderLibraryGrid();
+    }
+
+    function renderLibraryGrid() {
+      const grid = document.getElementById("customHeroGrid");
+      const entries = (libraryCache && libraryCache.entries) || [];
+      if (!entries.length) {
+        grid.innerHTML = `<div style="grid-column:1/-1; font-size:12.5px; color:var(--muted); padding:16px 6px; text-align:center;">Chưa có skin nào trong Thư viện. Hãy bấm <b>Quét &amp; Tổng hợp từ thư mục source</b> ở trên để nạp các gói <span class="mono">res mod</span>.</div>`;
+        updateCustomSelectionPill();
+        return;
+      }
+
+      const q = normKey(document.getElementById("customHeroSearch").value.trim());
+      const qRaw = document.getElementById("customHeroSearch").value.trim().toLowerCase();
+      const srcFilter = document.getElementById("libSourceFilter").value;
+
+      const filtered = entries.filter((e) => {
+        if (srcFilter && e.source_id !== srcFilter) return false;
+        if (!qRaw) return true;
+        const skinText = formatEntrySkinSummary(e);
+        return (
+          String(e.hero_id).includes(qRaw) ||
+          (e.codename || "").toLowerCase().includes(qRaw) ||
+          normKey(e.name).includes(q) ||
+          normKey(skinText).includes(q) ||
+          normKey(e.source_name).includes(q)
+        );
+      });
+
+      grid.innerHTML = filtered
+        .map((e) => {
+          const sel = selectedEntryIds.has(e.entry_id);
+          const av = getEntryThumbUrl(e);
+          const initials = (e.name || String(e.hero_id)).slice(0, 2).toUpperCase();
+          const skinLine = formatEntrySkinSummary(e);
+          const badge = sel
+            ? `<span class="badge-mod">✔ ĐÃ CHỌN</span>`
+            : e.variant_count > 1 && e.is_newest_for_hero
+              ? `<span class="badge-new">Mới nhất</span>`
+              : `<span style="font-size:10.5px; color:var(--muted);">${e.size_mb} MB</span>`;
+          return `
+        <button class="hero-item ${sel ? "selected" : ""}" onclick='toggleLibraryEntry(${JSON.stringify(e.entry_id)})' title="${e.name} — ${skinLine} (${e.source_name} ${e.source_version})">
+          <div class="hero-avatar">${
+            av ? `<img src="${av}" alt="${e.name}" loading="lazy" onerror="this.remove()" />` : initials
+          }</div>
+          <div class="hero-item-body">
+            <div class="hero-item-top">
+              <span class="hero-id">#${e.hero_id}</span>
+              ${badge}
+            </div>
+            <div class="hero-name">${e.name}</div>
+            <div class="lib-skin-line">${skinLine}</div>
+            <div class="lib-src-line">${e.source_name} • ${e.source_version || e.source_mtime_str}</div>
+          </div>
+        </button>`;
+        })
+        .join("");
+
+      updateCustomSelectionPill();
+    }
+
+    async function scanExtraFoldersOnly() {
+      const goc_dir = document.getElementById("gocDir").value.trim();
+      if (!goc_dir) return;
+      try {
+        const res = await api("/api/custom/scan", {
+          method: "POST",
+          body: JSON.stringify({ goc_dir, mod_dir: "", extra_mod_dirs: extraModDirs }),
+        });
+        customScanCache = res.data;
+        renderExtraModList();
+      } catch (_) {}
+    }
+
+    async function addExtraModFolder() {
+      try {
+        const picked = await api("/api/pick-folder", {
+          method: "POST",
+          body: JSON.stringify({ title: "Chọn thư mục gói Mod skin lẻ muốn ghép thêm", initial_dir: document.getElementById("libSourceDir").value.trim() }),
+        });
+        if (picked.path && !extraModDirs.includes(picked.path)) {
+          extraModDirs.push(picked.path);
+          await scanExtraFoldersOnly();
+        }
+      } catch (e) {
+        alert("Không mở được hộp thoại chọn thư mục: " + e.message);
+      }
+    }
+
+    async function removeExtraModFolder(idx) {
+      extraModDirs.splice(idx, 1);
+      await scanExtraFoldersOnly();
+    }
+
+    function renderExtraModList() {
+      const wrap = document.getElementById("extraModList");
+      const extras = (customScanCache && customScanCache.extras) || [];
+      if (!extras.length) {
+        wrap.innerHTML = `<div style="font-size:12.5px; color:var(--muted);">Chưa thêm thư mục mod lẻ nào.</div>`;
+        return;
+      }
+      wrap.innerHTML = extras
+        .map(
+          (ex, idx) => `
+        <div class="pair-row">
+          <div>
+            <div style="font-weight:700; font-size:13px;">${ex.name} ${
+              ex.ok
+                ? `<span class="badge-mod" style="margin-left:6px;">${ex.kind === "kpm" ? "KPM Redirect" : "Ghi đè trực tiếp"}</span>`
+                : `<span class="badge-warn" style="margin-left:6px;">Lỗi</span>`
+            }</div>
+            <div class="mono" style="font-size:11.5px; color:var(--muted);">${
+              ex.ok ? `${ex.file_count} file (${ex.size_mb} MB) • ${ex.input_path}` : ex.error
+            }</div>
+          </div>
+          <button class="btn-ghost" style="padding:4px 9px;" onclick="removeExtraModFolder(${idx})">✕</button>
+        </div>`
+        )
+        .join("");
+    }
+
+    function updateCustomStepper(stage, status) {
+      const curIdx = stage === "done" ? STAGE_ORDER.length : STAGE_ORDER.indexOf(stage);
+      STAGE_ORDER.forEach((st, idx) => {
+        const el = document.getElementById("cst-" + st);
+        el.className = "step-node";
+        if (status === "error" && idx === Math.max(curIdx, 0)) el.classList.add("error");
+        else if (idx < curIdx || stage === "done") el.classList.add("done");
+        else if (idx === curIdx && status === "running") el.classList.add("active");
+      });
+    }
+
+    async function startCustomBuild() {
+      const goc_dir = document.getElementById("gocDir").value.trim();
+      const library_dir = getLibraryDir();
+      let output_dir = document.getElementById("customOutDir").value.trim();
+      const selected_entry_ids = Array.from(selectedEntryIds);
+
+      if (tab3Mode === "direct") {
+        if (!directModQueue.length) {
+          alert("Giỏ All Skin đang trống. Hãy bấm '⚡ Ghép All Skin' hoặc bấm chọn tướng & ghép ít nhất 1 cặp skin rồi bấm Xuất.");
+          return;
+        }
+      } else if (!selected_entry_ids.length && !extraModDirs.length) {
+        alert("Vui lòng chọn ít nhất 1 skin từ Thư viện hoặc thêm 1 thư mục mod lẻ.");
+        return;
+      }
+
+      // If no active project yet, auto-create the suggested project (DU_AN1, DU_AN2...)
+      const output_root = getProjectsRoot();
+      if (!activeProject && output_root) {
+        const autoName = (document.getElementById("newProjectName").value.trim() || suggestedProjectName);
+        try {
+          const created = await api("/api/custom/projects/create", {
+            method: "POST",
+            body: JSON.stringify({
+              output_root,
+              name: autoName,
+              config: currentProjectConfig(),
+              allow_existing: true,
+            }),
+          });
+          output_dir = created.path;
+          document.getElementById("customOutDir").value = output_dir;
+          await loadCustomProjects(created.name);
+        } catch (e) {
+          alert("Không thể khởi tạo thư mục dự án: " + e.message);
+          return;
+        }
+      } else if (activeProject && output_root) {
+        // Persist latest choices into project.json before building
+        try {
+          await api("/api/custom/projects/create", {
+            method: "POST",
+            body: JSON.stringify({
+              output_root,
+              name: activeProject.name,
+              config: currentProjectConfig(),
+              allow_existing: true,
+            }),
+          });
+        } catch (_) {}
+      }
+
+      if (!output_dir) {
+        alert("Vui lòng chọn thư mục xuất dự án.");
+        return;
+      }
+
+      document.getElementById("customProgWrap").classList.remove("hidden");
+      document.getElementById("btnCustomOpenOut").classList.add("hidden");
+      document.getElementById("cFinalBanner").classList.add("hidden");
+      document.getElementById("cAuditGrid").classList.add("hidden");
+      document.getElementById("cLogBox").innerHTML = "";
+      document.getElementById("cProgFill").style.width = "2%";
+      document.getElementById("cProgPct").textContent = "0%";
+      document.getElementById("cProgStatus").textContent = "Đang khởi tạo...";
+      customLastLogCount = 0;
+
+      const btn = document.getElementById("btnBuildCustom");
+      setBtnLoading(btn, true, `Đang xuất ${activeProject ? activeProject.name : "dự án"}...`);
+      document.getElementById("customProgWrap").scrollIntoView({ behavior: "smooth", block: "start" });
+
+      try {
+        const res = tab3Mode === "direct"
+          ? await api("/api/direct/build", {
+              method: "POST",
+              body: JSON.stringify({
+                goc_dir,
+                output_dir,
+                pairs: directModQueue.map((x) => ({
+                  hero_id: x.hero_id,
+                  target_skin_id: x.target_skin_id,
+                  donor_skin_id: x.donor_skin_id,
+                })),
+                export_zip: document.getElementById("cOptZip").checked,
+                export_manifest: document.getElementById("cOptManifest").checked,
+                clean_stray_files: document.getElementById("cOptClean").checked,
+              }),
+            })
+          : await api("/api/custom/build", {
+              method: "POST",
+              body: JSON.stringify({
+                goc_dir,
+                library_dir,
+                output_dir,
+                selected_entry_ids,
+                databin_source_id: document.getElementById("libDatabinSource").value || "auto",
+                include_shared_databins: document.getElementById("cOptSharedDb").checked,
+                include_ui_lang: document.getElementById("cOptUiLang").checked,
+                include_direct_databins: document.getElementById("cOptDirectDb").checked,
+                extra_mod_dirs: extraModDirs,
+                export_zip: document.getElementById("cOptZip").checked,
+                export_manifest: document.getElementById("cOptManifest").checked,
+                clean_stray_files: document.getElementById("cOptClean").checked,
+              }),
+            });
+        pollCustomJob(res.job_id);
+      } catch (e) {
+        btn.disabled = false;
+        updateBuildButtonLabel();
+        alert("Không thể khởi chạy: " + e.message);
+      }
+    }
+
+    function pollCustomJob(jobId) {
+      if (customPollTimer) clearInterval(customPollTimer);
+      customPollTimer = setInterval(async () => {
+        try {
+          const job = await api("/api/job/" + jobId);
+          document.getElementById("cProgFill").style.width = job.percent + "%";
+          document.getElementById("cProgPct").textContent = job.percent + "%";
+          if (job.logs.length) {
+            document.getElementById("cProgStatus").textContent = job.logs[job.logs.length - 1].message.split("\n")[0];
+          }
+          const box = document.getElementById("cLogBox");
+          for (let i = customLastLogCount; i < job.logs.length; i++) {
+            const entry = job.logs[i];
+            const div = document.createElement("div");
+            div.className = "log-line log-" + (entry.level || "info");
+            div.innerHTML = `<span class="log-time">[${entry.time}]</span>`;
+            div.appendChild(document.createTextNode(entry.message));
+            box.appendChild(div);
+          }
+          customLastLogCount = job.logs.length;
+          box.scrollTop = box.scrollHeight;
+          updateCustomStepper(job.stage, job.status);
+
+          if (job.status === "done" || job.status === "error") {
+            clearInterval(customPollTimer);
+            customPollTimer = null;
+            const btnBuild = document.getElementById("btnBuildCustom");
+            btnBuild.disabled = false;
+            updateBuildButtonLabel();
+            const banner = document.getElementById("cFinalBanner");
+            banner.classList.remove("hidden");
+
+            if (job.status === "done") {
+              const r = job.result;
+              const a = r.audit;
+              document.getElementById("btnCustomOpenOut").classList.remove("hidden");
+              banner.className = "alert alert-success";
+              banner.innerHTML = `<span>✔</span><div style="flex:1;"><b>Xuất dự án thành công trong ${r.elapsed_sec}s!</b> Lưu tại <span class="mono">${r.output_dir}</span>${
+                r.zip ? ` • <span class="mono">Resources.zip</span> (${fmtBytes(r.zip.bytes)})` : ""
+              }${
+                r.zip ? `<div style="margin-top:8px;"><button class="btn-primary" onclick='exportZipToPhone(${JSON.stringify(r.zip.path)})'>⬇ Tải / Gửi Resources.zip sang app 3105</button></div>` : ""
+              }</div>`;
+              const ag = document.getElementById("cAuditGrid");
+              ag.classList.remove("hidden");
+              ag.innerHTML = `
+                <div class="audit-chip"><b>${a.selected_heroes} tướng</b><span>${a.mod_packs} gói mod chọn lọc</span></div>
+                <div class="audit-chip"><b>${a.hash_collisions} xung đột</b><span>HashCode Mod vs Gốc</span></div>
+                <div class="audit-chip"><b>${a.verif_databins_ok}/${a.verif_databins_ok} CRC32</b><span>Databin khớp 100%</span></div>
+                <div class="audit-chip"><b>${a.total_files.toLocaleString()} file</b><span>blocks_pos = 144 chuẩn</span></div>`;
+              loadCustomProjects(activeProject ? activeProject.name : null);
+            } else {
+              banner.className = "alert alert-error";
+              banner.innerHTML = `<span>✖</span><div><b>Lỗi tạo gói:</b> ${job.error}</div>`;
+            }
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }, 450);
+    }
+
+    function openCustomOutputFolder() {
+      const p = document.getElementById("customOutDir").value.trim();
+      if (p) openSpecificFolder(p);
+    }
+
+    /* ==================== ZSTD DICT STATUS & DIRECT RES GOC MODDER ==================== */
+    let directModQueue = []; // [{hero_id, hero_name, target_skin_id, target_name, donor_skin_id, donor_name}]
+    let directPollTimer = null;
+    let directLastLogCount = 0;
+
+    async function loadZstdStatus() {
+      const pill = document.getElementById("zstdStatusPill");
+      if (!pill) return;
+      try {
+        const res = await api("/api/zstd/status");
+        const st = res.data;
+        if (st.ready) {
+          pill.innerHTML = `<span class="dot"></span> Zstd Dict: ${st.dict_id}`;
+          pill.style.borderColor = "rgba(16,185,129,0.45)";
+        } else {
+          pill.innerHTML = `<span class="dot" style="background:#f59e0b;"></span> Chưa có Zstd Dict`;
+        }
+      } catch (_) {
+        pill.innerHTML = `<span class="dot" style="background:#ef4444;"></span> Zstd: lỗi`;
+      }
+    }
+
+    async function extractDictFromIpa() {
+      try {
+        const picked = await api("/api/pick-file", {
+          method: "POST",
+          body: JSON.stringify({ title: "Chọn file .ipa Liên Quân đã giải mã để trích bytesDict", ext_filter: "*.ipa" }),
+        });
+        let ipaPath = picked.path || "";
+        if (picked.use_web_picker) {
+          ipaPath = await openWebFsPicker("Chọn file .ipa Liên Quân", "", ".ipa");
+        }
+        if (!ipaPath) return;
+        const res = await api("/api/zstd/extract-ipa", {
+          method: "POST",
+          body: JSON.stringify({ ipa_path: ipaPath }),
+        });
+        alert(`Đã trích xuất thành công từ điển Zstd ${res.dict_id} (${fmtBytes(res.dict_bytes)}) vào:\n${res.dict_path}`);
+        await loadZstdStatus();
+      } catch (e) {
+        alert("Lỗi trích xuất từ điển từ .ipa: " + e.message);
+      }
+    }
+
+    function addCurrentPairsToDirectQueue() {
+      if (!currentHeroData) return;
+      const entries = Object.entries(skinPairMap).map(([t, dn]) => [Number(t), Number(dn)]);
+      const valid = entries.filter(([t, dn]) => dn > 0 && dn !== t);
+      if (!valid.length) {
+        alert("Hãy chọn ít nhất 1 cặp skin trong res goc (không dùng mục 'Skin mod từ res mod') trước khi đưa vào Giỏ Mod trực tiếp.");
+        return;
+      }
+      for (const [tid, did] of valid) {
+        const tm = getSkinInfoMeta(currentHeroData, tid);
+        const dm = getSkinInfoMeta(currentHeroData, did);
+        const idx = directModQueue.findIndex((x) => x.target_skin_id === tid);
+        const item = {
+          hero_id: currentHeroData.hero_id,
+          hero_name: currentHeroData.name,
+          target_skin_id: tid,
+          target_name: tm.name,
+          donor_skin_id: did,
+          donor_name: dm.name,
+        };
+        if (idx >= 0) directModQueue[idx] = item;
+        else directModQueue.push(item);
+      }
+      renderDirectQueue();
+      document.getElementById("directModCard").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function removeDirectQueueItem(tid) {
+      directModQueue = directModQueue.filter((x) => x.target_skin_id !== tid);
+      renderDirectQueue();
+    }
+
+    function clearDirectQueue() {
+      directModQueue = [];
+      renderDirectQueue();
+    }
+
+    function renderDirectQueue() {
+      const wrap = document.getElementById("directQueueList");
+      const pill = document.getElementById("directQueuePill");
+      const heroCnt = new Set(directModQueue.map((x) => x.hero_id)).size;
+      pill.textContent = `${directModQueue.length} cặp skin (${heroCnt} tướng)`;
+      if (!directModQueue.length) {
+        wrap.innerHTML = `<div style="font-size:12px; color:var(--muted);">Giỏ trống — hãy chọn 1 tướng ở trên, ghép cặp skin rồi bấm <b>+ Đưa vào Giỏ Mod trực tiếp (5 lớp)</b>.</div>`;
+        return;
+      }
+      wrap.innerHTML = directModQueue
+        .map(
+          (x) => `
+          <div class="pair-row">
+            <div style="font-size:12.5px;">
+              <b>#${x.hero_id} ${x.hero_name}:</b>
+              <span class="mono" style="color:#cbd5e1;">${x.target_name} (#${x.target_skin_id})</span>
+              <span style="color:#6ee7b7; font-weight:800; margin:0 6px;">→</span>
+              <span class="mono" style="color:#6ee7b7; font-weight:700;">${x.donor_name} (#${x.donor_skin_id})</span>
+            </div>
+            <button class="btn-ghost" style="padding:3px 8px;" onclick="removeDirectQueueItem(${x.target_skin_id})">✕</button>
+          </div>`
+        )
+        .join("");
+    }
+
+    async function startDirectModBuild() {
+      const goc_dir = document.getElementById("gocDir").value.trim();
+      const output_dir = document.getElementById("directOutDir").value.trim();
+      if (!directModQueue.length) {
+        alert("Giỏ Mod trực tiếp đang trống. Hãy chọn tướng, ghép cặp skin rồi bấm '+ Đưa vào Giỏ Mod trực tiếp (5 lớp)'.");
+        return;
+      }
+      if (!goc_dir || !output_dir) {
+        alert("Vui lòng nhập đầy đủ thư mục res goc và thư mục xuất dự án.");
+        return;
+      }
+
+      document.getElementById("directProgWrap").classList.remove("hidden");
+      document.getElementById("btnDirectOpenOut").classList.add("hidden");
+      document.getElementById("dFinalBanner").classList.add("hidden");
+      document.getElementById("dLogBox").innerHTML = "";
+      document.getElementById("dProgFill").style.width = "2%";
+      document.getElementById("dProgPct").textContent = "0%";
+      document.getElementById("dProgStatus").textContent = "Đang khởi tạo...";
+      directLastLogCount = 0;
+
+      const btn = document.getElementById("btnBuildDirect");
+      setBtnLoading(btn, true, "Đang xuất Mod 5 lớp trực tiếp từ res goc...");
+      try {
+        const res = await api("/api/direct/build", {
+          method: "POST",
+          body: JSON.stringify({
+            goc_dir,
+            output_dir,
+            pairs: directModQueue.map((x) => ({
+              hero_id: x.hero_id,
+              target_skin_id: x.target_skin_id,
+              donor_skin_id: x.donor_skin_id,
+            })),
+            export_zip: true,
+            export_manifest: true,
+            clean_stray_files: true,
+          }),
+        });
+        pollDirectJob(res.job_id);
+      } catch (e) {
+        setBtnLoading(btn, false, "Xuất trọn bộ 5 lớp từ res goc (Resources.zip + manifest.json)");
+        alert("Lỗi khởi chạy: " + e.message);
+      }
+    }
+
+    function pollDirectJob(jobId) {
+      if (directPollTimer) clearInterval(directPollTimer);
+      directPollTimer = setInterval(async () => {
+        try {
+          const job = await api("/api/job/" + jobId);
+          document.getElementById("dProgFill").style.width = job.percent + "%";
+          document.getElementById("dProgPct").textContent = job.percent + "%";
+          if (job.logs.length) {
+            document.getElementById("dProgStatus").textContent = job.logs[job.logs.length - 1].message.split("\n")[0];
+          }
+          const box = document.getElementById("dLogBox");
+          for (let i = directLastLogCount; i < job.logs.length; i++) {
+            const entry = job.logs[i];
+            const div = document.createElement("div");
+            div.className = "log-line log-" + (entry.level || "info");
+            div.innerHTML = `<span class="log-time">[${entry.time}]</span>`;
+            div.appendChild(document.createTextNode(entry.message));
+            box.appendChild(div);
+          }
+          directLastLogCount = job.logs.length;
+          box.scrollTop = box.scrollHeight;
+
+          if (job.status === "done" || job.status === "error") {
+            clearInterval(directPollTimer);
+            directPollTimer = null;
+            setBtnLoading(document.getElementById("btnBuildDirect"), false, "Xuất trọn bộ 5 lớp từ res goc (Resources.zip + manifest.json)");
+            const banner = document.getElementById("dFinalBanner");
+            banner.classList.remove("hidden");
+            if (job.status === "done") {
+              const r = job.result;
+              const a = r.audit;
+              document.getElementById("btnDirectOpenOut").classList.remove("hidden");
+              banner.className = "alert alert-success";
+              banner.innerHTML = `<span>✔</span><div><b>Xuất Mod 5 lớp trực tiếp từ res goc thành công trong ${r.elapsed_sec}s!</b> ${a.swapped_pairs} cặp (${a.selected_heroes} tướng) • 0 xung đột HashCode • ${a.verif_databins_ok}/${a.verif_databins_ok} CRC32 khớp • <span class="mono">${r.output_dir}</span>${
+                r.zip ? ` • ZIP ${fmtBytes(r.zip.bytes)}` : ""
+              }</div>`;
+            } else {
+              banner.className = "alert alert-error";
+              banner.innerHTML = `<span>✖</span><div><b>Lỗi xuất mod trực tiếp:</b> ${job.error}</div>`;
+            }
+          }
+        } catch (e) {
+          console.error(e);
+        }
+      }, 450);
+    }
+
+    loadDefaults();
+  </script>
+</body>
+</html>

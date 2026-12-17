@@ -1,0 +1,50 @@
+name: ModSkinPorter
+options:
+  bundleIdPrefix: com.aov
+  deploymentTarget:
+    iOS: "15.0"
+  xcodeVersion: "16.0"
+
+targets:
+  ModSkinPorter:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: Sources
+      - path: Resources/app
+        type: folder
+      - path: Vendor/python
+        type: folder
+    info:
+      path: Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.aov.modskinporter
+        SWIFT_VERSION: "5.9"
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/ModSkinPorter-Bridging-Header.h
+        ENABLE_BITCODE: NO
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/Frameworks"
+        HEADER_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(PROJECT_DIR)/Vendor/Python.xcframework/ios-arm64/Headers"
+        FRAMEWORK_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(PROJECT_DIR)/Vendor/Python.xcframework/ios-arm64"
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "-lz"
+          - "-lbz2"
+          - "-lsqlite3"
+          - "-lffi"
+    dependencies:
+      - framework: Vendor/Python.xcframework
+        embed: true
+      - framework: Vendor/libzstd.dylib
+        embed: true
+        link: false
