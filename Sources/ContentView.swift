@@ -9,13 +9,13 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            Color(red: 0.043, green: 0.059, blue: 0.098).ignoresSafeArea()
+            Color(red: 0.027, green: 0.039, blue: 0.071).ignoresSafeArea()
 
             if let url = serverURL {
                 ModWebView(url: url) { fileURL in
                     shareItem = ShareItem(url: fileURL)
                 }
-                .ignoresSafeArea(.container, edges: .bottom)
+                .ignoresSafeArea()
             } else if let err = errorMessage {
                 VStack(spacing: 14) {
                     Image(systemName: "exclamationmark.triangle.fill")

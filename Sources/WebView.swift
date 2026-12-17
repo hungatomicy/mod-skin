@@ -19,8 +19,9 @@ struct ModWebView: UIViewRepresentable {
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.isOpaque = false
-        webView.backgroundColor = UIColor(red: 0.043, green: 0.059, blue: 0.098, alpha: 1.0)
+        webView.backgroundColor = UIColor(red: 0.027, green: 0.039, blue: 0.071, alpha: 1.0)
         webView.scrollView.backgroundColor = webView.backgroundColor
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.scrollView.bounces = true
         webView.load(URLRequest(url: url))
         return webView
