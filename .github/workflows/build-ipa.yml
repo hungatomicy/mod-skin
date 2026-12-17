@@ -39,13 +39,10 @@ jobs:
           curl -fL "$TAR_URL" -o /tmp/python-ios.tar.gz
           mkdir -p /tmp/py-ios-extract
           tar -xzf /tmp/python-ios.tar.gz -C /tmp/py-ios-extract
-          echo "=== Extracted layout ==="
-          find /tmp/py-ios-extract -maxdepth 4
 
           XCF=$(find /tmp/py-ios-extract -maxdepth 3 -name "Python.xcframework" -type d -print -quit)
           test -n "$XCF"
           cp -R "$XCF" Vendor/Python.xcframework
-          ls -la Vendor/Python.xcframework/ios-arm64
 
           if [ -f Vendor/Python.xcframework/ios-arm64/Headers/Python.h ] && [ ! -e Vendor/Python.xcframework/ios-arm64/Headers/Python ]; then
             ln -s . Vendor/Python.xcframework/ios-arm64/Headers/Python
@@ -62,8 +59,8 @@ jobs:
           mkdir -p Vendor/python/stdlib/lib-dynload
           if [ -d /tmp/py-ios-extract/Python.xcframework/ios-arm64/lib-arm64/python3.12 ]; then
             cp -R /tmp/py-ios-extract/Python.xcframework/ios-arm64/lib-arm64/python3.12/* Vendor/python/stdlib/
-            ls -la Vendor/python/stdlib/lib-dynload | head -n 25
           fi
+          rm -rf Vendor/python/stdlib/test Vendor/python/stdlib/idlelib Vendor/python/stdlib/tkinter Vendor/python/stdlib/turtledemo Vendor/python/stdlib/ensurepip
           echo "Stdlib files: $(find Vendor/python/stdlib -type f | wc -l)"
 
       - name: Compile official Facebook libzstd.dylib (arm64-apple-ios)
@@ -81,7 +78,7 @@ jobs:
               -c "$src" -o "$obj"
           done
           "$CC" -arch arm64 -isysroot "$SDK" -miphoneos-version-min=15.0 -dynamiclib \
-            -install_name "@rpath/libzstd.dylib" \
+            -install_name "@rpath/libzstd.framework/libzstd" \
             /tmp/zstd-obj/*.o -o Vendor/libzstd.dylib
           file Vendor/libzstd.dylib
 
@@ -103,15 +100,78 @@ jobs:
             CODE_SIGN_IDENTITY="" \
             build
 
-      - name: Package ModSkinPorter.ipa (TrollStore / ESign / KSign / Sideloadly)
+      - name: Package ModSkinPorter.ipa with PEP 730 iOS Frameworks
         run: |
           set -euo pipefail
           APP_PATH="build/Build/Products/Release-iphoneos/ModSkinPorter.app"
           test -d "$APP_PATH"
+          rm -rf dist
           mkdir -p dist/Payload
           cp -R "$APP_PATH" dist/Payload/
-          mkdir -p dist/Payload/ModSkinPorter.app/Frameworks
-          cp -f Vendor/libzstd.dylib dist/Payload/ModSkinPorter.app/Frameworks/libzstd.dylib
+          OUT_APP="dist/Payload/ModSkinPorter.app"
+          FWK_DIR="$OUT_APP/Frameworks"
+          mkdir -p "$FWK_DIR"
+
+          if [ ! -d "$FWK_DIR/Python.framework" ]; then
+            cp -R Vendor/Python.xcframework/ios-arm64/Python.framework "$FWK_DIR/Python.framework"
+          fi
+
+          python3 - <<'PY'
+          import pathlib, plistlib, re, shutil, subprocess
+
+          out_app = pathlib.Path("dist/Payload/ModSkinPorter.app")
+          fwk_dir = out_app / "Frameworks"
+
+          def write_fwk_plist(fwk_path: pathlib.Path, exec_name: str, bundle_id: str):
+              plist = {
+                  "CFBundleDevelopmentRegion": "en",
+                  "CFBundleExecutable": exec_name,
+                  "CFBundleIdentifier": bundle_id,
+                  "CFBundleInfoDictionaryVersion": "6.0",
+                  "CFBundleName": exec_name,
+                  "CFBundlePackageType": "FMWK",
+                  "CFBundleShortVersionString": "1.0",
+                  "CFBundleVersion": "1",
+                  "CFBundleSupportedPlatforms": ["iPhoneOS"],
+                  "MinimumOSVersion": "15.0",
+              }
+              with (fwk_path / "Info.plist").open("wb") as f:
+                  plistlib.dump(plist, f)
+
+          zstd_fwk = fwk_dir / "libzstd.framework"
+          zstd_fwk.mkdir(parents=True, exist_ok=True)
+          zstd_bin = zstd_fwk / "libzstd"
+          shutil.copy2("Vendor/libzstd.dylib", zstd_bin)
+          subprocess.run(["install_name_tool", "-id", "@rpath/libzstd.framework/libzstd", str(zstd_bin)], check=True)
+          write_fwk_plist(zstd_fwk, "libzstd", "com.aov.modskinporter.libzstd")
+          loose_zstd = fwk_dir / "libzstd.dylib"
+          if loose_zstd.exists():
+              loose_zstd.unlink()
+
+          dynload = out_app / "python/stdlib/lib-dynload"
+          converted = 0
+          for so_file in sorted(dynload.rglob("*.so")):
+              stem = so_file.stem
+              safe_id = re.sub(r"[^A-Za-z0-9.-]", "-", stem).strip("-")
+              fwk_name = f"{stem}.framework"
+              fwk_path = fwk_dir / fwk_name
+              fwk_path.mkdir(parents=True, exist_ok=True)
+              dst_bin = fwk_path / stem
+              shutil.move(str(so_file), str(dst_bin))
+              subprocess.run(
+                  ["install_name_tool", "-id", f"@rpath/{fwk_name}/{stem}", str(dst_bin)],
+                  check=True,
+              )
+              write_fwk_plist(fwk_path, stem, f"com.aov.modskinporter.py.{safe_id}")
+              fwork_file = so_file.with_suffix(".fwork")
+              fwork_rel = fwork_file.relative_to(out_app).as_posix()
+              fwork_file.write_text(f"Frameworks/{fwk_name}/{stem}\n", encoding="utf-8")
+              (fwk_path / f"{stem}.origin").write_text(f"{fwork_rel}\n", encoding="utf-8")
+              converted += 1
+
+          print(f"Converted {converted} lib-dynload .so extensions to PEP 730 Frameworks + .fwork!")
+          PY
+
           (cd dist && zip -qry ../ModSkinPorter.ipa Payload)
           ls -lh ModSkinPorter.ipa
 
