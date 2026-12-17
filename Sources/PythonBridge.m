@@ -17,6 +17,23 @@ static BOOL sServerStarted = NO;
         NSString *full = [docsRoot stringByAppendingPathComponent:sub];
         [fm createDirectoryAtPath:full withIntermediateDirectories:YES attributes:nil error:nil];
     }
+
+    NSString *readmePath = [docsRoot stringByAppendingPathComponent:@"HUONG_DAN_NHANH.txt"];
+    if (![fm fileExistsAtPath:readmePath]) {
+        NSString *guide =
+            @"AoV Mod Skin Porter - Huong dan nhanh tren iPhone:\n"
+            @"1. Chep thu muc 'Resources' (res goc 1.64.1) vao thu muc 'res goc' ben canh.\n"
+            @"2. Mo app ModSkinPorter -> Tab 3 -> chon All Skin -> bam Xuat Du an.\n"
+            @"3. Bam 'Tai / Gui Resources.zip sang app 3105' de cai vao Lien Quan!\n";
+        [guide writeToFile:readmePath atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    }
+
+    NSString *resHint = [[docsRoot stringByAppendingPathComponent:@"res goc"]
+                         stringByAppendingPathComponent:@"CHEP_THU_MUC_Resources_VAO_DAY.txt"];
+    if (![fm fileExistsAtPath:resHint]) {
+        [@"Chep thu muc Resources/1.64.1 vao thu muc nay.\n"
+         writeToFile:resHint atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    }
 }
 
 + (void)startServerWithCompletion:(void (^)(NSInteger port, NSString * _Nullable errorMessage))completion {
@@ -29,6 +46,7 @@ static BOOL sServerStarted = NO;
     sServerStarted = YES;
 
     NSString *bundlePath = [[NSBundle mainBundle] bundlePath];
+    NSString *execPath = [[NSBundle mainBundle] executablePath];
     NSString *resourcePath = [[NSBundle mainBundle] resourcePath];
     NSString *docsRoot = [self documentsRootPath];
     [self prepareWorkspaceDirectories:docsRoot];
@@ -37,7 +55,10 @@ static BOOL sServerStarted = NO;
     NSString *pyHome = [resourcePath stringByAppendingPathComponent:@"python"];
     NSString *pyStdlib = [pyHome stringByAppendingPathComponent:@"stdlib"];
     NSString *pyDynload = [pyStdlib stringByAppendingPathComponent:@"lib-dynload"];
-    NSString *zstdLib = [bundlePath stringByAppendingPathComponent:@"Frameworks/libzstd.dylib"];
+
+    NSString *zstdFwk = [bundlePath stringByAppendingPathComponent:@"Frameworks/libzstd.framework/libzstd"];
+    NSString *zstdDylib = [bundlePath stringByAppendingPathComponent:@"Frameworks/libzstd.dylib"];
+    NSString *zstdLib = [[NSFileManager defaultManager] fileExistsAtPath:zstdFwk] ? zstdFwk : zstdDylib;
     NSString *zstdDict = [appPyDir stringByAppendingPathComponent:@"bin/bytesDict_0b4355e7.dict"];
 
     setenv("AOV_IOS_APP", "1", 1);
@@ -62,9 +83,13 @@ static BOOL sServerStarted = NO;
         PyConfig config;
         PyConfig_InitIsolatedConfig(&config);
         config.write_bytecode = 0;
+        config.install_signal_handlers = 0;
         config.module_search_paths_set = 1;
 
         PyConfig_SetBytesString(&config, &config.home, pyHome.UTF8String);
+        if (execPath) {
+            PyConfig_SetBytesString(&config, &config.executable, execPath.UTF8String);
+        }
 
         wchar_t *wStdlib = Py_DecodeLocale(pyStdlib.UTF8String, NULL);
         wchar_t *wDynload = Py_DecodeLocale(pyDynload.UTF8String, NULL);
@@ -82,41 +107,57 @@ static BOOL sServerStarted = NO;
         }
 
         NSString *bootScript =
-            @"import sys, threading\n"
-             "import server\n"
-             "port = server.find_free_port(18641)\n"
-             "httpd = server.ThreadingHTTPServer(('127.0.0.1', port), server.Handler)\n"
-             "sys._aov_port = port\n"
-             "t = threading.Thread(target=httpd.serve_forever, daemon=True)\n"
-             "t.start()\n";
+            @"import sys, traceback\n"
+             "sys._aov_err = ''\n"
+             "sys._aov_port = 0\n"
+             "try:\n"
+             "    import threading\n"
+             "    import server\n"
+             "    port = server.find_free_port(18641)\n"
+             "    httpd = server.ThreadingHTTPServer(('127.0.0.1', port), server.Handler)\n"
+             "    sys._aov_port = port\n"
+             "    t = threading.Thread(target=httpd.serve_forever, daemon=True)\n"
+             "    t.start()\n"
+             "except Exception:\n"
+             "    sys._aov_err = traceback.format_exc()\n";
 
-        int rc = PyRun_SimpleString(bootScript.UTF8String);
-        if (rc != 0) {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                completion(0, @"Khởi chạy máy chủ Python thất bại (kiểm tra Console log).");
-            });
-            return;
-        }
+        PyRun_SimpleString(bootScript.UTF8String);
 
+        NSInteger port = 0;
+        NSString *pyErr = nil;
         PyObject *sysMod = PyImport_ImportModule("sys");
-        NSInteger port = 18641;
         if (sysMod) {
             PyObject *pObj = PyObject_GetAttrString(sysMod, "_aov_port");
             if (pObj && PyLong_Check(pObj)) {
                 port = (NSInteger)PyLong_AsLong(pObj);
             }
             Py_XDECREF(pObj);
+
+            PyObject *eObj = PyObject_GetAttrString(sysMod, "_aov_err");
+            if (eObj && PyUnicode_Check(eObj)) {
+                const char *utf8 = PyUnicode_AsUTF8(eObj);
+                if (utf8 && strlen(utf8) > 0) {
+                    pyErr = [NSString stringWithUTF8String:utf8];
+                }
+            }
+            Py_XDECREF(eObj);
             Py_DECREF(sysMod);
         }
 
-        // Release GIL so Python worker threads can handle HTTP requests concurrently
+        if (port <= 0 || pyErr != nil) {
+            NSString *finalErr = pyErr ?: @"Khong lay duoc cong HTTP (sys._aov_port == 0).";
+            dispatch_async(dispatch_get_main_queue(), ^{
+                completion(0, finalErr);
+            });
+            return;
+        }
+
         PyEval_SaveThread();
 
         dispatch_async(dispatch_get_main_queue(), ^{
             completion(port, nil);
         });
     }];
-    // Give Python thread 8 MB stack (safe for deep XML / UnityFS recursion on iOS)
     pyThread.stackSize = 8 * 1024 * 1024;
     pyThread.name = @"AoVModSkinPorterPython";
     [pyThread start];
