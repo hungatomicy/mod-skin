@@ -18,23 +18,51 @@ jobs:
 
       - name: Download official BeeWare Python 3.12 iOS support (arm64)
         run: |
-          mkdir -p Vendor/python
-          API_JSON=$(curl -fsSL "https://api.github.com/repos/beeware/Python-Apple-support/releases/latest")
-          TAR_URL=$(python3 -c 'import json,sys; d=json.load(sys.stdin); assets=[a["browser_download_url"] for a in d["assets"] if "Python-3.12-iOS-support" in a["name"] and a["name"].endswith(".tar.gz")]; print(assets[0])' <<< "$API_JSON")
+          set -euo pipefail
+          mkdir -p Vendor/python/stdlib
+          RELEASES_JSON=$(curl -fsSL "https://api.github.com/repos/beeware/Python-Apple-support/releases?per_page=30")
+          TAR_URL=$(python3 -c '
+          import json, sys
+          rels = json.load(sys.stdin)
+          for ver in ("Python-3.12-iOS-support", "Python-3.13-iOS-support"):
+              for r in rels:
+                  for a in r.get("assets", []):
+                      nm = a.get("name", "")
+                      if ver in nm and nm.endswith(".tar.gz"):
+                          print(a["browser_download_url"])
+                          sys.exit(0)
+          sys.exit(1)
+          ' <<< "$RELEASES_JSON")
           echo "Downloading: $TAR_URL"
           curl -fL "$TAR_URL" -o /tmp/python-ios.tar.gz
           mkdir -p /tmp/py-ios-extract
           tar -xzf /tmp/python-ios.tar.gz -C /tmp/py-ios-extract
-          cp -R /tmp/py-ios-extract/Python.xcframework Vendor/Python.xcframework
-          mkdir -p Vendor/python/stdlib
-          cp -R /tmp/py-ios-extract/python-stdlib/* Vendor/python/stdlib/
-          if [ -d /tmp/py-ios-extract/Python.xcframework/ios-arm64/Python.framework/lib/python3.12/lib-dynload ]; then
-            mkdir -p Vendor/python/stdlib/lib-dynload
-            cp -R /tmp/py-ios-extract/Python.xcframework/ios-arm64/Python.framework/lib/python3.12/lib-dynload/* Vendor/python/stdlib/lib-dynload/ || true
+          echo "=== Extracted layout ==="
+          find /tmp/py-ios-extract -maxdepth 4
+
+          XCF=$(find /tmp/py-ios-extract -maxdepth 3 -name "Python.xcframework" -type d -print -quit)
+          test -n "$XCF"
+          cp -R "$XCF" Vendor/Python.xcframework
+          ls -la Vendor/Python.xcframework/ios-arm64
+
+          if [ -f Vendor/Python.xcframework/ios-arm64/Headers/Python.h ] && [ ! -e Vendor/Python.xcframework/ios-arm64/Headers/Python ]; then
+            ln -s . Vendor/Python.xcframework/ios-arm64/Headers/Python
           fi
+
+          OS_PY=$(find /tmp/py-ios-extract -path "*ios-arm64*" -name "os.py" -print -quit)
+          if [ -z "$OS_PY" ]; then
+            OS_PY=$(find /tmp/py-ios-extract -name "os.py" -print -quit)
+          fi
+          test -n "$OS_PY"
+          STDLIB_SRC=$(dirname "$OS_PY")
+          echo "Copying stdlib from: $STDLIB_SRC"
+          cp -R "$STDLIB_SRC"/* Vendor/python/stdlib/
+          mkdir -p Vendor/python/stdlib/lib-dynload
+          echo "Stdlib files: $(find Vendor/python/stdlib -type f | wc -l)"
 
       - name: Compile official Facebook libzstd.dylib (arm64-apple-ios)
         run: |
+          set -euo pipefail
           curl -fL "https://github.com/facebook/zstd/releases/download/v1.5.6/zstd-1.5.6.tar.gz" -o /tmp/zstd.tar.gz
           tar -xzf /tmp/zstd.tar.gz -C /tmp
           SDK=$(xcrun --sdk iphoneos --show-sdk-path)
@@ -56,6 +84,7 @@ jobs:
 
       - name: Build unsigned arm64 iOS app
         run: |
+          set -euo pipefail
           xcodebuild \
             -project ModSkinPorter.xcodeproj \
             -scheme ModSkinPorter \
@@ -70,6 +99,7 @@ jobs:
 
       - name: Package ModSkinPorter.ipa (TrollStore / ESign / KSign / Sideloadly)
         run: |
+          set -euo pipefail
           APP_PATH="build/Build/Products/Release-iphoneos/ModSkinPorter.app"
           test -d "$APP_PATH"
           mkdir -p dist/Payload
