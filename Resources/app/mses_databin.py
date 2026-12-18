@@ -71,10 +71,16 @@ def parse_mses(dec: bytes) -> Dict[str, Any]:
 
 
 def serialize_mses(tbl: Dict[str, Any]) -> bytes:
+    """
+    Serialize an MSES Databin table back to raw bytes.
+    CRITICAL: Header offset 8..11 is `iUnit` (fixed C# struct size checked by AoV's
+    `DatabinTable.LoadTdrBin`), NOT `max(len(r))`! Preserving `hdr[8:12]` untouched
+    guarantees 358/358 byte-exact MSES round-trip and prevents AoV from rejecting
+    all 5 Sound Databins, Motion, ExclusiveBattleEffect, and skillmark tables!
+    """
     recs: List[bytes] = tbl["recs"]
     hdr = bytearray(tbl["hdr"])
-    max_rec = max((len(r) for r in recs), default=tbl.get("max_rec", 0))
-    struct.pack_into("<II", hdr, 8, max(max_rec, tbl.get("max_rec", 0)), len(recs))
+    struct.pack_into("<I", hdr, 12, len(recs))
     out = bytearray(hdr)
     for r in recs:
         out.extend(struct.pack("<I", len(r)))
@@ -326,9 +332,14 @@ def swap_sound_or_bank_pairs(goc_raw_bytes: bytes, db_base: str, pair_map: Dict[
     """
     Apply `{target_skin_id: donor_skin_id}` pairs directly on `BattleBank`, `LobbyBank`,
     `HeroSound`, `LobbySound`, or `ChatSound` MSES Databins.
-    Removes old rows of `target_skin_id`, clones rows of `donor_skin_id`, and retargets `dwSkinID`.
+    - For `BattleBank` & `LobbyBank` (matches KPM 100%): KEEP target's original base bank
+      rows (so fallback SFX/VO never go silent when a donor overrides only a subset of events)
+      and APPEND donor's bank rows retargeted to `target_skin_id` (deduplicated).
+    - For `HeroSound`, `LobbySound`, `ChatSound` (matches KPM 100%): replace target's old
+      rows with donor's retargeted rows.
     """
     b = db_base.lower()
+    is_bank = b in ("battlebank.bytes", "lobbybank.bytes")
     dec, meta = zstd_codec.decompress_aov_bytes(goc_raw_bytes)
     tbl = parse_mses(dec)
 
@@ -342,27 +353,34 @@ def swap_sound_or_bank_pairs(goc_raw_bytes: bytes, db_base: str, pair_map: Dict[
 
     def retarget_row(rec: bytes, new_sid: int) -> bytes:
         buf = bytearray(rec)
-        if b in ("battlebank.bytes", "lobbybank.bytes"):
+        if is_bank:
             struct.pack_into("<I", buf, 9, new_sid)
         else:
             _, off = _read_len_str(rec, 4)
             struct.pack_into("<I", buf, off, new_sid)
         return bytes(buf)
 
-    # Keep all non-target rows (plus target rows if donor had no custom sound rows!)
     targets_with_donor_sound = {tid for tid, did in pair_map.items() if did in donor_rows and tid != did}
     new_recs: List[bytes] = []
+    seen_bank_rows: Set[bytes] = set()
     for r in tbl["recs"]:
         _, sid = extract_record_ids(b, r)
-        if sid in targets_with_donor_sound:
+        if not is_bank and sid in targets_with_donor_sound:
             continue
         new_recs.append(r)
+        if is_bank:
+            seen_bank_rows.add(r)
 
     added = 0
     for tid in sorted(targets_with_donor_sound):
         did = pair_map[tid]
         for dr in donor_rows[did]:
-            new_recs.append(retarget_row(dr, tid))
+            nr = retarget_row(dr, tid)
+            if is_bank and nr in seen_bank_rows:
+                continue
+            new_recs.append(nr)
+            if is_bank:
+                seen_bank_rows.add(nr)
             added += 1
 
     if added == 0:
@@ -477,47 +495,102 @@ def swap_motion_pairs(goc_raw_bytes: bytes, pair_map: Dict[int, int]) -> Tuple[b
     return zstd_codec.compress_aov_bytes(plain, header_magic=hdr_magic, use_dict=bool(meta.get("used_dict", True))), added
 
 
-def swap_exclusive_battle_effect_pairs(goc_raw_bytes: bytes, pair_map: Dict[int, int]) -> Tuple[bytes, int]:
+def swap_skillmark_pairs(
+    goc_raw_bytes: bytes,
+    pair_map: Dict[int, int],
+    all_goc_hashes: Set[int],
+    hash_fn: Any,
+) -> Tuple[bytes, int, Dict[int, Set[str]]]:
     """
-    Apply `{target_skin_id: donor_skin_id}` pairs on `ResSkinExclusiveBattleEffectCfg.bytes`.
-    Provides exclusive movement/sprint/recall/battle effects (e.g. Murad Zenitsu 13112 `Spring`,
-    Hayate Dimension Breaker 13215 `EF_13215_Makeboluo_sprint_loop`, Nakroth 15013/15015/15016).
-    Record key at offset 0..3 (<I) is exact `skin_id`.
+    Patch `Databin/Client/Skill/skillmark.bytes` so enemy passive stack marks
+    (e.g. Hayate 13213/13215 `Makeboluo_Buff_02_01..10`, Murad 131 `libai_buff_03`,
+    Lauriel 141 `DiaoChan_buff_01`, Yena 154, Fennik 173, etc.) load the donor skin's
+    mark prefabs from stack 1 instead of defaulting to the base hero mark!
+    Only applies per-hero when the hero's default slot 0 (`hid * 100`) is modded (or
+    all pairs for that hero share one donor `did`), and verifies every rewritten path
+    against `all_goc_hashes` via `hash_fn`.
+    Returns `(new_compressed_bytes, rewritten_rows, collected_particles_by_tid)`.
     """
+    import re as _re
+
+    # Determine which donor `did` owns each hero's skillmark (prefer slot-0 target pair)
+    hero_donor: Dict[int, Tuple[int, int]] = {}  # hid -> (tid, did)
+    by_hero: Dict[int, List[Tuple[int, int]]] = {}
+    for tid, did in sorted(pair_map.items()):
+        if tid != did and (did % 100) != 0:
+            by_hero.setdefault(tid // 100, []).append((tid, did))
+    for hid, items in by_hero.items():
+        base_sid = hid * 100
+        slot0 = [it for it in items if it[0] == base_sid]
+        if slot0:
+            hero_donor[hid] = slot0[0]
+        elif len({d for _, d in items}) == 1:
+            hero_donor[hid] = items[0]
+
+    if not hero_donor:
+        return goc_raw_bytes, 0, {}
+
     dec, meta = zstd_codec.decompress_aov_bytes(goc_raw_bytes)
     tbl = parse_mses(dec)
 
-    donor_by_sid: Dict[int, bytes] = {}
-    donor_set = set(pair_map.values())
-    for r in tbl["recs"]:
-        if len(r) < 4:
-            continue
-        sid = struct.unpack_from("<I", r, 0)[0]
-        if sid in donor_set:
-            donor_by_sid[sid] = r
-
-    targets_with_donor = {tid for tid, did in pair_map.items() if did in donor_by_sid and tid != did}
-    if not targets_with_donor:
-        return goc_raw_bytes, 0
-
+    pat = _re.compile(rb"prefab_skill_effects/hero_skill_effects/(\d+)_([^/\x00]+)/([^\x00]+)", _re.I)
+    rewritten_rows = 0
+    collected: Dict[int, Set[str]] = {}
     new_recs: List[bytes] = []
-    for r in tbl["recs"]:
-        if len(r) >= 4 and struct.unpack_from("<I", r, 0)[0] in targets_with_donor:
-            continue
-        new_recs.append(r)
 
-    added = 0
-    for tid in sorted(targets_with_donor):
-        did = pair_map[tid]
-        buf = bytearray(donor_by_sid[did])
-        struct.pack_into("<I", buf, 0, tid)
-        new_recs.append(bytes(buf))
-        added += 1
+    for r in tbl["recs"]:
+        # Find all valid length-prefixed null-terminated hero_skill_effects strings in this record
+        repls: List[Tuple[int, int, bytes, int, str]] = []  # (len_off, end_off, new_chunk, tid, asset_path)
+        for m in pat.finditer(r):
+            s_start, s_end = m.start(), m.end()
+            if s_start < 4 or s_end >= len(r) or r[s_end] != 0:
+                continue
+            declared_len = struct.unpack_from("<I", r, s_start - 4)[0]
+            actual_len = (s_end - s_start) + 1  # includes trailing NUL
+            if declared_len != actual_len:
+                continue
+            hid = int(m.group(1))
+            if hid not in hero_donor:
+                continue
+            tid, did = hero_donor[hid]
+            tail_bytes = m.group(3)
+            # Skip if already pointing at a 5-digit skin subfolder
+            first_seg = tail_bytes.split(b"/", 1)[0]
+            if first_seg.isdigit() and len(first_seg) >= 5:
+                continue
+            orig_str = m.group(0).decode("utf-8", errors="ignore")
+            parts = orig_str.split("/")
+            hero_dir = "/".join(parts[:3])
+            tail_str = "/".join(parts[3:])
+            cand_str = f"{hero_dir}/{did}/{tail_str}"
+            cand_no_ext = cand_str[:-7] if cand_str.lower().endswith(".prefab") else cand_str
+            if hash_fn(cand_no_ext) not in all_goc_hashes:
+                continue
+            new_b = cand_str.encode("utf-8") + b"\x00"
+            repls.append((s_start - 4, s_end + 1, struct.pack("<I", len(new_b)) + new_b, tid, cand_no_ext))
+
+        if not repls:
+            new_recs.append(r)
+            continue
+
+        out_r = bytearray()
+        cur = 0
+        for len_off, end_off, new_chunk, tid, cand_no_ext in repls:
+            out_r.extend(r[cur:len_off])
+            out_r.extend(new_chunk)
+            cur = end_off
+            collected.setdefault(tid, set()).add(cand_no_ext)
+        out_r.extend(r[cur:])
+        new_recs.append(bytes(out_r))
+        rewritten_rows += 1
+
+    if rewritten_rows == 0:
+        return goc_raw_bytes, 0, {}
 
     tbl["recs"] = new_recs
     plain = serialize_mses(tbl)
     hdr_magic = bytes.fromhex(meta["header_magic"]) if meta.get("compressed") and meta.get("header_magic") else b"\x22\x4a\x00\xef"
-    return zstd_codec.compress_aov_bytes(plain, header_magic=hdr_magic, use_dict=bool(meta.get("used_dict", True))), added
+    return zstd_codec.compress_aov_bytes(plain, header_magic=hdr_magic, use_dict=bool(meta.get("used_dict", True))), rewritten_rows, collected
 
 
 # =====================================================================

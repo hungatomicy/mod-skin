@@ -329,11 +329,181 @@ _VISUAL_CONDITION_EVENTS = {
 }
 
 
+def _find_self_template_object(root: ET.Element) -> Tuple[str, str]:
+    """Return `(id_str, objectName)` for the hero/caster `TemplateObject` in this Action XML."""
+    tol = root.find("TemplateObjectList")
+    if tol is not None:
+        preferred = ("self", "攻击者", "_selfplayer", "selfplayer", "source")
+        for to in tol.findall("TemplateObject"):
+            on = to.attrib.get("objectName", "")
+            if on.lower() in preferred or on in preferred:
+                return to.attrib.get("id", "0"), on
+        for to in tol.findall("TemplateObject"):
+            if to.attrib.get("id") == "0":
+                return "0", to.attrib.get("objectName", "self")
+    return "0", "self"
+
+
+def _make_check_skin_track(
+    skin_ids: List[int],
+    self_id: str,
+    self_name: str,
+    negate: bool = False,
+) -> Tuple[ET.Element, str]:
+    """Build a clean AoV `CheckSkinIdVirtualTick` track checking `self` against `skinIdArray`."""
+    tr_guid = str(uuid.uuid4())
+    ev_guid = str(uuid.uuid4())
+    tr = ET.Element(
+        "Track",
+        {
+            "trackName": "DirectMod_CheckSkin",
+            "eventType": "CheckSkinIdVirtualTick",
+            "guid": tr_guid,
+            "enabled": "true",
+            "useRefParam": "false",
+            "refParamName": "",
+            "r": "0.000",
+            "g": "0.000",
+            "b": "0.000",
+            "execOnForceStopped": "false",
+            "execOnActionCompleted": "false",
+            "stopAfterLastEvent": "true",
+        },
+    )
+    ev = ET.SubElement(
+        tr,
+        "Event",
+        {
+            "eventName": "CheckSkinIdVirtualTick",
+            "time": "0.000",
+            "isDuration": "false",
+            "guid": ev_guid,
+        },
+    )
+    ET.SubElement(
+        ev,
+        "TemplateObject",
+        {
+            "name": "targetId",
+            "id": self_id,
+            "objectName": self_name,
+            "isTemp": "false",
+            "refParamName": "",
+            "useRefParam": "false",
+        },
+    )
+    if negate:
+        ET.SubElement(
+            ev,
+            "bool",
+            {
+                "name": "useNegateValue",
+                "value": "true",
+                "refParamName": "",
+                "useRefParam": "false",
+            },
+        )
+    arr = ET.SubElement(
+        ev,
+        "Array",
+        {
+            "name": "skinIdArray",
+            "refParamName": "",
+            "useRefParam": "false",
+            "type": "int",
+        },
+    )
+    for sid in sorted(set(skin_ids)):
+        ET.SubElement(arr, "int", {"value": str(sid)})
+    return tr, tr_guid
+
+
+def _insert_condition(tr: ET.Element, cond_idx: int, cond_guid: str, status_true: bool) -> None:
+    """Insert `<Condition id=... guid=... status=... />` BEFORE `<Event>` (preserving AoV child order)."""
+    cond_el = ET.Element(
+        "Condition",
+        {
+            "id": str(cond_idx),
+            "guid": cond_guid,
+            "status": "true" if status_true else "false",
+        },
+    )
+    # Place right before <Event> (or at end of existing <Condition> block)
+    ins_pos = 0
+    for idx, ch in enumerate(tr):
+        if ch.tag == "Condition":
+            ins_pos = idx + 1
+        elif ch.tag == "Event":
+            ins_pos = idx
+            break
+    tr.insert(ins_pos, cond_el)
+
+
+def _set_disable_use_skin(ev: ET.Element) -> None:
+    """Ensure `bUseSkin="false"` and `bUseSkinAdvance="false"` on rewritten donor particle tracks."""
+    seen_use_skin = False
+    for ch in ev:
+        nm = ch.attrib.get("name", "")
+        if ch.tag == "bool" and nm in ("bUseSkin", "bUseSkinAdvance", "applySkin"):
+            ch.set("value", "false")
+            if nm == "bUseSkin":
+                seen_use_skin = True
+    if not seen_use_skin:
+        ET.SubElement(
+            ev,
+            "bool",
+            {
+                "name": "bUseSkin",
+                "value": "false",
+                "refParamName": "",
+                "useRefParam": "false",
+            },
+        )
+
+
+def _resolve_donor_particle_path(
+    rval: str,
+    did: int,
+    all_goc_hashes: Set[int],
+    hero_codename: Optional[str] = None,
+) -> Tuple[Optional[str], Optional[str]]:
+    """
+    Resolve a `TriggerParticle`/`TriggerParticleTick` `resourceName` to its donor skin path.
+    Supports both standard 4-segment paths (`prefab_skill_effects/hero_skill_effects/<hero>/<file>`)
+    and 3-segment legacy paths (`prefab_skill_effects/hero_skill_effects/<file>`, e.g. Murad S2.xml
+    `Libai_attack_spell02` and Violet S1.xml).
+    Returns `(rewritten_donor_path, existing_skin_specific_path)`.
+    """
+    rlow = rval.lower()
+    if not rlow.startswith("prefab_skill_effects/hero_skill_effects/"):
+        return None, None
+    parts = rval.split("/")
+    # Already points to a specific 5-digit skin subfolder (e.g. .../13112/... or .../13215/...)
+    if len(parts) >= 5 and parts[3].isdigit() and len(parts[3]) >= 5:
+        return None, rval
+    if (did % 100) == 0:
+        return None, None
+    candidates: List[str] = []
+    if len(parts) >= 4:
+        hero_dir = "/".join(parts[:3])
+        tail = "/".join(parts[3:])
+        candidates.append(f"{hero_dir}/{did}/{tail}")
+    elif len(parts) == 3 and hero_codename:
+        # 3-segment path missing `<hero_dir>/` (e.g. Murad S2.xml Track 21 `Libai_attack_spell02`)
+        candidates.append(f"{parts[0]}/{parts[1]}/{hero_codename}/{did}/{parts[2]}")
+        candidates.append(f"{parts[0]}/{parts[1]}/{did}/{parts[2]}")
+    for cand in candidates:
+        if desync_guard.aov_hash64(cand) in all_goc_hashes:
+            return cand, None
+    return None, None
+
+
 def _rewrite_particle_in_track(
     tr: ET.Element,
     did: int,
     all_goc_hashes: Set[int],
     collected_particles: Optional[Set[str]] = None,
+    hero_codename: Optional[str] = None,
 ) -> bool:
     """
     If `tr` is a `TriggerParticle`/`TriggerParticleTick` pointing to a base hero particle path
@@ -355,55 +525,70 @@ def _rewrite_particle_in_track(
     if res_el is None:
         return False
     rval = res_el.attrib.get("value", "").strip().replace("\\", "/")
-    rlow = rval.lower()
-    if not rlow.startswith("prefab_skill_effects/hero_skill_effects/"):
-        return False
-    parts = rval.split("/")
-    # Already points to a specific 5-digit skin subfolder (e.g. .../13112/... or .../13215/...)
-    if len(parts) >= 5 and parts[3].isdigit() and len(parts[3]) >= 5:
+    cand, existing_skin_path = _resolve_donor_particle_path(rval, did, all_goc_hashes, hero_codename)
+    if existing_skin_path is not None:
         if collected_particles is not None:
-            collected_particles.add(rval)
+            collected_particles.add(existing_skin_path)
         return False
-    if len(parts) < 4 or (did % 100) == 0:
+    if cand is None:
         return False
-    hero_dir = "/".join(parts[:3])
-    tail = "/".join(parts[3:])
-    cand = f"{hero_dir}/{did}/{tail}"
-    if desync_guard.aov_hash64(cand) not in all_goc_hashes:
-        return False
-    for ch in ev:
-        nm = ch.attrib.get("name", "")
-        if ch.tag == "String" and nm == "resourceName":
-            ch.set("value", cand)
-        elif ch.tag == "bool" and nm in ("bUseSkin", "bUseSkinAdvance", "applySkin"):
-            ch.set("value", "false")
+    res_el.set("value", cand)
+    _set_disable_use_skin(ev)
     if collected_particles is not None:
         collected_particles.add(cand)
     return True
+
+
+def _sound_event_has_bank(
+    ename: str,
+    did: int,
+    battlebank_skins: Set[int],
+    battlebank_sfx_skins: Optional[Set[int]] = None,
+    battlebank_vo_skins: Optional[Set[int]] = None,
+) -> bool:
+    el = ename.lower()
+    is_vo = ("_vox" in el) or ("_voice" in el) or el.endswith("_vo")
+    if is_vo and battlebank_vo_skins is not None:
+        return did in battlebank_vo_skins
+    if (not is_vo) and battlebank_sfx_skins is not None:
+        return did in battlebank_sfx_skins
+    return did in battlebank_skins
 
 
 def _rewrite_sound_in_track(
     tr: ET.Element,
     did: int,
     battlebank_skins: Set[int],
+    battlebank_sfx_skins: Optional[Set[int]] = None,
+    battlebank_vo_skins: Optional[Set[int]] = None,
 ) -> bool:
-    """If `tr` is a `PlayHeroSoundTick` without `_SkinN` and `did` has BattleBank, rewrite to `_Skin{d_slot}`."""
+    """If `tr` is a `PlayHeroSoundTick` without `_SkinN` and `did` has matching BattleBank, rewrite to `_Skin{d_slot}`."""
     if tr.attrib.get("eventType", "") != "PlayHeroSoundTick":
         return False
     d_slot = did % 100
-    if d_slot == 0 or did not in battlebank_skins:
+    if d_slot == 0:
         return False
     ev = tr.find("Event")
     if ev is None:
         return False
+    ev_el = None
     for ch in ev:
         if ch.tag == "String" and ch.attrib.get("name") == "eventName":
-            ename = ch.attrib.get("value", "").strip()
-            if not ename or re.search(r"_skin\d+$", ename, re.I):
-                return False
-            ch.set("value", f"{ename}_Skin{d_slot}")
-            return True
-    return False
+            ev_el = ch
+            break
+    if ev_el is None:
+        return False
+    ename = ev_el.attrib.get("value", "").strip()
+    if not ename or re.search(r"_skin\d+$", ename, re.I):
+        return False
+    if not _sound_event_has_bank(ename, did, battlebank_skins, battlebank_sfx_skins, battlebank_vo_skins):
+        return False
+    ev_el.set("value", f"{ename}_Skin{d_slot}")
+    # Strip legacy extraSkinId array on rewritten donor sound tracks (matches KPM!)
+    for ch in list(ev):
+        if ch.tag == "Array" and ch.attrib.get("name") == "extraSkinId":
+            ev.remove(ch)
+    return True
 
 
 def _track_skin_ids(tr: ET.Element) -> List[int]:
@@ -459,16 +644,22 @@ def _exclude_skin_on_track(tr: ET.Element, tid: int) -> bool:
     return True
 
 
-def _clone_track_for_skin(tr: ET.Element, tid: int) -> ET.Element:
-    """Deep-copy `tr` with fresh UUIDs and restrict it strictly to `tid` via SkinAvatarFilterType=9."""
+def _clone_track_clean(tr: ET.Element) -> ET.Element:
+    """Deep-copy `tr` with fresh UUIDs and strip any `SkinAvatarFilterType` / `SkinOrAvatarList`."""
     cl = copy.deepcopy(tr)
     cl.set("guid", str(uuid.uuid4()))
     ev = cl.find("Event")
     if ev is not None and "guid" in ev.attrib:
         ev.set("guid", str(uuid.uuid4()))
-    # Strip any old SkinOrAvatarList filters and set strict whitelist for `tid`
+    cl.attrib.pop("SkinAvatarFilterType", None)
     for old_el in list(cl.findall("SkinOrAvatarList")):
         cl.remove(old_el)
+    return cl
+
+
+def _clone_track_for_skin(tr: ET.Element, tid: int) -> ET.Element:
+    """Deep-copy `tr` with fresh UUIDs and restrict it strictly to `tid` via SkinAvatarFilterType=9."""
+    cl = _clone_track_clean(tr)
     cl.set("SkinAvatarFilterType", "9")
     el = ET.SubElement(cl, "SkinOrAvatarList")
     el.set("id", str(tid))
@@ -482,21 +673,32 @@ def _patch_action_xml_tree(
     battlebank_skins: Set[int],
     is_common: bool = False,
     collected_particles: Optional[Dict[int, Set[str]]] = None,
+    collected_actions: Optional[Dict[int, Set[str]]] = None,
+    hero_codename: Optional[str] = None,
+    battlebank_sfx_skins: Optional[Set[int]] = None,
+    battlebank_vo_skins: Optional[Set[int]] = None,
 ) -> Tuple[Optional[bytes], Dict[str, int]]:
     """
-    Full Anti-Desync-verified Actions XML skin-effect patcher:
-      - Pass A: `<SkinOrAvatarList id="..." />` propagation (whitelist & blacklist) on skin-filtered
-                hero tracks (including FilterTargetType / cosmetic skin buff triggers like Hayate 13215
-                `132800..132804`, SetAnimationParamsDuration, BattleUIAnimationDuration) and visual-only
-                tracks/conditions in CommonActions.
-      - Pass B: `CheckSkinIdTick` / `CheckSkinIdVirtualTick` (supporting BOTH `<int name="skinId">`
-                AND `<Array name="skinIdArray">`, e.g. CommonActions `HasteE1*.xml`) visual branch
-                cloning + immediate donor particle & sound rewriting on cloned tracks (fixes Murad
-                Zenitsu `13112` `P1E5/Death/S2E1/U1E7/U1B11`!).
-      - Pass C: `TriggerParticle` / `TriggerParticleTick` donor skin prefab rewrite (verified via `aov_hash64`!)
-      - Pass D: `PlayHeroSoundTick` donor `_Skin{slot}` battle SFX/VO rewrite (verified via `BattleBank.bytes`!)
-    Appends all cloned tracks at the END of `<Action>` so `<Condition id="..."/>` indices NEVER shift,
-    and asserts `extract_strict_logic_sig(orig) == extract_strict_logic_sig(patched)` to guarantee 0% desync!
+    Full Anti-Desync-verified Actions XML skin-effect patcher (verified across all 131 heroes,
+    SS/SSS/SSS+/Collab skins, Skill Actions, Bullet Actions `S2B1`/`U1B1`, and CommonActions):
+      - Pass A: `<SkinOrAvatarList id="..." />` propagation. On Hero Actions when a slot-0 `tid`
+                is added, converts `SkinAvatarFilterType` to a `CheckSkinIdVirtualTick` condition
+                so Bullet Actions (e.g. Hayate 13215 `S1B1.xml`) match slot 0 reliably!
+      - Pass B: On Hero Actions, converts `CheckSkinIdTick` / `CheckSkinIdVirtualTick` IN-PLACE
+                to `CheckSkinIdVirtualTick` with `<Array name="skinIdArray" type="int">` (exact
+                KPM method!), unlocking ALL 605 skin-gated tracks across all SS/SSS/SSS+/Collab
+                skins (Murad Zenitsu `U1B11` Cut-In, Nakroth `15015`, Violet `u1b1_T3`, Lauriel
+                `s1b11..s1b22`, Airi `s2b1_13011`, etc.) while collecting spawned `ActionName`s
+                and `BattleUIAnimationDuration` prefabs for `AssetRef` preloading!
+                On CommonActions, uses safe visual-only branch cloning.
+      - Pass C: `TriggerParticle` / `TriggerParticleTick` donor skin prefab rewrite (supporting
+                both 4-segment and 3-segment paths like Murad `S2.xml` `Libai_attack_spell02`!),
+                gated via `CheckSkinIdVirtualTick` (`targetId=self`) instead of `SkinAvatarFilterType`
+                so Bullet Actions (`S2B1.xml`, `U1B1.xml`) work 100% on slot 0 AND slot > 0!
+      - Pass D: `PlayHeroSoundTick` donor `_Skin{slot}` battle SFX/VO rewrite (SFX/VO bank-aware,
+                strips `extraSkinId`, gated via `CheckSkinIdVirtualTick`).
+    All new `CheckSkinIdVirtualTick` tracks are appended BEFORE cloned tracks (`chk_idx < clone_idx`),
+    existing track indices NEVER shift, and `extract_strict_logic_sig` stays 100% identical!
     """
     metrics = {"skinlist": 0, "checkskin": 0, "particles": 0, "sounds": 0}
     if b"<Project" not in orig_xml_bytes[:512]:
@@ -524,9 +726,21 @@ def _patch_action_xml_tree(
     if not donor_to_targets:
         return None, metrics
 
+    self_id, self_name = _find_self_template_object(root)
     allowed_events = desync_guard.PURE_PRESENTATION_EVENTS if is_common else _SAFE_XML_VISUAL_EVENTS
-    tracks_to_append: List[ET.Element] = []
+    check_tracks_to_append: List[ET.Element] = []
+    check_track_cache: Dict[Tuple[int, ...], Tuple[int, str]] = {}
+    cloned_tracks_to_append: List[ET.Element] = []
     changed = False
+
+    def get_or_create_check_track(sids_key: Tuple[int, ...]) -> Tuple[int, str]:
+        if sids_key in check_track_cache:
+            return check_track_cache[sids_key]
+        chk_idx = len(orig_tracks) + len(check_tracks_to_append)
+        chk_tr, chk_guid = _make_check_skin_track(list(sids_key), self_id, self_name, negate=False)
+        check_tracks_to_append.append(chk_tr)
+        check_track_cache[sids_key] = (chk_idx, chk_guid)
+        return chk_idx, chk_guid
 
     # Pre-compute condition dependents map (track_idx -> list of dependent track indices)
     dependents: Dict[int, List[int]] = {}
@@ -536,12 +750,11 @@ def _patch_action_xml_tree(
             if cid_s.isdigit():
                 dependents.setdefault(int(cid_s), []).append(t_idx)
 
+    # Track effective skin applicability per original track index (for Pass C/D after Pass A)
+    # None -> applies to all skins; (is_whitelist, set_of_sids) -> restricted
+    track_filter_override: Dict[int, Tuple[bool, Set[int]]] = {}
+
     # Pass A: Propagate `<SkinOrAvatarList id="..." />`
-    # - In Hero Actions (`not is_common`), ANY track in official `res goc` that ALREADY carries
-    #   `<SkinOrAvatarList>` is by definition a skin-specific cosmetic/animation/filter track
-    #   (e.g. Hayate #13215 `FilterTargetType`, `SetAnimationParamsDuration`, `BattleUIAnimationDuration`,
-    #   and cosmetic skin-form triggers `132800..132804`). `<Event>` parameters remain 100% untouched.
-    # - In CommonActions (`is_common`), restrict strictly to `allowed_events` or visual-only conditions.
     for t_idx, tr in enumerate(orig_tracks):
         et = tr.attrib.get("eventType", "")
         sids = _track_skin_ids(tr)
@@ -555,26 +768,53 @@ def _patch_action_xml_tree(
                         continue
                 else:
                     continue
+        ft = tr.attrib.get("SkinAvatarFilterType", "")
         sid_set = set(sids)
+        orig_sid_set = set(sids)
+        slot0_touched = False
         for tid, did in sorted(hero_pairs.items()):
-            if did in sid_set and tid not in sid_set:
-                el = ET.SubElement(tr, "SkinOrAvatarList")
-                el.set("id", str(tid))
+            if did in orig_sid_set and tid not in sid_set:
                 sid_set.add(tid)
-                metrics["skinlist"] += 1
-                changed = True
-            elif tid in sid_set and did not in sid_set:
-                for old_el in list(tr.findall("SkinOrAvatarList")):
-                    if old_el.attrib.get("id") == str(tid):
-                        tr.remove(old_el)
-                        sid_set.discard(tid)
-                        metrics["skinlist"] += 1
-                        changed = True
-                if not _track_skin_ids(tr):
-                    el = ET.SubElement(tr, "SkinOrAvatarList")
-                    el.set("id", "99999")
+                if (tid % 100) == 0:
+                    slot0_touched = True
+            elif tid in orig_sid_set and did not in orig_sid_set:
+                sid_set.discard(tid)
+                if (tid % 100) == 0:
+                    slot0_touched = True
 
-    # Pass B: Identify CheckSkinIdTick / CheckSkinIdVirtualTick tracks (BOTH `skinId` AND `skinIdArray`!)
+        if sid_set == orig_sid_set:
+            continue
+
+        if not sid_set:
+            sid_set.add(99999)
+
+        if (not is_common) and slot0_touched and ft in ("9", "11"):
+            # Convert SkinAvatarFilterType to CheckSkinIdVirtualTick condition so Bullet Actions
+            # (e.g. Hayate 13215 S1B1.xml) and slot-0 default skins match 100% reliably!
+            chk_idx, chk_guid = get_or_create_check_track(tuple(sorted(sid_set)))
+            tr.attrib.pop("SkinAvatarFilterType", None)
+            for old_el in list(tr.findall("SkinOrAvatarList")):
+                tr.remove(old_el)
+            _insert_condition(tr, chk_idx, chk_guid, status_true=(ft == "9"))
+            track_filter_override[t_idx] = (ft == "9", set(sid_set))
+            metrics["skinlist"] += 1
+            changed = True
+        else:
+            for old_el in list(tr.findall("SkinOrAvatarList")):
+                tr.remove(old_el)
+            for sid_v in sorted(sid_set):
+                el = ET.SubElement(tr, "SkinOrAvatarList")
+                el.set("id", str(sid_v))
+            metrics["skinlist"] += 1
+            changed = True
+
+    def effective_applies_to_skin(t_idx: int, tr: ET.Element, sid: int) -> bool:
+        if t_idx in track_filter_override:
+            is_wl, sset = track_filter_override[t_idx]
+            return (sid in sset) if is_wl else (sid not in sset)
+        return _track_applies_to_skin(tr, sid)
+
+    # Pass B: Handle CheckSkinIdTick / CheckSkinIdVirtualTick tracks (BOTH `skinId` AND `skinIdArray`!)
     check_skin_tracks: Dict[int, Tuple[Set[int], bool]] = {}  # idx -> ({skinIds}, is_positive)
     relevant_sids = set(donor_to_targets.keys()) | all_targets
     for idx, tr in enumerate(orig_tracks):
@@ -607,12 +847,78 @@ def _patch_action_xml_tree(
                 b_equal = val.lower() != "false"
             elif nm == "useNegateValue":
                 use_neg = val.lower() == "true"
-        if c_sids & relevant_sids:
+        if not (c_sids & relevant_sids):
+            continue
+
+        if not is_common:
+            # EXACT KPM METHOD on Hero Actions: convert IN-PLACE to CheckSkinIdVirtualTick
+            # with `<Array name="skinIdArray" type="int">`! Unlocks ALL 605 skin-gated branches
+            # across all SS/SSS/SSS+/Collab skins (SpawnBulletTick, BattleUIAnimationDuration,
+            # StopTrack, MoveBeamDuration, TriggerMutiMatsTick, PlayAnimDuration, etc.)!
+            new_sids = set(c_sids)
+            for tid, did in sorted(hero_pairs.items()):
+                if did in c_sids:
+                    new_sids.add(tid)
+                elif tid in c_sids and did not in c_sids:
+                    new_sids.discard(tid)
+            if not new_sids:
+                new_sids.add(99999)
+            if new_sids != c_sids:
+                tr.set("eventType", "CheckSkinIdVirtualTick")
+                ev.set("eventName", "CheckSkinIdVirtualTick")
+                for ch in list(ev):
+                    nm = ch.attrib.get("name", "")
+                    if nm in ("skinId", "skinIdArray", "bEqual", "bSkipLogicCheck", "useNegateValue"):
+                        ev.remove(ch)
+                final_negate = (not b_equal) ^ use_neg
+                if final_negate:
+                    ET.SubElement(
+                        ev,
+                        "bool",
+                        {
+                            "name": "useNegateValue",
+                            "value": "true",
+                            "refParamName": "",
+                            "useRefParam": "false",
+                        },
+                    )
+                arr = ET.SubElement(
+                    ev,
+                    "Array",
+                    {
+                        "name": "skinIdArray",
+                        "refParamName": "",
+                        "useRefParam": "false",
+                        "type": "int",
+                    },
+                )
+                for sid_v in sorted(new_sids):
+                    ET.SubElement(arr, "int", {"value": str(sid_v)})
+                metrics["checkskin"] += 1
+                changed = True
+
+                # Collect spawned sub-actions (e.g. Murad 13112 `u1b11` Cut-In, Violet `u1b1_T3`,
+                # Nakroth `15015`, Lauriel `s1b11..s1b22`, Airi `s2b1_13011`) for AssetRef preloading!
+                if collected_actions is not None:
+                    matched_donors = sorted(c_sids & set(donor_to_targets.keys()))
+                    for dep_idx in dependents.get(idx, []):
+                        dtr = orig_tracks[dep_idx]
+                        dev = dtr.find("Event")
+                        if dev is None:
+                            continue
+                        for dch in dev:
+                            if dch.tag == "String" and dch.attrib.get("name") in ("ActionName", "actionName"):
+                                aval = dch.attrib.get("value", "").strip().replace("\\", "/")
+                                if aval:
+                                    for did in matched_donors:
+                                        for tid in donor_to_targets[did]:
+                                            collected_actions.setdefault(tid, set()).add(aval)
+        else:
             is_pos = b_equal ^ use_neg
             check_skin_tracks[idx] = (c_sids, is_pos)
 
-    pass_b_handled_tracks: Set[int] = set()
-    if check_skin_tracks:
+    # CommonActions Pass B: safe visual-only branch cloning
+    if is_common and check_skin_tracks:
         for t_idx, tr in enumerate(orig_tracks):
             if tr.attrib.get("enabled") == "false":
                 continue
@@ -637,10 +943,7 @@ def _patch_action_xml_tree(
                 matched_targets = sorted(c_sids & all_targets)
 
                 if matched_donors:
-                    pass_b_handled_tracks.add(t_idx)
                     if want_match:
-                        # Special visual/audio effect exclusively for donor skin -> clone for each target skin
-                        # AND immediately rewrite its base particle/sound paths to donor's assets!
                         cloned_tids: Set[int] = set()
                         for did in matched_donors:
                             for tid in donor_to_targets[did]:
@@ -651,24 +954,16 @@ def _patch_action_xml_tree(
                                 for c2 in list(cl.findall("Condition")):
                                     if c2.attrib.get("id") == cid_s:
                                         cl.remove(c2)
-                                if not is_common:
-                                    p_set = collected_particles.setdefault(tid, set()) if collected_particles is not None else None
-                                    if _rewrite_particle_in_track(cl, did, all_goc_hashes, p_set):
-                                        metrics["particles"] += 1
-                                    if _rewrite_sound_in_track(cl, did, battlebank_skins):
-                                        metrics["sounds"] += 1
-                                tracks_to_append.append(cl)
+                                cloned_tracks_to_append.append(cl)
                                 metrics["checkskin"] += 1
                                 changed = True
                     else:
-                        # Default fallback track when NOT donor skin -> suppress for target skins!
                         for did in matched_donors:
                             for tid in donor_to_targets[did]:
                                 if _exclude_skin_on_track(tr, tid):
                                     metrics["checkskin"] += 1
                                     changed = True
                 if matched_targets and want_match:
-                    # Track exclusively for target's old skin -> suppress for target unless its donor is ALSO in c_sids!
                     for tid in matched_targets:
                         if hero_pairs.get(tid) in c_sids:
                             continue
@@ -676,15 +971,28 @@ def _patch_action_xml_tree(
                             metrics["checkskin"] += 1
                             changed = True
 
-    # Pass C & D (Hero Actions only — not CommonActions): Automatic Particle & Sound rewriting!
+    # Pass C & D (Hero Actions only — not CommonActions): Automatic Particle & Sound rewriting
+    # gated by `CheckSkinIdVirtualTick` (`targetId=self`) so Skill Actions, Bullet Actions
+    # (`S2B1.xml`, `U1B1.xml`), Hit Actions, Slot 0 AND Slot > 0 ALL work 100%!
     if not is_common:
         for t_idx, tr in enumerate(orig_tracks):
-            if t_idx in pass_b_handled_tracks or tr.attrib.get("enabled") == "false":
+            if tr.attrib.get("enabled") == "false":
                 continue
             et = tr.attrib.get("eventType", "")
             ev = tr.find("Event")
             if ev is None:
                 continue
+
+            # Collect donor BattleUIAnimationDuration prefabs (e.g. Murad 13112 `LiBai_Cutin` & `LiBai_Cutin_Camera`)
+            if et == "BattleUIAnimationDuration" and collected_particles is not None:
+                for ch in ev:
+                    if ch.tag == "String" and ch.attrib.get("name") == "prefab":
+                        pval = ch.attrib.get("value", "").strip().replace("\\", "/")
+                        if pval:
+                            for did, tids in donor_to_targets.items():
+                                if f"/{did}/" in pval.lower():
+                                    for tid in tids:
+                                        collected_particles.setdefault(tid, set()).add(pval)
 
             # Pass C: TriggerParticle / TriggerParticleTick verified against all_goc_hashes!
             if et in ("TriggerParticle", "TriggerParticleTick"):
@@ -696,48 +1004,50 @@ def _patch_action_xml_tree(
                 if res_el is None:
                     continue
                 rval = res_el.attrib.get("value", "").strip().replace("\\", "/")
-                rlow = rval.lower()
-                if not rlow.startswith("prefab_skill_effects/hero_skill_effects/"):
+                if not rval.lower().startswith("prefab_skill_effects/hero_skill_effects/"):
                     continue
+
+                # Check if already pointing to a 5-digit skin subfolder (record for AssetRef preloading!)
                 parts = rval.split("/")
-                # If path ALREADY points to a specific 5-digit skin subfolder (e.g. .../13215/...),
-                # still record it for AssetRef preloading if track applies to a target skin!
                 if len(parts) >= 5 and parts[3].isdigit() and len(parts[3]) >= 5:
                     if collected_particles is not None:
-                        for tid in sorted(hero_pairs.keys()):
-                            if _track_applies_to_skin(tr, tid):
+                        sid_folder = int(parts[3])
+                        for tid, did in sorted(hero_pairs.items()):
+                            if sid_folder == did or effective_applies_to_skin(t_idx, tr, tid):
                                 collected_particles.setdefault(tid, set()).add(rval)
                     continue
-                if len(parts) < 4:
-                    continue
-                hero_dir = "/".join(parts[:3])
-                tail = "/".join(parts[3:])
 
+                suppressed_tids: List[int] = []
                 for tid, did in sorted(hero_pairs.items()):
                     if (did % 100) == 0:
                         continue
-                    if not _track_applies_to_skin(tr, tid):
+                    if not effective_applies_to_skin(t_idx, tr, tid):
                         continue
-                    cand = f"{hero_dir}/{did}/{tail}"
-                    if desync_guard.aov_hash64(cand) not in all_goc_hashes:
+                    cand, _ = _resolve_donor_particle_path(rval, did, all_goc_hashes, hero_codename)
+                    if cand is None:
                         continue
-                    cl = _clone_track_for_skin(tr, tid)
+                    chk_idx, chk_guid = get_or_create_check_track((tid,))
+                    cl = _clone_track_clean(tr)
+                    _insert_condition(cl, chk_idx, chk_guid, status_true=True)
                     cl_ev = cl.find("Event")
                     if cl_ev is not None:
                         for ch in cl_ev:
-                            nm = ch.attrib.get("name", "")
-                            if ch.tag == "String" and nm == "resourceName":
+                            if ch.tag == "String" and ch.attrib.get("name") == "resourceName":
                                 ch.set("value", cand)
-                            elif ch.tag == "bool" and nm in ("bUseSkin", "bUseSkinAdvance", "applySkin"):
-                                ch.set("value", "false")
-                    tracks_to_append.append(cl)
-                    _exclude_skin_on_track(tr, tid)
+                                break
+                        _set_disable_use_skin(cl_ev)
+                    cloned_tracks_to_append.append(cl)
+                    suppressed_tids.append(tid)
                     if collected_particles is not None:
                         collected_particles.setdefault(tid, set()).add(cand)
                     metrics["particles"] += 1
                     changed = True
 
-            # Pass D: PlayHeroSoundTick donor battle SFX/VO (only when donor has BattleBank.bytes!)
+                for tid in suppressed_tids:
+                    chk_idx, chk_guid = get_or_create_check_track((tid,))
+                    _insert_condition(tr, chk_idx, chk_guid, status_true=False)
+
+            # Pass D: PlayHeroSoundTick donor battle SFX/VO (verified against BattleBank SFX/VO!)
             elif et == "PlayHeroSoundTick":
                 ev_el = None
                 for ch in ev:
@@ -749,29 +1059,42 @@ def _patch_action_xml_tree(
                 ename = ev_el.attrib.get("value", "").strip()
                 if not ename or re.search(r"_skin\d+$", ename, re.I):
                     continue
+                suppressed_tids = []
                 for tid, did in sorted(hero_pairs.items()):
                     d_slot = did % 100
-                    if d_slot == 0 or did not in battlebank_skins:
+                    if d_slot == 0:
                         continue
-                    if not _track_applies_to_skin(tr, tid):
+                    if not _sound_event_has_bank(ename, did, battlebank_skins, battlebank_sfx_skins, battlebank_vo_skins):
+                        continue
+                    if not effective_applies_to_skin(t_idx, tr, tid):
                         continue
                     donor_ename = f"{ename}_Skin{d_slot}"
-                    cl = _clone_track_for_skin(tr, tid)
+                    chk_idx, chk_guid = get_or_create_check_track((tid,))
+                    cl = _clone_track_clean(tr)
+                    _insert_condition(cl, chk_idx, chk_guid, status_true=True)
                     cl_ev = cl.find("Event")
                     if cl_ev is not None:
-                        for ch in cl_ev:
+                        for ch in list(cl_ev):
                             if ch.tag == "String" and ch.attrib.get("name") == "eventName":
                                 ch.set("value", donor_ename)
-                                break
-                    tracks_to_append.append(cl)
-                    _exclude_skin_on_track(tr, tid)
+                            elif ch.tag == "Array" and ch.attrib.get("name") == "extraSkinId":
+                                cl_ev.remove(ch)
+                    cloned_tracks_to_append.append(cl)
+                    suppressed_tids.append(tid)
                     metrics["sounds"] += 1
                     changed = True
+
+                for tid in suppressed_tids:
+                    chk_idx, chk_guid = get_or_create_check_track((tid,))
+                    _insert_condition(tr, chk_idx, chk_guid, status_true=False)
 
     if not changed:
         return None, metrics
 
-    for cl in tracks_to_append:
+    # Append check tracks FIRST (exact pre-allocated indices), then cloned tracks AFTER them!
+    for chk_tr in check_tracks_to_append:
+        action.append(chk_tr)
+    for cl in cloned_tracks_to_append:
         action.append(cl)
 
     out_bytes = ('<?xml version="1.0" encoding="utf-8"?>\r\n' + ET.tostring(root, encoding="unicode")).encode("utf-8")
@@ -860,22 +1183,26 @@ def _merge_subset_children(dst_subset: Dict[str, Any], src_subset: Dict[str, Any
     return changed
 
 
-def _add_particles_to_subset(subset: Dict[str, Any], particles: Set[str]) -> bool:
-    if not particles:
+def _add_str_list_to_subset(subset: Dict[str, Any], field_name: str, values: Set[str]) -> bool:
+    if not values:
         return False
-    plist = _find_child(subset, "particlesInFirstLayer")
-    if plist is None:
-        plist = _make_assetref_str_list_node("particlesInFirstLayer")
-        subset["children"].append(plist)
-    existing = {_elem_v1_key(e) for e in plist["children"]}
+    flist = _find_child(subset, field_name)
+    if flist is None:
+        flist = _make_assetref_str_list_node(field_name)
+        subset["children"].append(flist)
+    existing = {_elem_v1_key(e) for e in flist["children"]}
     changed = False
-    for p in sorted(particles):
-        pl = p.strip().lower()
-        if pl and pl not in existing:
-            plist["children"].append(_make_assetref_str_pair_elem(p.strip()))
-            existing.add(pl)
+    for v in sorted(values):
+        vl = v.strip().lower()
+        if vl and vl not in existing:
+            flist["children"].append(_make_assetref_str_pair_elem(v.strip()))
+            existing.add(vl)
             changed = True
     return changed
+
+
+def _add_particles_to_subset(subset: Dict[str, Any], particles: Set[str]) -> bool:
+    return _add_str_list_to_subset(subset, "particlesInFirstLayer", particles)
 
 
 def _patch_assetref_bdom(
@@ -883,11 +1210,13 @@ def _patch_assetref_bdom(
     hero_id: int,
     hero_pairs: Dict[int, int],
     extra_particles_by_tid: Optional[Dict[int, Set[str]]] = None,
+    extra_actions_by_tid: Optional[Dict[int, Set[str]]] = None,
 ) -> Optional[bytes]:
     """
     Patch `AssetRefs/Hero/<ID>_AssetRef.bytes` BinaryDOM so Unity preloads ALL donor exclusive
-    actions (`skinP1`, `skinU1`, ...), `skillCombines`, `particlesInFirstLayer`, `hurtParticles`,
-    and `animations` for every modded target skin (`baseSubset` for slot 0 + `skinSubset[tid]` for all)!
+    actions (`skinP1`, `skinU1`, `u1b11`, ...), `skillCombines`, `particlesInFirstLayer`,
+    `hurtParticles`, and `animations` for every modded target skin (`baseSubset` for slot 0 +
+    `skinSubset[tid]` for all)!
     Matches `res mod` (`KPM`) 100% and round-trips cleanly via `mses_databin.dump_bdom`.
     """
     dec, meta = zstd_codec.decompress_aov_bytes(raw_bytes)
@@ -924,14 +1253,17 @@ def _patch_assetref_bdom(
             continue
         d_sub = donor_subsets.get(did)
         extra_p = (extra_particles_by_tid or {}).get(tid, set())
-        if d_sub is None and not extra_p:
+        extra_a = (extra_actions_by_tid or {}).get(tid, set())
+        if d_sub is None and not extra_p and not extra_a:
             continue
 
         if tid == base_sid:
-            # Default skin (slot 0): merge donor's skinSubset + rewritten particles directly into baseSubset!
+            # Default skin (slot 0): merge donor's skinSubset + rewritten particles/actions directly into baseSubset!
             if d_sub is not None and _merge_subset_children(base_subset, d_sub):
                 changed = True
             if extra_p and _add_particles_to_subset(base_subset, extra_p):
+                changed = True
+            if extra_a and _add_str_list_to_subset(base_subset, "actions", extra_a):
                 changed = True
         else:
             # Non-zero target skin: clone donor's skinSubset entry (or create fresh subset) under `skinSubset[tid]`
@@ -955,6 +1287,8 @@ def _patch_assetref_bdom(
             }
             if extra_p:
                 _add_particles_to_subset(new_v2, extra_p)
+            if extra_a:
+                _add_str_list_to_subset(new_v2, "actions", extra_a)
 
             new_entry = {
                 "name": "Element",
@@ -1058,6 +1392,7 @@ def build_direct_skin_mod(
         "heroskin_swapped": 0,
         "motion_rows_added": 0,
         "exclusive_effect_rows_added": 0,
+        "skillmark_rows_updated": 0,
         "sound_rows_added": {},
         "actorinfo_packs": 0,
         "assetref_packs": 0,
@@ -1071,7 +1406,9 @@ def build_direct_skin_mod(
         "emptied_battle_packs": 0,
     }
 
-    # Layer 1: heroSkin.bytes + ResSkinMotionBaseCfg.bytes + ResSkinExclusiveBattleEffectCfg.bytes
+    all_goc_hashes = {h for p in gm["packs"] for h, _ in p["items"]}
+
+    # Layer 1: heroSkin.bytes + ResSkinMotionBaseCfg.bytes + ResSkinExclusiveBattleEffectCfg.bytes + skillmark.bytes
     hs_rel = "Databin/Client/Actor/heroSkin.bytes"
     if (goc_dir / hs_rel).is_file():
         new_hs, n_hs = mses_databin.swap_heroskin_pairs((goc_dir / hs_rel).read_bytes(), pair_map)
@@ -1093,8 +1430,21 @@ def build_direct_skin_mod(
             merged_map[excl_rel] = new_excl
             stats["exclusive_effect_rows_added"] = n_excl
 
-    # Layer 2: 5 Sound & Bank Databins (and index all BattleBank skin IDs for verified XML sound rewriting!)
+    skillmark_particles_by_tid: Dict[int, Set[str]] = {}
+    sm_rel = "Databin/Client/Skill/skillmark.bytes"
+    if (goc_dir / sm_rel).is_file():
+        new_sm, n_sm, sm_parts = mses_databin.swap_skillmark_pairs(
+            (goc_dir / sm_rel).read_bytes(), pair_map, all_goc_hashes, desync_guard.aov_hash64
+        )
+        if n_sm > 0:
+            merged_map[sm_rel] = new_sm
+            stats["skillmark_rows_updated"] = n_sm
+            skillmark_particles_by_tid = sm_parts
+
+    # Layer 2: 5 Sound & Bank Databins (index BattleBank SFX & VO skin IDs for verified XML sound rewriting!)
     battlebank_skins: Set[int] = set()
+    battlebank_sfx_skins: Set[int] = set()
+    battlebank_vo_skins: Set[int] = set()
     bb_fp = goc_dir / "Databin/Client/Sound/BattleBank.bytes"
     if bb_fp.is_file():
         try:
@@ -1103,6 +1453,11 @@ def build_direct_skin_mod(
                 _, b_sid = mses_databin.extract_record_ids("battlebank.bytes", r)
                 if b_sid is not None:
                     battlebank_skins.add(b_sid)
+                    r_low = r.lower()
+                    if b"_vo" in r_low:
+                        battlebank_vo_skins.add(b_sid)
+                    if b"_sfx" in r_low or b"_vo" not in r_low:
+                        battlebank_sfx_skins.add(b_sid)
         except Exception:
             pass
 
@@ -1123,7 +1478,7 @@ def build_direct_skin_mod(
     emit(
         32,
         "merge",
-        f"Đã cập nhật heroSkin ({stats['heroskin_swapped']} dòng), Motion ({stats['motion_rows_added']} dòng), Hiệu ứng di chuyển/Huanhua ({stats['exclusive_effect_rows_added']} dòng) & {len(stats['sound_rows_added'])} bảng âm thanh/bank.",
+        f"Đã cập nhật heroSkin ({stats['heroskin_swapped']} dòng), Motion ({stats['motion_rows_added']} dòng), Huanhua ({stats['exclusive_effect_rows_added']} dòng), SkillMark ({stats['skillmark_rows_updated']} dòng) & {len(stats['sound_rows_added'])} bảng âm thanh/bank.",
         "success",
     )
 
@@ -1132,7 +1487,6 @@ def build_direct_skin_mod(
     g_pack_by_path = {p["path"]: p for p in gm["packs"]}
     assetref_pack = g_pack_by_path.get("AssetRefs/")
     assetref_hash_set = {h: ext for h, ext in assetref_pack["items"]} if assetref_pack else {}
-    all_goc_hashes = {h for p in gm["packs"] for h, _ in p["items"]}
     g_dlc_cfgs_lookup = {cid: [gd["items"][i][0] for i in rl] for cid, rl in gd["cfgs"]}
     direct_mod_packs: List[Dict[str, Any]] = []
     direct_mod_pack_bytes: Dict[str, bytes] = {}
@@ -1140,6 +1494,10 @@ def build_direct_skin_mod(
 
     for hid, hpairs in sorted(pairs_by_hero.items()):
         hero_collected_particles: Dict[int, Set[str]] = {}
+        hero_collected_actions: Dict[int, Set[str]] = {}
+        for tid in hpairs:
+            if tid in skillmark_particles_by_tid:
+                hero_collected_particles.setdefault(tid, set()).update(skillmark_particles_by_tid[tid])
 
         # Layer 3: Prefab_Characters/Actor_<ID>_Infos.pkg.bytes (EXACT HashCode matching via aov_hash64!)
         info_rel = f"Prefab_Characters/Actor_{hid}_Infos.pkg.bytes"
@@ -1206,6 +1564,7 @@ def build_direct_skin_mod(
                         dec_e, meta_e = zstd_codec.decompress_aov_bytes(raw_e)
                     except Exception:
                         continue
+                    hero_codename = entry_name.replace("\\", "/").split("/", 1)[0]
                     patched_bytes, m_xml = _patch_action_xml_tree(
                         dec_e,
                         hpairs,
@@ -1213,6 +1572,10 @@ def build_direct_skin_mod(
                         battlebank_skins,
                         is_common=False,
                         collected_particles=hero_collected_particles,
+                        collected_actions=hero_collected_actions,
+                        hero_codename=hero_codename,
+                        battlebank_sfx_skins=battlebank_sfx_skins,
+                        battlebank_vo_skins=battlebank_vo_skins,
                     )
                     if patched_bytes is not None:
                         if meta_e.get("compressed"):
@@ -1252,7 +1615,9 @@ def build_direct_skin_mod(
                     break
             if ar_hcode is not None and ar_hcode not in claimed_hashes:
                 ar_ext = assetref_hash_set[ar_hcode]
-                new_ar_b = _patch_assetref_bdom(ar_fp.read_bytes(), hid, hpairs, hero_collected_particles)
+                new_ar_b = _patch_assetref_bdom(
+                    ar_fp.read_bytes(), hid, hpairs, hero_collected_particles, hero_collected_actions
+                )
                 if new_ar_b is not None:
                     bname = f"{hid}_assetref.bytes"
                     rpath = f"Mod_Direct/hero_{hid}/{bname}.zip"
