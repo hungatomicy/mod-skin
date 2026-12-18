@@ -723,6 +723,20 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_json({"ok": False, "error": str(e)}, status=400)
             return
 
+        if path == "/api/custom/projects/rename":
+            try:
+                out_root = body.get("output_root", "").strip()
+                old_name = body.get("old_name", "").strip()
+                new_name = body.get("new_name", "").strip()
+                if not out_root or not old_name or not new_name:
+                    self._send_json({"error": "Thiếu thông tin đổi tên dự án."}, status=400)
+                    return
+                data = custom_builder.rename_project(out_root, old_name, new_name)
+                self._send_json(data)
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, status=400)
+            return
+
         if path == "/api/custom/projects/delete":
             try:
                 out_root = body.get("output_root", "").strip()

@@ -1290,7 +1290,14 @@ def build_project_from_library(
                 merged_dbs.append((path, core.scrc32(read_spec_bytes(direct_override_files[path]))))
                 updated_db_cnt += 1
             else:
-                merged_dbs.append((path, gcrc))
+                goc_db_fp = goc_dir / path
+                if goc_db_fp.is_file():
+                    actual_gcrc = core.scrc32(goc_db_fp.read_bytes())
+                    merged_dbs.append((path, actual_gcrc))
+                    if actual_gcrc != gcrc:
+                        updated_db_cnt += 1
+                else:
+                    merged_dbs.append((path, gcrc))
 
         merged_verif = dict(gv)
         merged_verif["zips"] = merged_zips

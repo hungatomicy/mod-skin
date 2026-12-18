@@ -1428,6 +1428,8 @@ def build_direct_skin_mod(
     )
 
     # Layer 5C: resourceverificationinfosetall.assetbundle (exact Databin CRC32 sync!)
+    # Always compute actual on-disk CRC32 for untouched Databins too so hotfix-updated `res goc`
+    # Databins (e.g. ResKillBillboardCfg.bytes) never trigger a false CRC32 mismatch!
     merged_dbs = []
     updated_db_cnt = 0
     for path, gcrc in gv["dbs"]:
@@ -1435,7 +1437,14 @@ def build_direct_skin_mod(
             merged_dbs.append((path, core.scrc32(merged_map[path])))
             updated_db_cnt += 1
         else:
-            merged_dbs.append((path, gcrc))
+            goc_db_fp = goc_dir / path
+            if goc_db_fp.is_file():
+                actual_gcrc = core.scrc32(goc_db_fp.read_bytes())
+                merged_dbs.append((path, actual_gcrc))
+                if actual_gcrc != gcrc:
+                    updated_db_cnt += 1
+            else:
+                merged_dbs.append((path, gcrc))
 
     merged_verif = dict(gv)
     merged_verif["dbs"] = merged_dbs

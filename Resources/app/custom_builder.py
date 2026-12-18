@@ -147,6 +147,35 @@ def create_or_save_project(
     return {"ok": True, "name": safe_name, "path": str(proj_dir), "project": meta}
 
 
+def rename_project(output_root: str, old_name: str, new_name: str) -> Dict[str, Any]:
+    """Rename a project folder inside output_root safely (guarded direct child)."""
+    out_base = Path(output_root).resolve()
+    safe_old = _sanitize_project_name(old_name)
+    safe_new = _sanitize_project_name(new_name)
+    if not safe_new:
+        raise ValueError("Tên dự án mới không hợp lệ.")
+    old_dir = (out_base / safe_old).resolve()
+    new_dir = (out_base / safe_new).resolve()
+    if old_dir.parent != out_base or new_dir.parent != out_base:
+        raise ValueError("Đường dẫn dự án không hợp lệ.")
+    if not old_dir.exists():
+        raise FileNotFoundError(f"Không tìm thấy dự án '{safe_old}'")
+    if safe_old != safe_new:
+        if new_dir.exists():
+            raise FileExistsError(f"Dự án '{safe_new}' đã tồn tại.")
+        old_dir.rename(new_dir)
+    meta_p = new_dir / "project.json"
+    if meta_p.is_file():
+        try:
+            meta = json.loads(meta_p.read_text(encoding="utf-8"))
+            meta["name"] = safe_new
+            meta["updated_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+            meta_p.write_text(json.dumps(meta, indent=2, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+    return {"ok": True, "old_name": safe_old, "name": safe_new, "path": str(new_dir)}
+
+
 def delete_project(output_root: str, name: str) -> Dict[str, Any]:
     """Delete a project folder inside output_root (guarded so it can only delete a direct child)."""
     out_base = Path(output_root).resolve()
@@ -790,7 +819,14 @@ def build_custom_pack(
             merged_dbs.append((path, core.scrc32(direct_override_files[path].read_bytes())))
             updated_db_cnt += 1
         else:
-            merged_dbs.append((path, gcrc))
+            goc_db_fp = goc_dir / path
+            if goc_db_fp.is_file():
+                actual_gcrc = core.scrc32(goc_db_fp.read_bytes())
+                merged_dbs.append((path, actual_gcrc))
+                if actual_gcrc != gcrc:
+                    updated_db_cnt += 1
+            else:
+                merged_dbs.append((path, gcrc))
 
     merged_verif = dict(gv)
     merged_verif["zips"] = merged_zips

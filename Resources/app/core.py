@@ -1229,7 +1229,14 @@ def run_port(
             merged_dbs.append((path, kcrc))
             updated_db_paths.append(path)
         else:
-            merged_dbs.append((path, gcrc))
+            goc_db_fp = goc_dir / path
+            if goc_db_fp.is_file():
+                actual_gcrc = scrc32(goc_db_fp.read_bytes())
+                merged_dbs.append((path, actual_gcrc))
+                if actual_gcrc != gcrc:
+                    updated_db_paths.append(path)
+            else:
+                merged_dbs.append((path, gcrc))
 
     merged_verif = dict(gv)
     merged_verif["zips"] = merged_zips
