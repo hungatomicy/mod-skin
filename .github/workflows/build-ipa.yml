@@ -60,6 +60,7 @@ jobs:
           if [ -d /tmp/py-ios-extract/Python.xcframework/ios-arm64/lib-arm64/python3.12 ]; then
             cp -R /tmp/py-ios-extract/Python.xcframework/ios-arm64/lib-arm64/python3.12/* Vendor/python/stdlib/
           fi
+          # Remove huge unused test suites to keep IPA small & fast
           rm -rf Vendor/python/stdlib/test Vendor/python/stdlib/idlelib Vendor/python/stdlib/tkinter Vendor/python/stdlib/turtledemo Vendor/python/stdlib/ensurepip
           echo "Stdlib files: $(find Vendor/python/stdlib -type f | wc -l)"
 
@@ -112,10 +113,12 @@ jobs:
           FWK_DIR="$OUT_APP/Frameworks"
           mkdir -p "$FWK_DIR"
 
+          # Ensure Python.framework is embedded
           if [ ! -d "$FWK_DIR/Python.framework" ]; then
             cp -R Vendor/Python.xcframework/ios-arm64/Python.framework "$FWK_DIR/Python.framework"
           fi
 
+          # Package libzstd as a proper iOS framework (so ESign/KSign/TrollStore sign & load it cleanly)
           python3 - <<'PY'
           import pathlib, plistlib, re, shutil, subprocess
 
@@ -138,20 +141,24 @@ jobs:
               with (fwk_path / "Info.plist").open("wb") as f:
                   plistlib.dump(plist, f)
 
+          # 1. Wrap libzstd.dylib -> Frameworks/libzstd.framework/libzstd
           zstd_fwk = fwk_dir / "libzstd.framework"
           zstd_fwk.mkdir(parents=True, exist_ok=True)
           zstd_bin = zstd_fwk / "libzstd"
           shutil.copy2("Vendor/libzstd.dylib", zstd_bin)
           subprocess.run(["install_name_tool", "-id", "@rpath/libzstd.framework/libzstd", str(zstd_bin)], check=True)
           write_fwk_plist(zstd_fwk, "libzstd", "com.aov.modskinporter.libzstd")
+          # Remove loose libzstd.dylib if Xcode embedded it outside a framework
           loose_zstd = fwk_dir / "libzstd.dylib"
           if loose_zstd.exists():
               loose_zstd.unlink()
 
+          # 2. Convert every C-extension .so in python/stdlib/lib-dynload -> PEP 730 Frameworks/*.framework + .fwork
           dynload = out_app / "python/stdlib/lib-dynload"
           converted = 0
           for so_file in sorted(dynload.rglob("*.so")):
-              stem = so_file.stem
+              rel_so = so_file.relative_to(out_app).as_posix()
+              stem = so_file.stem  # e.g. _socket.cpython-312-iphoneos
               safe_id = re.sub(r"[^A-Za-z0-9.-]", "-", stem).strip("-")
               fwk_name = f"{stem}.framework"
               fwk_path = fwk_dir / fwk_name
@@ -168,6 +175,13 @@ jobs:
               fwork_file.write_text(f"Frameworks/{fwk_name}/{stem}\n", encoding="utf-8")
               (fwk_path / f"{stem}.origin").write_text(f"{fwork_rel}\n", encoding="utf-8")
               converted += 1
+
+          # Verify Info.plist retains UILaunchScreen (prevents iPhone 11 Pro Max 16:9 letterboxing!)
+          with (out_app / "Info.plist").open("rb") as pf:
+              app_plist = plistlib.load(pf)
+          assert "UILaunchScreen" in app_plist, f"UILaunchScreen missing from built Info.plist! Keys: {list(app_plist.keys())}"
+          assert app_plist.get("UIFileSharingEnabled") is True, "UIFileSharingEnabled missing from Info.plist!"
+          print("Verified built Info.plist contains UILaunchScreen & UIFileSharingEnabled!")
 
           print(f"Converted {converted} lib-dynload .so extensions to PEP 730 Frameworks + .fwork!")
           PY
