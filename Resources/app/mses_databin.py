@@ -28,6 +28,7 @@ MSES_MAGIC = b"MSES"
 MERGEABLE_DATABIN_RELPATHS = {
     "heroskin.bytes": "Databin/Client/Actor/heroSkin.bytes",
     "resskinmotionbasecfg.bytes": "Databin/Client/Motion/ResSkinMotionBaseCfg.bytes",
+    "resskinexclusivebattleeffectcfg.bytes": "Databin/Client/Huanhua/ResSkinExclusiveBattleEffectCfg.bytes",
     "battlebank.bytes": "Databin/Client/Sound/BattleBank.bytes",
     "lobbybank.bytes": "Databin/Client/Sound/LobbyBank.bytes",
     "herosound.bytes": "Databin/Client/Sound/HeroSound.bytes",
@@ -135,6 +136,12 @@ def extract_record_ids(db_base: str, rec: bytes) -> Tuple[Optional[int], Optiona
             return hid, sid
         return None, None
 
+    if b == "resskinexclusivebattleeffectcfg.bytes":
+        sid = struct.unpack_from("<I", rec, 0)[0]
+        if 10000 <= sid <= 99999:
+            return sid // 100, sid
+        return None, None
+
     return None, None
 
 
@@ -189,7 +196,7 @@ def merge_mses_by_hero_sources(
 
     # For unique-keyed tables (`heroskin.bytes`, `hero.bytes`, `resskinmotionbasecfg.bytes`):
     # Replace matching primary IDs of each selected hero while preserving any NEWER skins in res goc!
-    if b in ("heroskin.bytes", "hero.bytes", "resskinmotionbasecfg.bytes"):
+    if b in ("heroskin.bytes", "hero.bytes", "resskinmotionbasecfg.bytes", "resskinexclusivebattleeffectcfg.bytes"):
         # Build (hero_id, primary_id) -> modded record from that hero's chosen source
         override_by_pid: Dict[int, bytes] = {}
         for hid, sid in hero_to_source_id.items():
@@ -367,6 +374,49 @@ def swap_sound_or_bank_pairs(goc_raw_bytes: bytes, db_base: str, pair_map: Dict[
     return zstd_codec.compress_aov_bytes(plain, header_magic=hdr_magic, use_dict=bool(meta.get("used_dict", True))), added
 
 
+def swap_exclusive_battle_effect_pairs(goc_raw_bytes: bytes, pair_map: Dict[int, int]) -> Tuple[bytes, int]:
+    """
+    Apply `{target_skin_id: donor_skin_id}` pairs on `ResSkinExclusiveBattleEffectCfg.bytes`.
+    Provides exclusive movement/sprint/recall/battle effects (e.g. Murad Zenitsu 13112 `Spring`,
+    Hayate Dimension Breaker 13215 `EF_13215_Makeboluo_sprint_loop`, Nakroth 15013/15015/15016).
+    Record key at offset 0..3 (<I) is exact `skin_id`.
+    """
+    dec, meta = zstd_codec.decompress_aov_bytes(goc_raw_bytes)
+    tbl = parse_mses(dec)
+
+    donor_by_sid: Dict[int, bytes] = {}
+    donor_set = set(pair_map.values())
+    for r in tbl["recs"]:
+        if len(r) < 4:
+            continue
+        sid = struct.unpack_from("<I", r, 0)[0]
+        if sid in donor_set:
+            donor_by_sid[sid] = r
+
+    targets_with_donor = {tid for tid, did in pair_map.items() if did in donor_by_sid and tid != did}
+    if not targets_with_donor:
+        return goc_raw_bytes, 0
+
+    new_recs: List[bytes] = []
+    for r in tbl["recs"]:
+        if len(r) >= 4 and struct.unpack_from("<I", r, 0)[0] in targets_with_donor:
+            continue
+        new_recs.append(r)
+
+    added = 0
+    for tid in sorted(targets_with_donor):
+        did = pair_map[tid]
+        buf = bytearray(donor_by_sid[did])
+        struct.pack_into("<I", buf, 0, tid)
+        new_recs.append(bytes(buf))
+        added += 1
+
+    tbl["recs"] = new_recs
+    plain = serialize_mses(tbl)
+    hdr_magic = bytes.fromhex(meta["header_magic"]) if meta.get("compressed") and meta.get("header_magic") else b"\x22\x4a\x00\xef"
+    return zstd_codec.compress_aov_bytes(plain, header_magic=hdr_magic, use_dict=bool(meta.get("used_dict", True))), added
+
+
 def swap_motion_pairs(goc_raw_bytes: bytes, pair_map: Dict[int, int]) -> Tuple[bytes, int]:
     """
     Apply `{target_skin_id: donor_skin_id}` pairs directly on `ResSkinMotionBaseCfg.bytes`.
@@ -420,6 +470,49 @@ def swap_motion_pairs(goc_raw_bytes: bytes, pair_map: Dict[int, int]) -> Tuple[b
 
     if added == 0:
         return goc_raw_bytes, 0
+
+    tbl["recs"] = new_recs
+    plain = serialize_mses(tbl)
+    hdr_magic = bytes.fromhex(meta["header_magic"]) if meta.get("compressed") and meta.get("header_magic") else b"\x22\x4a\x00\xef"
+    return zstd_codec.compress_aov_bytes(plain, header_magic=hdr_magic, use_dict=bool(meta.get("used_dict", True))), added
+
+
+def swap_exclusive_battle_effect_pairs(goc_raw_bytes: bytes, pair_map: Dict[int, int]) -> Tuple[bytes, int]:
+    """
+    Apply `{target_skin_id: donor_skin_id}` pairs on `ResSkinExclusiveBattleEffectCfg.bytes`.
+    Provides exclusive movement/sprint/recall/battle effects (e.g. Murad Zenitsu 13112 `Spring`,
+    Hayate Dimension Breaker 13215 `EF_13215_Makeboluo_sprint_loop`, Nakroth 15013/15015/15016).
+    Record key at offset 0..3 (<I) is exact `skin_id`.
+    """
+    dec, meta = zstd_codec.decompress_aov_bytes(goc_raw_bytes)
+    tbl = parse_mses(dec)
+
+    donor_by_sid: Dict[int, bytes] = {}
+    donor_set = set(pair_map.values())
+    for r in tbl["recs"]:
+        if len(r) < 4:
+            continue
+        sid = struct.unpack_from("<I", r, 0)[0]
+        if sid in donor_set:
+            donor_by_sid[sid] = r
+
+    targets_with_donor = {tid for tid, did in pair_map.items() if did in donor_by_sid and tid != did}
+    if not targets_with_donor:
+        return goc_raw_bytes, 0
+
+    new_recs: List[bytes] = []
+    for r in tbl["recs"]:
+        if len(r) >= 4 and struct.unpack_from("<I", r, 0)[0] in targets_with_donor:
+            continue
+        new_recs.append(r)
+
+    added = 0
+    for tid in sorted(targets_with_donor):
+        did = pair_map[tid]
+        buf = bytearray(donor_by_sid[did])
+        struct.pack_into("<I", buf, 0, tid)
+        new_recs.append(bytes(buf))
+        added += 1
 
     tbl["recs"] = new_recs
     plain = serialize_mses(tbl)
