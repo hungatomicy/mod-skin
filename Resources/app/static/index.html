@@ -2,10 +2,10 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#070a12" />
+  <meta name="theme-color" content="#0A0B0F" />
   <title>AoV Mod Skin Porter</title>
   <style>
     :root {
@@ -1084,214 +1084,116 @@
     }
     .fs-item:hover { border-color: var(--accent); }
 
-    /* ==================== iPHONE 11 PRO MAX OLED DESIGN SYSTEM ==================== */
+    /* ==================== NATIVE iOS HIG DESIGN SYSTEM (iPhone 11 Pro Max) ==================== */
+    html {
+      touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
+    }
     body.ios-mobile {
-      --ios-bg: #070a12;
-      --ios-surface: #111827;
-      --ios-surface-2: #1a2438;
-      --ios-surface-bar: rgba(11, 16, 28, 0.96);
-      --ios-border: rgba(148, 163, 184, 0.2);
-      --ios-text: #f8fafc;
-      --ios-text-2: #b8c4d8;
-      --ios-primary: #10b981;
-      --ios-primary-strong: #059669;
-      --ios-primary-ink: #032216;
-      --ios-secondary: #223047;
-      --ios-danger: #f87171;
-      --sp-1: 4px;
-      --sp-2: 8px;
-      --sp-3: 12px;
-      --sp-4: 16px;
-      --sp-6: 24px;
-      --r-sm: 10px;
-      --r-md: 14px;
-      --r-lg: 18px;
-      --r-xl: 24px;
-      --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.32);
-      --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.48);
+      --hig-bg: #0A0B0F;
+      --hig-card: #14161C;
+      --hig-elev: #1C1F27;
+      --hig-hairline: rgba(255, 255, 255, 0.08);
+      --hig-text: #F5F6F8;
+      --hig-text-2: rgba(235, 235, 245, 0.6);
+      --hig-accent: #2DD4A7;
+      --hig-accent-ink: #04241B;
+      --hig-accent-soft: rgba(45, 212, 167, 0.14);
+      --hig-destructive: #FF453A;
+      --hig-destructive-soft: rgba(255, 69, 58, 0.14);
+      --hig-warn: #FFD60A;
+      --hig-bar-bg: rgba(10, 11, 15, 0.78);
+      --hig-shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+      --r-card: 16px;
+      --r-sheet: 24px;
+      --r-btn: 14px;
       --ios-kb-offset: 0px;
 
       margin: 0;
       padding: 0;
+      min-height: 100dvh;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, sans-serif;
-      font-size: 16px;
+      font-size: 17px;
       line-height: 1.4;
-      color: var(--ios-text);
-      background: var(--ios-bg);
+      color: var(--hig-text);
+      background: var(--hig-bg);
       background-image: none;
       -webkit-tap-highlight-color: transparent;
       overscroll-behavior: none;
+      touch-action: manipulation;
     }
     body.ios-mobile > .container { display: none !important; }
     #iosAppShell { display: none; }
     body.ios-mobile #iosAppShell {
       display: flex;
       flex-direction: column;
-      min-height: 100vh;
-      min-height: 100dvh;
-      padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
-    }
-    body.ios-mobile #iosAppShell.has-float {
-      padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--hig-bg);
     }
     body.ios-mobile button,
     body.ios-mobile input,
     body.ios-mobile select {
       font-family: inherit;
+      touch-action: manipulation;
     }
     body.ios-mobile input,
     body.ios-mobile select {
       font-size: 16px;
     }
-    .ios-svg {
-      width: 20px;
-      height: 20px;
+    .hig-svg {
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+      display: block;
+    }
+    .hig-svg-sm {
+      width: 18px;
+      height: 18px;
       flex-shrink: 0;
       display: block;
     }
 
-    /* Sticky Compact Header */
-    .ios-topbar {
-      position: sticky;
+    /* Translucent Top Navigation Bar (backdrop-filter ONLY on top & bottom bars) */
+    .hig-nav {
+      position: fixed;
       top: 0;
+      left: 0;
+      right: 0;
       z-index: 40;
-      display: flex;
+      height: calc(48px + env(safe-area-inset-top, 0px));
+      padding: env(safe-area-inset-top, 0px) 16px 0;
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
       align-items: center;
-      justify-content: space-between;
-      gap: var(--sp-2);
-      padding: calc(var(--sp-2) + env(safe-area-inset-top, 0px)) var(--sp-4) var(--sp-2);
-      background: var(--ios-surface-bar);
-      border-bottom: 1px solid var(--ios-border);
+      background: transparent;
+      border-bottom: 1px solid transparent;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
     }
-    .ios-brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-      flex: 1;
+    .hig-nav.scrolled {
+      background: var(--hig-bar-bg);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      backdrop-filter: saturate(180%) blur(20px);
+      border-bottom-color: var(--hig-hairline);
     }
-    .ios-brand > div:last-child { min-width: 0; }
-    .ios-logo {
-      width: 36px;
-      height: 36px;
-      flex-shrink: 0;
-      border-radius: var(--r-sm);
-      background: var(--ios-primary);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 800;
-      font-size: 14px;
-      color: var(--ios-primary-ink);
-    }
-    .ios-title {
+    .hig-nav-title {
+      text-align: center;
       font-size: 17px;
-      font-weight: 700;
-      letter-spacing: -0.3px;
-      color: var(--ios-text);
-      line-height: 1.2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .ios-sub {
-      font-size: 13px;
-      color: var(--ios-text-2);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      line-height: 1.25;
-    }
-    .ios-top-right { display: flex; align-items: center; gap: var(--sp-2); flex-shrink: 0; }
-    .ios-status-dot {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      height: 32px;
-      padding: 0 10px;
-      border-radius: 999px;
-      font-size: 13px;
       font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--hig-text);
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.22s ease, transform 0.22s ease;
       white-space: nowrap;
-      flex-shrink: 0;
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      color: #6ee7b7;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
-    .ios-status-dot::before {
-      content: "";
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--ios-primary);
-      flex-shrink: 0;
+    .hig-nav.scrolled .hig-nav-title {
+      opacity: 1;
+      transform: translateY(0);
     }
-    .ios-status-dot.warn {
-      background: rgba(245, 158, 11, 0.15);
-      border-color: rgba(245, 158, 11, 0.45);
-      color: #fcd34d;
-    }
-    .ios-status-dot.warn::before { background: #f59e0b; }
-    .ios-icon-btn {
-      width: 44px;
-      height: 44px;
-      min-width: 44px;
-      min-height: 44px;
-      border-radius: 50%;
-      border: 1px solid var(--ios-border);
-      background: var(--ios-surface-2);
-      color: var(--ios-text);
-      display: inline-flex !important;
-      align-items: center;
-      justify-content: center;
-      padding: 0 !important;
-      gap: 0 !important;
-      flex-shrink: 0;
-      transition: transform 0.2s ease, background-color 0.2s ease;
-    }
-    .ios-icon-btn:active { transform: scale(0.97); }
-
-    .ios-main { padding: 0 var(--sp-4) var(--sp-4); flex: 1; }
-
-    /* Sticky Search Bar pinned cleanly under Topbar */
-    .ios-sticky-search {
-      position: sticky;
-      top: calc(60px + env(safe-area-inset-top, 0px));
-      z-index: 30;
-      background: var(--ios-bg);
-      padding: var(--sp-3) 0 var(--sp-2);
-    }
-    .ios-search-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
-    .ios-search-wrap input {
-      width: 100%;
-      height: 48px;
-      border-radius: var(--r-md);
-      border: 1px solid var(--ios-border);
-      background: var(--ios-surface);
-      color: var(--ios-text);
-      padding: 0 48px 0 44px;
-      font-size: 16px;
-      outline: none;
-      -webkit-appearance: none;
-    }
-    .ios-search-wrap input::placeholder { color: var(--ios-text-2); opacity: 0.78; }
-    .ios-search-wrap input::-webkit-search-cancel-button { display: none; }
-    .ios-search-wrap input:focus { border-color: var(--ios-primary); }
-    .ios-search-ico {
-      position: absolute;
-      left: 14px;
-      color: var(--ios-text-2);
-      pointer-events: none;
-      display: flex;
-      align-items: center;
-    }
-    .ios-search-clear {
-      position: absolute;
-      right: 2px;
+    .hig-nav-btn {
       width: 44px;
       height: 44px;
       min-width: 44px;
@@ -1299,49 +1201,144 @@
       border-radius: 50%;
       border: none;
       background: transparent;
-      color: var(--ios-text-2);
+      color: var(--hig-accent);
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+      padding: 0 !important;
+      gap: 0 !important;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .hig-nav-btn:active { transform: scale(0.97); opacity: 0.7; }
+    .hig-nav-btn.hidden { visibility: hidden; pointer-events: none; display: inline-flex !important; }
+
+    /* Main Scrollable Viewport */
+    .hig-scroll {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      padding: calc(48px + env(safe-area-inset-top, 0px)) 16px calc(88px + env(safe-area-inset-bottom, 0px));
+    }
+    #iosAppShell.has-float .hig-scroll {
+      padding-bottom: calc(168px + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Collapsing Large Title (34px Bold) */
+    .hig-large-title-wrap {
+      padding: 4px 0 12px;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .hig-large-title {
+      margin: 0;
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      color: var(--hig-text);
+    }
+    .hig-large-meta {
+      font-size: 13px;
+      color: var(--hig-text-2);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Sticky Search Bar under Top Nav */
+    .hig-sticky-search {
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      background: var(--hig-bg);
+      padding: 4px 0 12px;
+      margin: 0 -16px;
+      padding-left: 16px;
+      padding-right: 16px;
+    }
+    .hig-search-box {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .hig-search-box input {
+      width: 100%;
+      height: 44px;
+      border-radius: var(--r-btn);
+      border: 1px solid var(--hig-hairline);
+      background: var(--hig-card);
+      color: var(--hig-text);
+      padding: 0 46px 0 42px;
+      font-size: 16px;
+      outline: none;
+      -webkit-appearance: none;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+    .hig-search-box input::placeholder { color: var(--hig-text-2); }
+    .hig-search-box input::-webkit-search-cancel-button { display: none; }
+    .hig-search-box input:focus {
+      border-color: var(--hig-accent);
+      background: var(--hig-elev);
+    }
+    .hig-search-ico {
+      position: absolute;
+      left: 12px;
+      color: var(--hig-text-2);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+    }
+    .hig-search-clear {
+      position: absolute;
+      right: 0;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--hig-text-2);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 0 !important;
       gap: 0 !important;
     }
-    .ios-search-clear:active { transform: scale(0.97); }
+    .hig-search-clear:active { transform: scale(0.97); }
 
-    .ios-quick-row {
-      display: flex;
-      gap: var(--sp-2);
-      margin-bottom: var(--sp-3);
-    }
-    .ios-pill-primary {
-      flex: 1;
-      min-height: 46px;
-      padding: 0 var(--sp-4) !important;
-      border-radius: var(--r-md);
+    /* Buttons (14px radius, >=44pt touch targets) */
+    .hig-btn-primary {
+      min-height: 48px;
+      padding: 0 18px !important;
+      border-radius: var(--r-btn);
       border: none;
-      background: var(--ios-primary);
-      color: var(--ios-primary-ink);
+      background: var(--hig-accent);
+      color: var(--hig-accent-ink);
       font-size: 15px;
       font-weight: 700;
       white-space: nowrap;
       display: inline-flex !important;
       align-items: center;
       justify-content: center;
-      gap: 6px;
-      box-shadow: var(--shadow-sm);
+      gap: 8px;
       transition: transform 0.2s ease, opacity 0.2s ease;
     }
-    .ios-pill-primary:active { transform: scale(0.97); }
-    .ios-pill-primary:disabled { opacity: 0.55; pointer-events: none; }
-    .ios-pill-ghost {
-      min-height: 46px;
+    .hig-btn-primary:active:not(:disabled) { transform: scale(0.97); }
+    .hig-btn-primary:disabled { opacity: 0.5; pointer-events: none; }
+
+    .hig-btn-secondary {
+      min-height: 48px;
       min-width: 44px;
-      padding: 0 14px !important;
-      border-radius: var(--r-md);
-      border: 1px solid var(--ios-border);
-      background: var(--ios-secondary);
-      color: var(--ios-text);
-      font-size: 14px;
+      padding: 0 16px !important;
+      border-radius: var(--r-btn);
+      border: 1px solid var(--hig-hairline);
+      background: var(--hig-elev);
+      color: var(--hig-text);
+      font-size: 15px;
       font-weight: 600;
       white-space: nowrap;
       display: inline-flex !important;
@@ -1350,184 +1347,267 @@
       gap: 6px;
       transition: transform 0.2s ease, opacity 0.2s ease;
     }
-    .ios-pill-ghost:active { transform: scale(0.97); }
-    .ios-pill-ghost:disabled { opacity: 0.55; pointer-events: none; }
+    .hig-btn-secondary:active:not(:disabled) { transform: scale(0.97); }
+    .hig-btn-secondary:disabled { opacity: 0.5; pointer-events: none; }
 
-    .ios-filter-row {
-      display: flex;
-      align-items: center;
-      gap: var(--sp-2);
-      margin-bottom: var(--sp-3);
-    }
-    .ios-filter-chip {
-      min-height: 44px;
-      padding: 0 var(--sp-4) !important;
-      border-radius: 999px;
-      border: 1px solid var(--ios-border);
-      background: var(--ios-surface);
-      color: var(--ios-text-2);
-      font-size: 14px;
+    .hig-btn-destructive {
+      min-height: 48px;
+      padding: 0 16px !important;
+      border-radius: var(--r-btn);
+      border: none;
+      background: var(--hig-destructive-soft);
+      color: var(--hig-destructive);
+      font-size: 15px;
       font-weight: 600;
       white-space: nowrap;
       display: inline-flex !important;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: transform 0.2s ease, background-color 0.2s ease;
+      transition: transform 0.2s ease;
     }
-    .ios-filter-chip:active { transform: scale(0.97); }
-    .ios-filter-chip.active {
-      background: rgba(16, 185, 129, 0.16);
-      border-color: var(--ios-primary);
-      color: #a7f3d0;
+    .hig-btn-destructive:active { transform: scale(0.97); }
+
+    .hig-action-stack {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .hig-action-stack .hig-btn-primary { flex: 1; }
+
+    /* Native iOS Segmented Control */
+    .hig-segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 12px;
+      background: var(--hig-card);
+      border: 1px solid var(--hig-hairline);
+      margin-bottom: 16px;
+    }
+    .hig-seg-btn {
+      min-height: 38px;
+      padding: 0 12px !important;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--hig-text-2);
+      font-size: 15px;
+      font-weight: 600;
+      white-space: nowrap;
+      transition: background-color 0.22s ease, color 0.22s ease, transform 0.2s ease;
+    }
+    .hig-seg-btn:active { transform: scale(0.97); }
+    .hig-seg-btn.active {
+      background: var(--hig-elev);
+      color: var(--hig-text);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
     }
 
-    /* 3-Column Vertical Hero Grid (content-visibility for 60fps across 131 heroes) */
-    .ios-hero-grid {
+    /* 3-Column Vertical Hero Grid (content-visibility: auto for 60fps across 131 heroes) */
+    .hig-hero-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 10px;
     }
-    .ios-hero-card {
+    .hig-hero-card {
       position: relative;
       display: flex !important;
       flex-direction: column !important;
       align-items: stretch !important;
       justify-content: flex-start !important;
       width: 100%;
-      border-radius: var(--r-md);
+      border-radius: var(--r-card);
       overflow: hidden;
-      border: 1.5px solid var(--ios-border);
-      background: var(--ios-surface);
+      border: 1.5px solid var(--hig-hairline);
+      background: var(--hig-card);
       padding: 0 !important;
       gap: 0 !important;
       text-align: left;
       content-visibility: auto;
-      contain-intrinsic-size: 120px 176px;
+      contain-intrinsic-size: 120px 184px;
       transition: transform 0.2s ease, border-color 0.2s ease;
     }
-    .ios-hero-card:active { transform: scale(0.97); }
-    .ios-hero-card.has-pick {
-      border-color: var(--ios-primary);
-      box-shadow: 0 0 0 1px var(--ios-primary);
+    .hig-hero-card:active { transform: scale(0.97); }
+    .hig-hero-card.has-pick {
+      border-color: var(--hig-accent);
+      box-shadow: 0 0 0 1px rgba(45, 212, 167, 0.35);
     }
-    .ios-hero-media {
+    .hig-hero-media {
       position: relative;
       width: 100%;
-      aspect-ratio: 1 / 1.05;
-      background: var(--ios-surface-2);
+      aspect-ratio: 3 / 3.4;
+      background: var(--hig-elev);
       overflow: hidden;
       flex-shrink: 0;
     }
-    .ios-hero-media img {
+    .hig-hero-media img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       object-position: top;
       display: block;
     }
-    .ios-hero-fallback {
+    .hig-hero-fallback {
       width: 100%;
       height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 24px;
-      font-weight: 800;
-      color: var(--ios-text-2);
-      background: linear-gradient(145deg, #1f2b42, #111827);
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--hig-text-2);
+      background: linear-gradient(155deg, #222632, #14161C);
     }
-    .ios-hero-body {
-      padding: var(--sp-2);
+    .hig-hero-body {
+      padding: 8px 10px 10px;
       display: flex;
       flex-direction: column;
       gap: 2px;
       flex: 1;
     }
-    .ios-hero-name {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--ios-text);
+    .hig-hero-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--hig-text);
       line-height: 1.25;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
-    .ios-hero-meta {
+    .hig-hero-meta {
       font-size: 13px;
-      color: var(--ios-text-2);
+      color: var(--hig-text-2);
       margin-top: auto;
     }
-    .ios-pick-badge {
+    .hig-pick-badge {
       position: absolute;
-      top: 6px;
-      right: 6px;
+      top: 8px;
+      right: 8px;
       z-index: 2;
       min-width: 24px;
       height: 24px;
       padding: 0 7px;
       border-radius: 999px;
-      background: var(--ios-primary);
-      color: var(--ios-primary-ink);
-      font-size: 12px;
-      font-weight: 800;
+      background: var(--hig-accent);
+      color: var(--hig-accent-ink);
+      font-size: 13px;
+      font-weight: 700;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      box-shadow: var(--shadow-sm);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
     }
 
-    /* Floating Cart Bar right above Bottom Tab Bar */
-    .ios-float-bar {
+    /* Skeleton Loader */
+    .hig-skel-card {
+      border-radius: var(--r-card);
+      overflow: hidden;
+      background: var(--hig-card);
+      border: 1px solid var(--hig-hairline);
+    }
+    .hig-skel-box {
+      background: linear-gradient(90deg, #161922 25%, #222633 50%, #161922 75%);
+      background-size: 200% 100%;
+      animation: higShimmer 1.35s infinite linear;
+    }
+    @keyframes higShimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Empty & Error States */
+    .hig-empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 40px 20px;
+      border-radius: var(--r-card);
+      background: var(--hig-card);
+      border: 1px solid var(--hig-hairline);
+      color: var(--hig-text-2);
+      font-size: 15px;
+    }
+    .hig-empty-title {
+      font-size: 17px;
+      font-weight: 600;
+      color: var(--hig-text);
+      margin: 10px 0 4px;
+    }
+
+    /* Apple Music-Style Floating Cart Bar above Tab Bar */
+    .hig-float-bar {
       position: fixed;
-      left: var(--sp-3);
-      right: var(--sp-3);
-      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      left: 12px;
+      right: 12px;
+      bottom: calc(68px + env(safe-area-inset-bottom, 0px));
       z-index: 45;
       display: flex;
       align-items: center;
-      justify-content: space-between;
       gap: 10px;
-      padding: 10px 10px 10px 14px;
-      border-radius: var(--r-lg);
-      background: #141e33;
-      border: 1px solid rgba(16, 185, 129, 0.5);
-      box-shadow: var(--shadow-md);
-      transition: transform 0.22s ease, opacity 0.22s ease;
+      padding: 8px 8px 8px 12px;
+      border-radius: 18px;
+      background: var(--hig-elev);
+      border: 1px solid rgba(45, 212, 167, 0.35);
+      box-shadow: var(--hig-shadow);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
     }
-    .ios-float-bar.hidden { display: none !important; }
-    .ios-float-info {
+    .hig-float-bar.hidden { display: none !important; }
+    .hig-float-tap {
       flex: 1;
       min-width: 0;
       min-height: 44px;
       display: flex;
-      flex-direction: column;
-      justify-content: center;
+      align-items: center;
+      gap: 10px;
       cursor: pointer;
     }
-    .ios-float-count {
+    .hig-avatar-stack {
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .hig-stack-img {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 2px solid var(--hig-elev);
+      background: #252A36;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--hig-text);
+      margin-left: -10px;
+    }
+    .hig-stack-img:first-child { margin-left: 0; }
+    .hig-stack-img img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+    .hig-float-text { min-width: 0; flex: 1; }
+    .hig-float-count {
       font-size: 15px;
       font-weight: 700;
-      color: var(--ios-text);
+      color: var(--hig-text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .ios-float-sub {
+    .hig-float-sub {
       font-size: 13px;
-      color: #6ee7b7;
+      color: var(--hig-accent);
       white-space: nowrap;
     }
-    .ios-float-cta {
+    .hig-float-cta {
       min-height: 44px;
-      padding: 0 var(--sp-4) !important;
-      border-radius: var(--r-md);
+      padding: 0 14px !important;
+      border-radius: var(--r-btn);
       border: none;
-      background: var(--ios-primary);
-      color: var(--ios-primary-ink);
+      background: var(--hig-accent);
+      color: var(--hig-accent-ink);
       font-size: 15px;
-      font-weight: 800;
+      font-weight: 700;
       white-space: nowrap;
       flex-shrink: 0;
       display: inline-flex !important;
@@ -1536,11 +1616,11 @@
       gap: 6px;
       transition: transform 0.2s ease, opacity 0.2s ease;
     }
-    .ios-float-cta:active { transform: scale(0.97); }
-    .ios-float-cta:disabled { opacity: 0.55; pointer-events: none; }
+    .hig-float-cta:active:not(:disabled) { transform: scale(0.97); }
+    .hig-float-cta:disabled { opacity: 0.6; pointer-events: none; }
 
-    /* Native iOS Bottom Tab Bar (3 SVG Tabs) */
-    .ios-tabbar {
+    /* Translucent Native iOS Bottom Tab Bar (backdrop-filter ONLY on top & bottom bars) */
+    .hig-tabbar {
       position: fixed;
       left: 0;
       right: 0;
@@ -1548,193 +1628,431 @@
       z-index: 50;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      padding: 6px var(--sp-2) calc(8px + env(safe-area-inset-bottom, 0px));
-      background: var(--ios-surface-bar);
-      border-top: 1px solid var(--ios-border);
+      padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+      background: var(--hig-bar-bg);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      backdrop-filter: saturate(180%) blur(20px);
+      border-top: 1px solid var(--hig-hairline);
     }
-    .ios-tab-item {
-      position: relative;
+    .hig-tab-item {
       display: flex !important;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 4px !important;
-      min-height: 50px;
+      gap: 3px !important;
+      min-height: 48px;
       border: none;
       background: transparent;
-      color: var(--ios-text-2);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 4px 0 0 !important;
+      color: var(--hig-text-2);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 2px 0 !important;
       transition: color 0.2s ease, transform 0.2s ease;
     }
-    .ios-tab-item:active { transform: scale(0.97); }
-    .ios-tab-item.active { color: var(--ios-primary); }
-    .ios-tab-item.active::before {
-      content: "";
-      position: absolute;
-      top: 0;
-      width: 32px;
-      height: 3px;
-      border-radius: 999px;
-      background: var(--ios-primary);
+    .hig-tab-item:active { transform: scale(0.97); }
+    .hig-tab-item.active {
+      color: var(--hig-accent);
+      font-weight: 600;
     }
 
-    /* Native iOS Slide-Up Bottom Sheet (85dvh max) */
-    .ios-sheet-backdrop {
-      position: fixed;
-      inset: 0;
-      z-index: 80;
-      background: rgba(2, 6, 16, 0.72);
-      display: flex;
-      align-items: flex-end;
-      justify-content: center;
-      animation: iosFadeIn 0.2s ease;
+    /* Native iOS Grouped Inset List (Settings / Projects / Tools) */
+    .hig-section-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--hig-text-2);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 16px 4px 8px;
     }
-    .ios-sheet-backdrop.hidden { display: none !important; }
-    .ios-sheet {
-      width: 100%;
-      max-width: 520px;
-      max-height: 85dvh;
-      background: var(--ios-surface);
-      border-radius: var(--r-xl) var(--r-xl) 0 0;
-      border-top: 1px solid var(--ios-border);
-      display: flex;
-      flex-direction: column;
+    .hig-group {
+      background: var(--hig-card);
+      border-radius: var(--r-card);
+      border: 1px solid var(--hig-hairline);
       overflow: hidden;
-      box-shadow: 0 -10px 36px rgba(0, 0, 0, 0.6);
-      animation: iosSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+      margin-bottom: 16px;
     }
-    .ios-sheet-handle {
-      width: 40px;
-      height: 4px;
-      border-radius: 999px;
-      background: rgba(184, 196, 216, 0.42);
-      margin: 10px auto 6px;
-      flex-shrink: 0;
-    }
-    .ios-sheet-head {
+    .hig-row {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: var(--sp-2);
-      padding: var(--sp-2) var(--sp-4) var(--sp-3);
-      border-bottom: 1px solid var(--ios-border);
-      flex-shrink: 0;
+      gap: 12px;
+      min-height: 52px;
+      padding: 12px 16px;
+      background: var(--hig-card);
+      border-bottom: 1px solid var(--hig-hairline);
     }
-    .ios-sheet-head-title { min-width: 0; flex: 1; }
-    .ios-sheet-title {
+    .hig-row:last-child { border-bottom: none; }
+    .hig-row-tap {
+      cursor: pointer;
+      transition: background-color 0.18s ease;
+    }
+    .hig-row-tap:active { background: var(--hig-elev); }
+    .hig-row-main { min-width: 0; flex: 1; }
+    .hig-row-title {
       font-size: 17px;
-      font-weight: 700;
-      color: var(--ios-text);
+      font-weight: 500;
+      color: var(--hig-text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .ios-sheet-sub {
+    .hig-row-sub {
       font-size: 13px;
-      color: var(--ios-text-2);
+      color: var(--hig-text-2);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
       margin-top: 2px;
     }
-    .ios-sheet-actions {
-      display: flex;
-      align-items: center;
-      gap: var(--sp-2);
+    .hig-row-val {
+      font-size: 15px;
+      color: var(--hig-text-2);
+      white-space: nowrap;
       flex-shrink: 0;
     }
-    .ios-sheet-actions button {
+
+    /* Swipeable Row (Cart Items + Projects) */
+    .hig-swipe-wrap {
+      position: relative;
+      overflow: hidden;
+      border-bottom: 1px solid var(--hig-hairline);
+      background: var(--hig-card);
+    }
+    .hig-swipe-wrap:last-child { border-bottom: none; }
+    .hig-swipe-actions {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      align-items: stretch;
+      z-index: 1;
+    }
+    .hig-swipe-btn {
+      min-width: 76px;
+      padding: 0 14px !important;
+      border: none;
+      border-radius: 0 !important;
+      font-size: 15px;
+      font-weight: 600;
+      color: #fff;
+      display: inline-flex !important;
+      align-items: center;
+      justify-content: center;
+    }
+    .hig-swipe-btn.rename { background: #3A3D4A; }
+    .hig-swipe-btn.delete { background: var(--hig-destructive); }
+    .hig-swipe-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 60px;
+      padding: 12px 16px;
+      background: var(--hig-card);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .hig-swipe-content.dragging { transition: none; }
+    .hig-zip-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      background: var(--hig-accent-soft);
+      color: var(--hig-accent);
+    }
+    .hig-zip-chip.draft {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--hig-text-2);
+    }
+
+    /* Native iOS Toggle Switch */
+    .hig-switch {
+      position: relative;
+      display: inline-block;
+      width: 51px;
+      height: 31px;
+      flex-shrink: 0;
+    }
+    .hig-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    .hig-switch-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      transition: background-color 0.22s ease;
+      cursor: pointer;
+    }
+    .hig-switch-track::after {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 2px;
+      width: 27px;
+      height: 27px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hig-switch input:checked + .hig-switch-track { background: var(--hig-accent); }
+    .hig-switch input:checked + .hig-switch-track::after { transform: translateX(20px); }
+
+    /* Chuyển Mod 3-Step Wizard */
+    .hig-wizard-bar {
+      background: var(--hig-card);
+      border: 1px solid var(--hig-hairline);
+      border-radius: var(--r-card);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .hig-wizard-steps {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .hig-wizard-step {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--hig-text-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hig-wizard-step.active { color: var(--hig-accent); }
+    .hig-wizard-step.done { color: var(--hig-text); }
+    .hig-wizard-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--hig-elev);
+      border: 1px solid var(--hig-hairline);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .hig-wizard-step.active .hig-wizard-dot {
+      background: var(--hig-accent);
+      border-color: var(--hig-accent);
+      color: var(--hig-accent-ink);
+    }
+    .hig-wizard-step.done .hig-wizard-dot {
+      background: var(--hig-accent-soft);
+      border-color: var(--hig-accent);
+      color: var(--hig-accent);
+    }
+    .hig-prog-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .hig-prog-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--hig-accent);
+      transition: width 0.25s ease;
+    }
+    .hig-stat-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .hig-stat-card {
+      background: var(--hig-card);
+      border: 1px solid var(--hig-hairline);
+      border-radius: var(--r-card);
+      padding: 12px 14px;
+    }
+    .hig-stat-num { font-size: 20px; font-weight: 700; color: var(--hig-text); }
+    .hig-stat-lbl { font-size: 13px; color: var(--hig-text-2); margin-top: 2px; }
+
+    /* Native iOS Bottom Sheet with 2-Detent Drag (50dvh / 92dvh) */
+    .hig-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(0, 0, 0, 0.62);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      opacity: 1;
+      transition: opacity 0.25s ease;
+    }
+    .hig-backdrop.hidden { display: none !important; }
+    .hig-sheet {
+      width: 100%;
+      max-width: 520px;
+      max-height: 92dvh;
+      background: var(--hig-card);
+      border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+      border-top: 1px solid var(--hig-hairline);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.55);
+      transition: height 0.25s cubic-bezier(0.22, 1, 0.36, 1), transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: higSheetIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .hig-sheet.dragging { transition: none !important; }
+    .hig-sheet-grab {
+      padding: 10px 0 6px;
+      display: flex;
+      justify-content: center;
+      cursor: grab;
+      flex-shrink: 0;
+      touch-action: none;
+    }
+    .hig-sheet-handle {
+      width: 38px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(235, 235, 245, 0.28);
+    }
+    .hig-sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 4px 16px 12px;
+      border-bottom: 1px solid var(--hig-hairline);
+      flex-shrink: 0;
+    }
+    .hig-sheet-head-info { min-width: 0; flex: 1; }
+    .hig-sheet-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--hig-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hig-sheet-sub {
+      font-size: 13px;
+      color: var(--hig-text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 2px;
+    }
+    .hig-sheet-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .hig-sheet-btns button {
       min-height: 44px;
-      padding: 0 12px !important;
-      font-size: 14px;
+      padding: 0 14px !important;
+      font-size: 15px;
       white-space: nowrap;
     }
-    .ios-sheet-body {
-      padding: var(--sp-4) var(--sp-4) calc(var(--sp-6) + env(safe-area-inset-bottom, 0px));
+    .hig-sheet-body {
+      padding: 16px 16px calc(24px + env(safe-area-inset-bottom, 0px));
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       flex: 1;
     }
 
-    /* 2-Column Vertical Skin Cards inside Bottom Sheet */
-    .ios-skin-grid {
+    /* Keyboard-Aware Sheet Offset (visualViewport) */
+    body.ios-mobile.ios-kb-open .hig-kb-sheet {
+      transform: translateY(calc(-1 * var(--ios-kb-offset)));
+    }
+
+    /* 2-Column Vertical Skin Cards inside Sheet */
+    .hig-skin-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--sp-3);
+      gap: 12px;
     }
-    .ios-skin-card {
+    .hig-skin-card {
       position: relative;
       display: flex !important;
       flex-direction: column !important;
       align-items: stretch !important;
       justify-content: flex-start !important;
       width: 100%;
-      border-radius: var(--r-md);
+      border-radius: var(--r-card);
       overflow: hidden;
-      background: var(--ios-surface-2);
-      border: 2px solid var(--ios-border);
+      background: var(--hig-elev);
+      border: 2px solid var(--hig-hairline);
       padding: 0 !important;
       gap: 0 !important;
       text-align: left;
       transition: transform 0.2s ease, border-color 0.2s ease;
     }
-    .ios-skin-card:active { transform: scale(0.97); }
-    .ios-skin-card.selected {
-      border-color: var(--ios-primary);
-      background: #102a24;
+    .hig-skin-card:active { transform: scale(0.97); }
+    .hig-skin-card.selected {
+      border-color: var(--hig-accent);
+      background: #132521;
     }
-    .ios-skin-img-box {
+    .hig-skin-media {
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 10;
-      background: #0c1322;
+      background: #0E1016;
       overflow: hidden;
       flex-shrink: 0;
     }
-    .ios-skin-img-box img {
+    .hig-skin-media img {
       width: 100%;
       height: 100%;
       object-fit: cover;
       object-position: top;
       display: block;
     }
-    .ios-skin-ph {
+    .hig-skin-ph {
       width: 100%;
       height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 22px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      color: var(--ios-text-2);
-      background: linear-gradient(135deg, #1d293e, #0f172a);
+      font-weight: 700;
+      color: var(--hig-text-2);
+      background: linear-gradient(145deg, #222632, #14161C);
     }
-    .ios-skin-check {
+    .hig-skin-check {
       position: absolute;
-      top: 6px;
-      right: 6px;
-      z-index: 2;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: var(--ios-primary);
-      color: var(--ios-primary-ink);
-      font-size: 12px;
-      font-weight: 800;
+      top: 8px;
+      right: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--hig-accent);
+      color: var(--hig-accent-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
     }
-    .ios-skin-info {
-      padding: 10px 10px 12px;
+    .hig-skin-info {
+      padding: 10px 12px 12px;
       display: flex;
       flex-direction: column;
       gap: 4px;
-      width: 100%;
     }
-    .ios-skin-title {
-      font-size: 14.5px;
-      font-weight: 700;
-      color: var(--ios-text);
+    .hig-skin-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--hig-text);
       line-height: 1.3;
       display: -webkit-box;
       -webkit-line-clamp: 2;
@@ -1742,147 +2060,94 @@
       overflow: hidden;
       word-break: break-word;
     }
-    .ios-skin-id {
+    .hig-skin-meta {
       font-size: 13px;
-      color: var(--ios-text-2);
+      color: var(--hig-text-2);
     }
-    .ios-sheet-banner {
+    .hig-details {
+      margin-top: 16px;
+      background: var(--hig-elev);
+      border: 1px solid var(--hig-hairline);
+      border-radius: var(--r-card);
+      padding: 12px 14px;
+    }
+    .hig-details summary {
+      min-height: 44px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: var(--sp-2);
-      padding: var(--sp-2) var(--sp-3);
-      margin-bottom: var(--sp-3);
-      border-radius: var(--r-md);
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.4);
-      font-size: 14px;
-      color: #a7f3d0;
-    }
-    .ios-details-box {
-      margin-top: var(--sp-4);
-      background: var(--ios-surface-2);
-      border: 1px solid var(--ios-border);
-      border-radius: var(--r-md);
-      padding: var(--sp-3);
-    }
-    .ios-details-box summary {
-      min-height: 40px;
-      display: flex;
-      align-items: center;
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--ios-text);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--hig-text);
       cursor: pointer;
+      list-style: none;
     }
-
-    /* Projects Screen + visualViewport keyboard-aware dock */
-    .ios-card {
-      background: var(--ios-surface);
-      border: 1px solid var(--ios-border);
-      border-radius: var(--r-lg);
-      padding: var(--sp-4);
-      margin-bottom: var(--sp-3);
-    }
-    .ios-proj-card {
-      background: var(--ios-surface);
-      border: 1.5px solid var(--ios-border);
-      border-radius: var(--r-lg);
-      padding: var(--sp-4);
-      margin-bottom: var(--sp-3);
-    }
-    .ios-proj-card.active { border-color: var(--ios-primary); }
-    .ios-proj-create-dock {
-      position: sticky;
-      top: calc(64px + env(safe-area-inset-top, 0px));
-      z-index: 25;
-      background: var(--ios-surface);
-      border: 1px solid var(--ios-border);
-      border-radius: var(--r-lg);
-      padding: var(--sp-4);
-      margin: var(--sp-3) 0;
-      box-shadow: var(--shadow-sm);
-    }
-    body.ios-mobile.ios-kb-open #iosScreenProjects {
-      padding-bottom: calc(var(--ios-kb-offset) + 96px);
-    }
-    body.ios-mobile.ios-kb-open .ios-proj-create-dock {
-      position: fixed;
-      top: auto;
-      left: var(--sp-3);
-      right: var(--sp-3);
-      bottom: calc(var(--ios-kb-offset) + 8px);
-      margin: 0;
-      z-index: 70;
-      border-color: var(--ios-primary);
-      box-shadow: var(--shadow-md);
-    }
-    .ios-zip-chip {
-      display: inline-flex;
-      align-items: center;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      white-space: nowrap;
-      background: rgba(16, 185, 129, 0.16);
-      color: #6ee7b7;
-      border: 1px solid rgba(16, 185, 129, 0.4);
-    }
-    .ios-zip-chip.draft {
-      background: rgba(245, 158, 11, 0.14);
-      color: #fcd34d;
-      border-color: rgba(245, 158, 11, 0.4);
-    }
-    .ios-btn-full {
+    .hig-select {
       width: 100%;
-      min-height: 48px;
-      padding: 0 var(--sp-4) !important;
-      border-radius: var(--r-md);
-      border: none;
+      height: 46px;
+      border-radius: var(--r-btn);
+      border: 1px solid var(--hig-hairline);
+      background: var(--hig-card);
+      color: var(--hig-text);
+      padding: 0 12px;
       font-size: 16px;
-      font-weight: 800;
-      color: var(--ios-primary-ink);
-      display: inline-flex !important;
-      align-items: center;
-      justify-content: center;
-      gap: var(--sp-2);
-      background: var(--ios-primary);
-      box-shadow: var(--shadow-sm);
-      transition: transform 0.2s ease, opacity 0.2s ease;
+      outline: none;
     }
-    .ios-btn-full:active { transform: scale(0.97); }
-    .ios-btn-full:disabled { opacity: 0.55; pointer-events: none; }
+    .hig-input {
+      width: 100%;
+      height: 46px;
+      border-radius: var(--r-btn);
+      border: 1px solid var(--hig-hairline);
+      background: var(--hig-elev);
+      color: var(--hig-text);
+      padding: 0 14px;
+      font-size: 16px;
+      outline: none;
+    }
+    .hig-input:focus { border-color: var(--hig-accent); }
 
     /* Non-blocking Toast Banner */
-    .ios-toast {
+    .hig-toast {
       position: fixed;
-      left: var(--sp-4);
-      right: var(--sp-4);
+      left: 16px;
+      right: 16px;
       top: calc(12px + env(safe-area-inset-top, 0px));
-      z-index: 120;
-      padding: 12px 16px;
-      border-radius: var(--r-md);
-      background: #142b23;
-      border: 1px solid var(--ios-primary);
-      color: #ecfdf5;
-      font-size: 14px;
+      z-index: 130;
+      padding: 14px 16px;
+      border-radius: var(--r-card);
+      background: var(--hig-elev);
+      border: 1px solid var(--hig-accent);
+      color: var(--hig-text);
+      font-size: 15px;
       font-weight: 600;
-      box-shadow: var(--shadow-md);
+      box-shadow: var(--hig-shadow);
       opacity: 0;
       transform: translateY(-14px);
       pointer-events: none;
-      transition: opacity 0.22s ease, transform 0.22s ease;
+      transition: opacity 0.25s ease, transform 0.25s ease;
     }
-    .ios-toast.show { opacity: 1; transform: translateY(0); }
-    .ios-toast.error { background: #32161b; border-color: var(--ios-danger); color: #fee2e2; }
+    .hig-toast.show { opacity: 1; transform: translateY(0); }
+    .hig-toast.error { border-color: var(--hig-destructive); color: #FFD3D0; }
 
-    @keyframes iosFadeIn { from { opacity: 0; } to { opacity: 1; } }
-    @keyframes iosSlideUp { from { transform: translateY(28px); opacity: 0.6; } to { transform: translateY(0); opacity: 1; } }
+    .hig-spinner {
+      width: 18px;
+      height: 18px;
+      border: 2.5px solid rgba(4, 36, 27, 0.28);
+      border-top-color: var(--hig-accent-ink);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes higSheetIn {
+      from { transform: translateY(36px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
     @media (prefers-reduced-motion: reduce) {
-      .ios-sheet-backdrop, .ios-sheet, .ios-toast,
-      .ios-hero-card, .ios-skin-card, .ios-pill-primary, .ios-pill-ghost,
-      .ios-float-cta, .ios-icon-btn, .ios-tab-item, .ios-btn-full {
+      .hig-nav, .hig-nav-title, .hig-sheet, .hig-backdrop, .hig-toast,
+      .hig-hero-card, .hig-skin-card, .hig-btn-primary, .hig-btn-secondary,
+      .hig-float-bar, .hig-float-cta, .hig-tab-item, .hig-swipe-content,
+      .hig-skel-box {
         animation: none !important;
         transition: none !important;
       }
@@ -1890,225 +2155,382 @@
   </style>
 </head>
 <body>
-  <!-- ==================== iPHONE 11 PRO MAX MODERN APP SHELL ==================== -->
-  <div id="iosToast" class="ios-toast" role="status" aria-live="polite"></div>
+  <!-- ==================== NATIVE iOS HIG APP SHELL ==================== -->
+  <div id="iosToast" class="hig-toast" role="status" aria-live="polite"></div>
 
   <div id="iosAppShell">
-    <!-- Sticky Compact Header -->
-    <div class="ios-topbar">
-      <div class="ios-brand">
-        <div class="ios-logo">MS</div>
-        <div>
-          <div class="ios-title">ModSkin Porter</div>
-          <div id="iosVerSub" class="ios-sub">Đang nạp res goc...</div>
-        </div>
-      </div>
-      <div class="ios-top-right">
-        <span id="iosZstdBadge" class="ios-status-dot">Zstd</span>
-        <button class="ios-icon-btn" onclick="openIosSettingsSheet()" aria-label="Cài đặt" title="Cài đặt">
-          <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <!-- Translucent Top Navigation Bar (Collapses Large Title on Scroll) -->
+    <header id="iosNavBar" class="hig-nav">
+      <div id="iosNavLeft"></div>
+      <div id="iosNavTitle" class="hig-nav-title">All Skin</div>
+      <div style="display:flex; justify-content:flex-end;">
+        <button id="iosNavGearBtn" class="hig-nav-btn" onclick="openIosSettingsSheet()" aria-label="Cài đặt">
+          <svg class="hig-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
+        <button id="iosNavAddProjBtn" class="hig-nav-btn hidden" onclick="openIosNewProjectSheet()" aria-label="Tạo dự án mới">
+          <svg class="hig-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
         </button>
       </div>
-    </div>
+    </header>
 
-    <!-- Main Mobile Content Area -->
-    <div class="ios-main">
-      <!-- SCREEN 1: ALL SKIN (DEFAULT) -->
-      <div id="iosScreenAllSkin">
-        <div id="iosNoResBanner" class="ios-card hidden" style="margin-top:12px; border-color:rgba(245,158,11,0.45); background:rgba(245,158,11,0.08);">
-          <div style="font-weight:700; color:#fcd34d; font-size:15px; margin-bottom:6px;">Chưa tìm thấy thư mục res goc</div>
-          <div style="font-size:13.5px; color:#cbd5e1; line-height:1.45; margin-bottom:12px;">
-            Mở app <b>Tệp → Trên iPhone của tôi → ModSkinPorter → res goc</b> rồi chép thư mục <b>Resources</b> vào, sau đó bấm tải lại.
-          </div>
-          <button class="ios-pill-primary" style="width:100%;" onclick="iosReloadAllSkin()">Tải lại All Skin</button>
+    <!-- Scrollable Screen Container -->
+    <main id="iosMainScroll" class="hig-scroll">
+      <!-- SCREEN 1: ALL SKIN -->
+      <section id="iosScreenAllSkin">
+        <div class="hig-large-title-wrap">
+          <h1 class="hig-large-title">All Skin</h1>
+          <span id="iosVerSub" class="hig-large-meta">Đang tải...</span>
         </div>
 
-        <div class="ios-sticky-search">
-          <div class="ios-search-wrap">
-            <span class="ios-search-ico" aria-hidden="true">
-              <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <div id="iosNoResBanner" class="hig-group hidden" style="padding:16px; border-color:rgba(255,214,10,0.35);">
+          <div style="font-size:17px; font-weight:600; color:var(--hig-warn); margin-bottom:6px;">Chưa tìm thấy res goc</div>
+          <div style="font-size:15px; color:var(--hig-text-2); line-height:1.45; margin-bottom:14px;">
+            Mở ứng dụng <b>Tệp → Trên iPhone của tôi → ModSkinPorter → res goc</b> rồi chép thư mục <b>Resources</b> vào, sau đó bấm tải lại.
+          </div>
+          <button class="hig-btn-primary" style="width:100%;" onclick="iosReloadAllSkin()">Tải lại All Skin</button>
+        </div>
+
+        <div class="hig-sticky-search">
+          <div class="hig-search-box">
+            <span class="hig-search-ico" aria-hidden="true">
+              <svg class="hig-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
             </span>
-            <input type="search" id="iosHeroSearch" enterkeyhint="search" autocomplete="off" placeholder="Tìm tướng (Murad, Nakroth, Tachi...)" oninput="renderIosHeroGrid()" onkeydown="if(event.key==='Enter'){this.blur();}" />
-            <button id="iosSearchClear" class="ios-search-clear" onclick="clearIosSearch()" aria-label="Xóa tìm kiếm">
-              <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            <input type="search" id="iosHeroSearch" enterkeyhint="search" autocomplete="off" placeholder="Tìm tướng (Murad, Nakroth, Hayate...)" oninput="renderIosHeroGrid()" onkeydown="if(event.key==='Enter'){this.blur();}" />
+            <button id="iosSearchClear" class="hig-search-clear" onclick="clearIosSearch()" aria-label="Xóa tìm kiếm">
+              <svg class="hig-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9" fill="rgba(235,235,245,0.18)" stroke="none"/><path d="M15 9l-6 6M9 9l6 6"/></svg>
             </button>
           </div>
         </div>
 
-        <div class="ios-quick-row">
-          <button class="ios-pill-primary" onclick="iosAutoAllNewest()">Ghép All Skin (Mới nhất)</button>
-          <button class="ios-pill-ghost" onclick="iosClearAllPairs()">Xóa giỏ</button>
+        <div class="hig-action-stack">
+          <button class="hig-btn-primary" onclick="iosAutoAllNewest()">Ghép All Skin (Mới nhất)</button>
+          <button class="hig-btn-secondary" onclick="iosClearAllPairs()">Xóa giỏ</button>
         </div>
 
-        <div class="ios-filter-row">
-          <button id="iosFilterAll" class="ios-filter-chip active" onclick="setIosHeroFilter('all')">Tất cả</button>
-          <button id="iosFilterPicked" class="ios-filter-chip" onclick="setIosHeroFilter('picked')">Đã chọn (0)</button>
+        <div class="hig-segmented" role="tablist">
+          <button id="iosFilterAll" class="hig-seg-btn active" onclick="setIosHeroFilter('all')">Tất cả</button>
+          <button id="iosFilterPicked" class="hig-seg-btn" onclick="setIosHeroFilter('picked')">Đã chọn (0)</button>
         </div>
 
-        <div id="iosHeroGrid" class="ios-hero-grid"></div>
-      </div>
+        <div id="iosHeroGrid" class="hig-hero-grid"></div>
+      </section>
 
-      <!-- SCREEN 2: PROJECTS & SEND TO 3105 -->
-      <div id="iosScreenProjects" class="hidden">
-        <div class="ios-proj-create-dock">
-          <div style="font-size:15px; font-weight:700; margin-bottom:8px;">Tạo dự án mới</div>
-          <div style="display:flex; gap:8px;">
-            <input type="text" id="iosNewProjName" enterkeyhint="done" placeholder="DU_AN1" style="flex:1; height:46px; font-size:16px; border-radius:12px; padding:0 12px;" onkeydown="if(event.key==='Enter'){this.blur(); iosCreateProject();}" />
-            <button class="ios-pill-primary" style="flex:0 0 auto; padding:0 18px !important;" onclick="iosCreateProject()">+ Tạo</button>
-          </div>
+      <!-- SCREEN 2: DỰ ÁN (iOS Settings/Files Grouped Inset List) -->
+      <section id="iosScreenProjects" class="hidden">
+        <div class="hig-large-title-wrap">
+          <h1 class="hig-large-title">Dự án</h1>
+          <span class="hig-large-meta">Vuốt trái để sửa/xóa</span>
         </div>
         <div id="iosProjectList"></div>
-      </div>
+      </section>
 
-      <!-- SCREEN 3: PORT RES MOD & TOOLS -->
-      <div id="iosScreenTools" class="hidden" style="padding-top:12px;">
-        <div class="ios-card">
-          <div style="font-size:16px; font-weight:700; margin-bottom:6px;">Chuyển bản Mod cũ → Gốc mới</div>
-          <div style="font-size:13.5px; color:var(--ios-text-2); margin-bottom:14px; line-height:1.45;">
-            Chép gói <span class="mono">res mod</span> cũ vào thư mục <b>res mod</b> trong Tệp rồi bấm nút dưới — app tự lọc Chống Trận Ảo &amp; xuất <span class="mono">Resources.zip</span> sạch.
-          </div>
-          <button id="iosBtnFullPort" class="ios-pill-primary" style="width:100%;" onclick="iosStartFullPort()">Bắt đầu chuyển Mod → Gốc mới</button>
+      <!-- SCREEN 3: CHUYỂN MOD (3-Step Guided Wizard) -->
+      <section id="iosScreenTools" class="hidden">
+        <div class="hig-large-title-wrap">
+          <h1 class="hig-large-title">Chuyển Mod</h1>
+          <span id="iosWizStepLabel" class="hig-large-meta">Bước 1/3</span>
         </div>
 
-        <div class="ios-card">
-          <div style="font-size:16px; font-weight:700; margin-bottom:6px;">Giao diện đầy đủ (Chế độ PC)</div>
-          <div style="font-size:13.5px; color:var(--ios-text-2); margin-bottom:14px;">
-            Mở toàn bộ 3 Tab nâng cao (Soi Actions XML, Thư viện Skin từ <span class="mono">source</span>, ghép Mod lẻ).
+        <!-- Wizard Progress Bar -->
+        <div class="hig-wizard-bar">
+          <div class="hig-wizard-steps">
+            <span id="iosWizPill1" class="hig-wizard-step active"><span class="hig-wizard-dot">1</span>Quét</span>
+            <span id="iosWizPill2" class="hig-wizard-step"><span class="hig-wizard-dot">2</span>Tùy chọn</span>
+            <span id="iosWizPill3" class="hig-wizard-step"><span class="hig-wizard-dot">3</span>Xuất ZIP</span>
           </div>
-          <button class="ios-pill-ghost" style="width:100%;" onclick="toggleIosDesktopMode(true)">Mở giao diện nâng cao</button>
+          <div class="hig-prog-track">
+            <div id="iosWizProgFill" class="hig-prog-fill" style="width:33%;"></div>
+          </div>
+        </div>
+
+        <!-- Step 1: Select Folders & Scan -->
+        <div id="iosPortStep1">
+          <div class="hig-section-label">Thư mục tài nguyên</div>
+          <div class="hig-group">
+            <div class="hig-row hig-row-tap" onclick="iosPickPortFolder('gocDir', 'Chọn thư mục res goc')">
+              <div class="hig-row-main">
+                <div class="hig-row-title">Thư mục gốc mới (res goc)</div>
+                <div id="iosPortGocPreview" class="hig-row-sub">Đang nạp...</div>
+              </div>
+              <svg class="hig-svg-sm" style="color:var(--hig-text-2);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </div>
+            <div class="hig-row hig-row-tap" onclick="iosPickPortFolder('modDir', 'Chọn thư mục res mod cũ')">
+              <div class="hig-row-main">
+                <div class="hig-row-title">Thư mục mod cũ (res mod)</div>
+                <div id="iosPortModPreview" class="hig-row-sub">Đang nạp...</div>
+              </div>
+              <svg class="hig-svg-sm" style="color:var(--hig-text-2);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </div>
+            <div class="hig-row hig-row-tap" onclick="iosPickPortFolder('outDir', 'Chọn thư mục xuất kết quả')">
+              <div class="hig-row-main">
+                <div class="hig-row-title">Thư mục xuất (output)</div>
+                <div id="iosPortOutPreview" class="hig-row-sub">Đang nạp...</div>
+              </div>
+              <svg class="hig-svg-sm" style="color:var(--hig-text-2);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </div>
+          </div>
+          <div id="iosPortStep1Err" class="hig-group hidden" style="padding:14px 16px; border-color:rgba(255,69,58,0.45); color:#FFD3D0; font-size:15px;"></div>
+          <button id="iosBtnPortScan" class="hig-btn-primary" style="width:100%;" onclick="iosWizardScan()">Quét &amp; Phân tích</button>
+        </div>
+
+        <!-- Step 2: Preview Analysis & Options -->
+        <div id="iosPortStep2" class="hidden">
+          <div class="hig-group" style="padding:14px 16px;">
+            <div style="font-size:13px; color:var(--hig-text-2); margin-bottom:4px;">Phiên bản chuyển đổi</div>
+            <div id="iosPortVerFlow" style="font-size:17px; font-weight:700; color:var(--hig-accent);">—</div>
+          </div>
+          <div class="hig-stat-grid">
+            <div class="hig-stat-card"><div id="iosPortStPacks" class="hig-stat-num">0</div><div class="hig-stat-lbl">Gói Mod</div></div>
+            <div class="hig-stat-card"><div id="iosPortStPacker" class="hig-stat-num">0</div><div class="hig-stat-lbl">Chuyển hướng</div></div>
+            <div class="hig-stat-card"><div id="iosPortStCrc" class="hig-stat-num">0</div><div class="hig-stat-lbl">Đồng bộ CRC32</div></div>
+            <div class="hig-stat-card"><div id="iosPortStDlc" class="hig-stat-num">0</div><div class="hig-stat-lbl">DLC Skin</div></div>
+          </div>
+
+          <div class="hig-section-label">Tùy chọn xuất</div>
+          <div class="hig-group">
+            <label class="hig-row">
+              <div class="hig-row-main">
+                <div class="hig-row-title">Đóng gói Resources.zip</div>
+                <div class="hig-row-sub">Nén chuẩn và kiểm tra testzip</div>
+              </div>
+              <span class="hig-switch"><input type="checkbox" id="iosPortOptZip" checked /><span class="hig-switch-track"></span></span>
+            </label>
+            <label class="hig-row">
+              <div class="hig-row-main">
+                <div class="hig-row-title">Xuất manifest.json</div>
+                <div class="hig-row-sub">Lưu thống kê gộp &amp; SHA256</div>
+              </div>
+              <span class="hig-switch"><input type="checkbox" id="iosPortOptManifest" checked /><span class="hig-switch-track"></span></span>
+            </label>
+            <label class="hig-row">
+              <div class="hig-row-main">
+                <div class="hig-row-title">Dọn file thừa trong output</div>
+                <div class="hig-row-sub">Giữ thư mục xuất gọn sạch</div>
+              </div>
+              <span class="hig-switch"><input type="checkbox" id="iosPortOptClean" checked /><span class="hig-switch-track"></span></span>
+            </label>
+          </div>
+
+          <div style="display:flex; gap:10px;">
+            <button class="hig-btn-secondary" style="flex:0.8;" onclick="setIosPortStep(1)">Quay lại</button>
+            <button id="iosBtnFullPort" class="hig-btn-primary" style="flex:1.6;" onclick="iosStartFullPort()">Bắt đầu Chuyển Mod</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Live Progress & Share -->
+        <div id="iosPortStep3" class="hidden">
+          <div class="hig-group" style="padding:16px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+              <span id="iosPortLiveStatus" style="font-size:15px; color:var(--hig-text-2); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Đang khởi tạo...</span>
+              <span id="iosPortLivePct" style="font-size:17px; font-weight:700; color:var(--hig-accent); flex-shrink:0;">0%</span>
+            </div>
+            <div class="hig-prog-track" style="height:8px;">
+              <div id="iosPortLiveFill" class="hig-prog-fill" style="width:2%;"></div>
+            </div>
+          </div>
+
+          <div id="iosPortLiveResult" class="hidden" style="margin-bottom:16px;"></div>
+
+          <details class="hig-details">
+            <summary>Xem nhật ký chi tiết</summary>
+            <div id="iosPortLiveLogs" class="log-box" style="height:180px; margin-top:10px; font-size:13px;"></div>
+          </details>
+
+          <button id="iosPortResetBtn" class="hig-btn-secondary hidden" style="width:100%; margin-top:12px;" onclick="setIosPortStep(1)">Chuyển bản Mod khác</button>
+        </div>
+      </section>
+    </main>
+
+    <!-- Apple Music-Style Floating Cart Bar -->
+    <div id="iosFloatBar" class="hig-float-bar hidden">
+      <div class="hig-float-tap" onclick="openIosCartSheet()" role="button" tabindex="0">
+        <div id="iosFloatAvatars" class="hig-avatar-stack"></div>
+        <div class="hig-float-text">
+          <div id="iosFloatCount" class="hig-float-count">0 cặp skin • 0 tướng</div>
+          <div class="hig-float-sub">Chạm để xem giỏ</div>
         </div>
       </div>
+      <button id="iosFloatCta" class="hig-float-cta" onclick="iosStartBuild()">Xuất &amp; Gửi 3105</button>
     </div>
 
-    <!-- Floating Cart CTA Bar -->
-    <div id="iosFloatBar" class="ios-float-bar hidden">
-      <div class="ios-float-info" onclick="openIosCartSheet()" role="button" tabindex="0">
-        <div id="iosFloatCount" class="ios-float-count">0 skin • 0 tướng</div>
-        <div class="ios-float-sub">Chạm xem giỏ ›</div>
-      </div>
-      <button id="iosFloatCta" class="ios-float-cta" onclick="iosStartBuild()">Xuất &amp; Gửi 3105</button>
-    </div>
-
-    <!-- Native iOS Bottom Tab Bar (Uniform SVG Icons) -->
-    <nav class="ios-tabbar" aria-label="Điều hướng chính">
-      <button id="iosTabAllSkin" class="ios-tab-item active" onclick="switchIosScreen('allskin')">
-        <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    <!-- Translucent Bottom Tab Bar (3 Tabs, Uniform SVG Icons) -->
+    <nav class="hig-tabbar" aria-label="Điều hướng chính">
+      <button id="iosTabAllSkin" class="hig-tab-item active" onclick="switchIosScreen('allskin')">
+        <svg class="hig-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/></svg>
         <span>All Skin</span>
       </button>
-      <button id="iosTabProjects" class="ios-tab-item" onclick="switchIosScreen('projects')">
-        <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+      <button id="iosTabProjects" class="hig-tab-item" onclick="switchIosScreen('projects')">
+        <svg class="hig-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
         <span>Dự án</span>
       </button>
-      <button id="iosTabTools" class="ios-tab-item" onclick="switchIosScreen('tools')">
-        <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+      <button id="iosTabTools" class="hig-tab-item" onclick="switchIosScreen('tools')">
+        <svg class="hig-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
         <span>Chuyển Mod</span>
       </button>
     </nav>
   </div>
 
-  <!-- iOS Bottom Sheet: 1-Tap Hero Skin Picker -->
-  <div id="iosSkinSheet" class="ios-sheet-backdrop hidden" onclick="if (event.target === this) closeIosSheet('iosSkinSheet')">
-    <div class="ios-sheet">
-      <div class="ios-sheet-handle"></div>
-      <div class="ios-sheet-head">
-        <div class="ios-sheet-head-title">
-          <div id="iosSheetHeroTitle" class="ios-sheet-title">Chọn Skin</div>
-          <div id="iosSheetHeroSub" class="ios-sheet-sub">Chạm 1 lần để thay cho Mặc định</div>
+  <!-- Sheet 1: Hero Skin Picker (2 Snap Detents: 50dvh & 92dvh + Drag-to-Dismiss) -->
+  <div id="iosSkinSheet" class="hig-backdrop hidden" onclick="if (event.target === this) closeIosSheet('iosSkinSheet')">
+    <div id="iosSkinSheetCard" class="hig-sheet" style="height: 82dvh;">
+      <div class="hig-sheet-grab" data-sheet-grab="iosSkinSheet"><div class="hig-sheet-handle"></div></div>
+      <div class="hig-sheet-head">
+        <div class="hig-sheet-head-info">
+          <div id="iosSheetHeroTitle" class="hig-sheet-title">Chọn Skin</div>
+          <div id="iosSheetHeroSub" class="hig-sheet-sub">Chạm 1 lần để thay cho Mặc định</div>
         </div>
-        <div class="ios-sheet-actions">
-          <button class="ios-pill-ghost" onclick="iosSheetPickNewest()">Mới nhất</button>
-          <button class="ios-pill-primary" style="flex:0 0 auto;" onclick="closeIosSheet('iosSkinSheet')">Xong</button>
+        <div class="hig-sheet-btns">
+          <button class="hig-btn-secondary" onclick="iosSheetPickNewest()">Mới nhất</button>
+          <button class="hig-btn-primary" onclick="closeIosSheet('iosSkinSheet')">Xong</button>
         </div>
       </div>
-      <div id="iosSheetSkinBody" class="ios-sheet-body"></div>
+      <div id="iosSheetSkinBody" class="hig-sheet-body"></div>
     </div>
   </div>
 
-  <!-- iOS Bottom Sheet: Selected Pairs Cart -->
-  <div id="iosCartSheet" class="ios-sheet-backdrop hidden" onclick="if (event.target === this) closeIosSheet('iosCartSheet')">
-    <div class="ios-sheet">
-      <div class="ios-sheet-handle"></div>
-      <div class="ios-sheet-head">
-        <div class="ios-sheet-title">Giỏ skin đã chọn (<span id="iosCartSheetCnt">0</span>)</div>
-        <div class="ios-sheet-actions">
-          <button class="ios-pill-ghost" style="color:#fca5a5;" onclick="iosClearAllPairs(); closeIosSheet('iosCartSheet');">Xóa hết</button>
-          <button class="ios-pill-primary" style="flex:0 0 auto;" onclick="closeIosSheet('iosCartSheet')">Đóng</button>
+  <!-- Sheet 2: Cart Sheet (Swipe Left to Delete) -->
+  <div id="iosCartSheet" class="hig-backdrop hidden" onclick="if (event.target === this) closeIosSheet('iosCartSheet')">
+    <div class="hig-sheet" style="max-height: 85dvh;">
+      <div class="hig-sheet-grab" data-sheet-grab="iosCartSheet"><div class="hig-sheet-handle"></div></div>
+      <div class="hig-sheet-head">
+        <div class="hig-sheet-head-info">
+          <div class="hig-sheet-title">Giỏ skin (<span id="iosCartSheetCnt">0</span>)</div>
+          <div class="hig-sheet-sub">Vuốt trái trên một dòng để xóa</div>
+        </div>
+        <div class="hig-sheet-btns">
+          <button class="hig-btn-destructive" onclick="iosClearAllPairs(); closeIosSheet('iosCartSheet');">Xóa hết</button>
+          <button class="hig-btn-primary" onclick="closeIosSheet('iosCartSheet')">Đóng</button>
         </div>
       </div>
-      <div id="iosCartSheetBody" class="ios-sheet-body"></div>
+      <div id="iosCartSheetBody" class="hig-sheet-body"></div>
     </div>
   </div>
 
-  <!-- iOS Bottom Sheet: Live Build Progress & Send to 3105 -->
-  <div id="iosBuildSheet" class="ios-sheet-backdrop hidden">
-    <div class="ios-sheet">
-      <div class="ios-sheet-handle"></div>
-      <div class="ios-sheet-head">
-        <div id="iosBuildTitle" class="ios-sheet-title">Đang xuất gói Mod...</div>
-        <button id="iosBuildCloseBtn" class="ios-pill-ghost hidden" style="min-height:44px; padding:0 14px !important;" onclick="closeIosSheet('iosBuildSheet')">Đóng</button>
+  <!-- Sheet 3: Create / Rename Project Sheet (Keyboard-Aware via visualViewport) -->
+  <div id="iosProjFormSheet" class="hig-backdrop hidden" onclick="if (event.target === this) closeIosSheet('iosProjFormSheet')">
+    <div class="hig-sheet hig-kb-sheet" style="max-height: 70dvh;">
+      <div class="hig-sheet-grab" data-sheet-grab="iosProjFormSheet"><div class="hig-sheet-handle"></div></div>
+      <div class="hig-sheet-head">
+        <div class="hig-sheet-head-info">
+          <div id="iosProjFormTitle" class="hig-sheet-title">Tạo dự án mới</div>
+          <div id="iosProjFormSub" class="hig-sheet-sub">Lưu thư mục dự án trong Tệp → ModSkinPorter → output</div>
+        </div>
+        <div class="hig-sheet-btns">
+          <button class="hig-btn-secondary" onclick="closeIosSheet('iosProjFormSheet')">Hủy</button>
+        </div>
       </div>
-      <div class="ios-sheet-body">
-        <div class="progress-wrap" style="margin-top:0;">
-          <div class="progress-head">
-            <span id="iosBuildStatus" style="font-size:14px; color:var(--ios-text-2);">Đang khởi tạo...</span>
-            <span id="iosBuildPct" style="font-weight:800; color:#6ee7b7;">0%</span>
+      <div class="hig-sheet-body">
+        <input type="hidden" id="iosProjRenameOld" value="" />
+        <div style="display:flex; gap:10px; align-items:center;">
+          <input type="text" id="iosNewProjName" class="hig-input" enterkeyhint="done" autocomplete="off" placeholder="DU_AN1" onkeydown="if(event.key==='Enter'){this.blur(); iosSubmitProjectForm();}" />
+          <button id="iosProjFormSubmitBtn" class="hig-btn-primary" style="flex-shrink:0;" onclick="iosSubmitProjectForm()">Tạo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sheet 4: Live Export Progress & Send to 3105 -->
+  <div id="iosBuildSheet" class="hig-backdrop hidden">
+    <div class="hig-sheet" style="max-height: 85dvh;">
+      <div class="hig-sheet-grab"><div class="hig-sheet-handle"></div></div>
+      <div class="hig-sheet-head">
+        <div class="hig-sheet-head-info">
+          <div id="iosBuildTitle" class="hig-sheet-title">Đang xuất gói Mod...</div>
+        </div>
+        <div class="hig-sheet-btns">
+          <button id="iosBuildCloseBtn" class="hig-btn-secondary hidden" onclick="closeIosSheet('iosBuildSheet')">Đóng</button>
+        </div>
+      </div>
+      <div class="hig-sheet-body">
+        <div class="hig-group" style="padding:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+            <span id="iosBuildStatus" style="font-size:15px; color:var(--hig-text-2); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">Đang khởi tạo...</span>
+            <span id="iosBuildPct" style="font-size:17px; font-weight:700; color:var(--hig-accent); flex-shrink:0;">0%</span>
           </div>
-          <div class="progress-track" style="height:10px; border-radius:999px;">
-            <div class="progress-fill" id="iosBuildFill" style="width:2%;"></div>
+          <div class="hig-prog-track" style="height:8px;">
+            <div id="iosBuildFill" class="hig-prog-fill" style="width:2%;"></div>
           </div>
         </div>
-        <div id="iosBuildResultBox" class="hidden" style="margin-top:14px;"></div>
-        <details class="ios-details-box" style="margin-top:14px;">
+        <div id="iosBuildResultBox" class="hidden" style="margin-bottom:14px;"></div>
+        <details class="hig-details">
           <summary>Xem nhật ký chi tiết</summary>
-          <div id="iosBuildLogBox" class="log-box" style="max-height:180px; margin-top:8px;"></div>
+          <div id="iosBuildLogBox" class="log-box" style="height:180px; margin-top:10px; font-size:13px;"></div>
         </details>
       </div>
     </div>
   </div>
 
-  <!-- iOS Bottom Sheet: Settings (Paths + Dict + Desktop Toggle) -->
-  <div id="iosSettingsSheet" class="ios-sheet-backdrop hidden" onclick="if (event.target === this) closeIosSheet('iosSettingsSheet')">
-    <div class="ios-sheet">
-      <div class="ios-sheet-handle"></div>
-      <div class="ios-sheet-head">
-        <div class="ios-sheet-title">Cài đặt &amp; Thư mục</div>
-        <button class="ios-pill-primary" style="flex:0 0 auto; min-height:44px; padding:0 18px !important;" onclick="saveIosSettings()">Lưu</button>
+  <!-- Sheet 5: Settings Grouped Sheet (Version, Hero Count, Zstd Status, Paths, Tools) -->
+  <div id="iosSettingsSheet" class="hig-backdrop hidden" onclick="if (event.target === this) closeIosSheet('iosSettingsSheet')">
+    <div class="hig-sheet" style="max-height: 88dvh;">
+      <div class="hig-sheet-grab" data-sheet-grab="iosSettingsSheet"><div class="hig-sheet-handle"></div></div>
+      <div class="hig-sheet-head">
+        <div class="hig-sheet-head-info">
+          <div class="hig-sheet-title">Cài đặt</div>
+        </div>
+        <div class="hig-sheet-btns">
+          <button class="hig-btn-primary" onclick="saveIosSettings()">Lưu</button>
+        </div>
       </div>
-      <div class="ios-sheet-body">
-        <div style="font-size:12px; color:#94a3b8; margin-bottom:10px;">
-          Mặc định app tự dùng thư mục trong <b>Tệp → Trên iPhone của tôi → ModSkinPorter</b>.
-        </div>
-        <div style="margin-bottom:12px;">
-          <div style="font-size:12px; font-weight:700; margin-bottom:4px;">Thư mục res goc</div>
-          <div style="display:flex; gap:6px;">
-            <input type="text" id="iosSetGoc" style="flex:1; font-size:14px; height:40px;" />
-            <button class="ios-pill-ghost" style="height:40px;" onclick="iosPickPathInto('iosSetGoc', 'Chọn thư mục res goc')">Chọn</button>
+      <div class="hig-sheet-body">
+        <div class="hig-section-label" style="padding-top:0;">Trạng thái hệ thống</div>
+        <div class="hig-group">
+          <div class="hig-row">
+            <div class="hig-row-title">Phiên bản tài nguyên</div>
+            <div id="iosSetVerVal" class="hig-row-val">—</div>
+          </div>
+          <div class="hig-row">
+            <div class="hig-row-title">Số lượng tướng</div>
+            <div id="iosSetHeroCntVal" class="hig-row-val">—</div>
+          </div>
+          <div class="hig-row">
+            <div class="hig-row-title">Bộ giải nén Zstd</div>
+            <div id="iosZstdBadge" class="hig-row-val" style="color:var(--hig-accent); font-weight:600;">Đang kiểm tra...</div>
           </div>
         </div>
-        <div style="margin-bottom:12px;">
-          <div style="font-size:12px; font-weight:700; margin-bottom:4px;">Thư mục res mod (nếu dùng Chuyển Mod)</div>
-          <div style="display:flex; gap:6px;">
-            <input type="text" id="iosSetMod" style="flex:1; font-size:14px; height:40px;" />
-            <button class="ios-pill-ghost" style="height:40px;" onclick="iosPickPathInto('iosSetMod', 'Chọn thư mục res mod')">Chọn</button>
+
+        <div class="hig-section-label">Thư mục làm việc</div>
+        <div class="hig-group" style="padding:14px 16px; display:flex; flex-direction:column; gap:12px;">
+          <div>
+            <div style="font-size:13px; color:var(--hig-text-2); margin-bottom:6px;">Thư mục res goc</div>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="iosSetGoc" class="hig-input" />
+              <button class="hig-btn-secondary" style="min-height:46px;" onclick="iosPickPathInto('iosSetGoc', 'Chọn thư mục res goc')">Chọn</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:13px; color:var(--hig-text-2); margin-bottom:6px;">Thư mục res mod</div>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="iosSetMod" class="hig-input" />
+              <button class="hig-btn-secondary" style="min-height:46px;" onclick="iosPickPathInto('iosSetMod', 'Chọn thư mục res mod')">Chọn</button>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:13px; color:var(--hig-text-2); margin-bottom:6px;">Thư mục xuất dự án (output)</div>
+            <div style="display:flex; gap:8px;">
+              <input type="text" id="iosSetOut" class="hig-input" />
+              <button class="hig-btn-secondary" style="min-height:46px;" onclick="iosPickPathInto('iosSetOut', 'Chọn thư mục xuất dự án')">Chọn</button>
+            </div>
           </div>
         </div>
-        <div style="margin-bottom:14px;">
-          <div style="font-size:12px; font-weight:700; margin-bottom:4px;">Dự án đang xuất (output)</div>
-          <div style="display:flex; gap:6px;">
-            <input type="text" id="iosSetOut" style="flex:1; font-size:14px; height:40px;" />
-            <button class="ios-pill-ghost" style="height:40px;" onclick="iosPickPathInto('iosSetOut', 'Chọn thư mục xuất dự án')">Chọn</button>
+
+        <div class="hig-section-label">Tiện ích nâng cao</div>
+        <div class="hig-group">
+          <div class="hig-row hig-row-tap" onclick="closeIosSheet('iosSettingsSheet'); extractDictFromIpa();">
+            <div class="hig-row-title">Nạp từ điển Zstd mới từ file .ipa</div>
+            <svg class="hig-svg-sm" style="color:var(--hig-text-2);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
           </div>
-        </div>
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          <button class="ios-pill-ghost" style="width:100%;" onclick="closeIosSheet('iosSettingsSheet'); extractDictFromIpa();">🔑 Nạp từ điển Zstd mới từ file .ipa</button>
-          <button class="ios-pill-ghost" style="width:100%;" onclick="closeIosSheet('iosSettingsSheet'); toggleIosDesktopMode(true);">🖥 Chuyển sang giao diện đầy đủ (PC)</button>
+          <div class="hig-row hig-row-tap" onclick="closeIosSheet('iosSettingsSheet'); toggleIosDesktopMode(true);">
+            <div class="hig-row-title">Chuyển sang giao diện đầy đủ (PC)</div>
+            <svg class="hig-svg-sm" style="color:var(--hig-text-2);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </div>
         </div>
       </div>
     </div>
   </div>
 
   <!-- Back-to-iPhone pill when user switches to Desktop view on iPhone -->
-  <button id="btnBackToIosMobile" class="hidden" onclick="toggleIosDesktopMode(false)" style="position:fixed; right:12px; bottom:calc(14px + env(safe-area-inset-bottom, 0px)); z-index:75; padding:10px 14px; border-radius:999px; border:none; background:linear-gradient(135deg,#6366f1,#10b981); color:#fff; font-weight:700; font-size:12.5px; box-shadow:0 6px 20px rgba(0,0,0,.5);">📱 Về giao diện iPhone</button>
+  <button id="btnBackToIosMobile" class="hidden" onclick="toggleIosDesktopMode(false)" style="position:fixed; right:16px; bottom:calc(16px + env(safe-area-inset-bottom, 0px)); z-index:75; min-height:44px; padding:0 16px; border-radius:999px; border:none; background:#2DD4A7; color:#04241B; font-weight:700; font-size:15px; box-shadow:0 6px 20px rgba(0,0,0,0.5);">Về giao diện iPhone</button>
 
   <div class="container">
     <!-- Header -->
@@ -5260,12 +5682,19 @@
       }, 450);
     }
 
-    /* ==================== iPHONE 11 PRO MAX MODERN UI LOGIC ==================== */
+    /* ==================== NATIVE iOS HIG MOBILE LOGIC ==================== */
     let iosForceDesktop = false;
     let iosSheetHeroData = null;
     let iosBuildTimer = null;
     let iosBuildLastLog = 0;
     let iosHeroFilterMode = "all";
+    let iosActiveScreen = "allskin";
+    let iosPortStep = 1;
+    let iosPortScanData = null;
+    let iosToastTimer = null;
+    let iosIsBuilding = false;
+    let iosViewportBound = false;
+    let iosGesturesBound = false;
 
     function setIosHeroFilter(mode) {
       iosHeroFilterMode = mode === "picked" ? "picked" : "all";
@@ -5288,12 +5717,9 @@
         renderIosHeroGrid();
         renderIosFloatBar();
         renderIosProjects();
+        syncIosPortPathsPreview();
       }
     }
-
-    let iosToastTimer = null;
-    let iosIsBuilding = false;
-    let iosViewportBound = false;
 
     function showIosToast(msg, isError = false) {
       const el = document.getElementById("iosToast");
@@ -5312,18 +5738,172 @@
         const vv = window.visualViewport;
         const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
         document.body.style.setProperty("--ios-kb-offset", `${Math.round(kb)}px`);
-        document.body.classList.toggle("ios-kb-open", kb > 90);
+        document.body.classList.toggle("ios-kb-open", kb > 80);
       };
       window.visualViewport.addEventListener("resize", syncKb);
       window.visualViewport.addEventListener("scroll", syncKb);
+    }
+
+    function bindIosScrollAndSheets() {
+      if (iosGesturesBound) return;
+      iosGesturesBound = true;
+
+      // Collapsing Large Title on Scroll
+      const scroller = document.getElementById("iosMainScroll");
+      const nav = document.getElementById("iosNavBar");
+      if (scroller && nav) {
+        scroller.addEventListener("scroll", () => {
+          nav.classList.toggle("scrolled", scroller.scrollTop > 28);
+        }, { passive: true });
+      }
+
+      // Smooth Drag Handle for Bottom Sheets (2 detents: 50dvh & 92dvh on Skin Sheet; swipe down to close)
+      document.querySelectorAll("[data-sheet-grab]").forEach((grab) => {
+        const sheetId = grab.getAttribute("data-sheet-grab");
+        const sheet = grab.closest(".hig-sheet");
+        if (!sheet) return;
+        const isTwoDetent = sheetId === "iosSkinSheet";
+        let startY = 0;
+        let startH = 0;
+        let dy = 0;
+        let dragging = false;
+
+        grab.addEventListener("touchstart", (e) => {
+          if (!e.touches.length) return;
+          dragging = true;
+          startY = e.touches[0].clientY;
+          startH = sheet.getBoundingClientRect().height;
+          dy = 0;
+          sheet.classList.add("dragging");
+        }, { passive: true });
+
+        grab.addEventListener("touchmove", (e) => {
+          if (!dragging || !e.touches.length) return;
+          dy = e.touches[0].clientY - startY;
+          const vh = window.innerHeight;
+          if (isTwoDetent) {
+            const nextH = startH - dy;
+            if (nextH >= vh * 0.42) {
+              sheet.style.transform = "";
+              sheet.style.height = `${Math.min(vh * 0.92, nextH)}px`;
+            } else {
+              sheet.style.height = `${vh * 0.42}px`;
+              sheet.style.transform = `translateY(${Math.max(0, vh * 0.42 - nextH)}px)`;
+            }
+          } else {
+            sheet.style.transform = `translateY(${Math.max(0, dy)}px)`;
+          }
+        }, { passive: true });
+
+        grab.addEventListener("touchend", () => {
+          if (!dragging) return;
+          dragging = false;
+          sheet.classList.remove("dragging");
+          const vh = window.innerHeight;
+          if (isTwoDetent) {
+            const curH = sheet.getBoundingClientRect().height;
+            const pushedDown = dy > 110 && startH <= vh * 0.62;
+            const pulledWayDown = curH < vh * 0.36 || dy > vh * 0.36;
+            sheet.style.transform = "";
+            if (pushedDown || pulledWayDown) {
+              closeIosSheet(sheetId);
+            } else if (curH > vh * 0.68 || (dy < -55 && startH <= vh * 0.62)) {
+              sheet.style.height = "92dvh";
+            } else {
+              sheet.style.height = "50dvh";
+            }
+          } else {
+            sheet.style.transform = "";
+            if (dy > 90) closeIosSheet(sheetId);
+          }
+        }, { passive: true });
+      });
+    }
+
+    function attachIosSwipeRows(container, maxRevealPx) {
+      if (!container) return;
+      let openRow = null;
+      container.querySelectorAll(".hig-swipe-content").forEach((el) => {
+        let sx = 0, sy = 0, curX = 0, active = false, lockedH = false;
+        el.addEventListener("touchstart", (e) => {
+          if (!e.touches.length) return;
+          if (openRow && openRow !== el) {
+            openRow.style.transform = "translateX(0px)";
+            openRow = null;
+          }
+          sx = e.touches[0].clientX;
+          sy = e.touches[0].clientY;
+          curX = el.dataset.open === "1" ? -maxRevealPx : 0;
+          active = true;
+          lockedH = false;
+        }, { passive: true });
+
+        el.addEventListener("touchmove", (e) => {
+          if (!active || !e.touches.length) return;
+          const dx = e.touches[0].clientX - sx;
+          const dy = e.touches[0].clientY - sy;
+          if (!lockedH) {
+            if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 8) {
+              active = false;
+              return;
+            }
+            if (Math.abs(dx) > 8) {
+              lockedH = true;
+              el.classList.add("dragging");
+            }
+          }
+          if (lockedH) {
+            const nx = Math.max(-maxRevealPx - 14, Math.min(0, curX + dx));
+            el.style.transform = `translateX(${nx}px)`;
+          }
+        }, { passive: true });
+
+        el.addEventListener("touchend", (e) => {
+          if (!active) return;
+          active = false;
+          el.classList.remove("dragging");
+          if (!lockedH) return;
+          const dx = (e.changedTouches[0]?.clientX || sx) - sx;
+          const finalX = curX + dx;
+          if (finalX < -maxRevealPx * 0.45) {
+            el.style.transform = `translateX(-${maxRevealPx}px)`;
+            el.dataset.open = "1";
+            openRow = el;
+          } else {
+            el.style.transform = "translateX(0px)";
+            el.dataset.open = "0";
+            if (openRow === el) openRow = null;
+          }
+        }, { passive: true });
+      });
+    }
+
+    function renderIosHeroSkeletons() {
+      const grid = document.getElementById("iosHeroGrid");
+      if (!grid) return;
+      grid.innerHTML = Array.from({ length: 12 })
+        .map(
+          () => `
+          <div class="hig-skel-card">
+            <div class="hig-skel-box" style="width:100%; aspect-ratio:3/3.4;"></div>
+            <div style="padding:10px;">
+              <div class="hig-skel-box" style="height:14px; border-radius:6px; width:78%; margin-bottom:6px;"></div>
+              <div class="hig-skel-box" style="height:12px; border-radius:6px; width:46%;"></div>
+            </div>
+          </div>`
+        )
+        .join("");
     }
 
     async function initIosMobileExperience() {
       if (!shouldUseIosMobileUI()) return;
       document.body.classList.add("ios-mobile");
       bindIosVisualViewport();
+      bindIosScrollAndSheets();
+      renderIosHeroSkeletons();
       if (!Object.keys(cdnHeroMap).length) loadCdnHeroMedia();
       updateIosZstdBadge();
+      syncIosPortPathsPreview();
       await Promise.all([iosReloadAllSkin(), loadCustomProjects()]);
       renderIosProjects();
       renderIosFloatBar();
@@ -5336,16 +5916,26 @@
         const res = await api("/api/zstd/status");
         const st = res.data;
         if (st.ready) {
-          el.textContent = "Zstd OK";
-          el.classList.remove("warn");
+          el.textContent = "Sẵn sàng (OK)";
+          el.style.color = "var(--hig-accent)";
         } else {
-          el.textContent = "Thiếu Dict";
-          el.classList.add("warn");
+          el.textContent = "Thiếu từ điển";
+          el.style.color = "var(--hig-warn)";
         }
       } catch (_) {}
     }
 
     function switchIosScreen(name) {
+      iosActiveScreen = name;
+      const titles = { allskin: "All Skin", projects: "Dự án", tools: "Chuyển Mod" };
+      const navTitle = document.getElementById("iosNavTitle");
+      if (navTitle) navTitle.textContent = titles[name] || "ModSkin Porter";
+
+      const gearBtn = document.getElementById("iosNavGearBtn");
+      const addProjBtn = document.getElementById("iosNavAddProjBtn");
+      if (gearBtn) gearBtn.classList.toggle("hidden", name === "projects");
+      if (addProjBtn) addProjBtn.classList.toggle("hidden", name !== "projects");
+
       ["allskin", "projects", "tools"].forEach((k) => {
         const scr = document.getElementById(
           k === "allskin" ? "iosScreenAllSkin" : k === "projects" ? "iosScreenProjects" : "iosScreenTools"
@@ -5356,8 +5946,15 @@
         if (scr) scr.classList.toggle("hidden", k !== name);
         if (tab) tab.classList.toggle("active", k === name);
       });
+
+      const scroller = document.getElementById("iosMainScroll");
+      if (scroller) scroller.scrollTop = 0;
+      document.getElementById("iosNavBar")?.classList.remove("scrolled");
+
       if (name === "projects") {
         loadCustomProjects().then(renderIosProjects);
+      } else if (name === "tools") {
+        syncIosPortPathsPreview();
       }
       renderIosFloatBar();
     }
@@ -5372,6 +5969,7 @@
         if (sub) sub.textContent = "Chưa có res goc";
         return;
       }
+      if (!heroListCache) renderIosHeroSkeletons();
       try {
         const res = await api("/api/heroes/list", {
           method: "POST",
@@ -5384,10 +5982,18 @@
         if (banner) banner.classList.add("hidden");
         const cleanVer = String(heroListCache.goc_version || "").split("|")[0];
         if (sub) sub.textContent = `v${cleanVer} • ${heroListCache.total_heroes} tướng`;
+        const sv = document.getElementById("iosSetVerVal");
+        const sh = document.getElementById("iosSetHeroCntVal");
+        if (sv) sv.textContent = `v${cleanVer}`;
+        if (sh) sh.textContent = `${heroListCache.total_heroes} tướng`;
         renderIosHeroGrid();
       } catch (e) {
         if (banner) banner.classList.remove("hidden");
-        if (sub) sub.textContent = "Chưa thấy Resources trong res goc";
+        if (sub) sub.textContent = "Chưa có dữ liệu";
+        const grid = document.getElementById("iosHeroGrid");
+        if (grid) {
+          grid.innerHTML = `<div class="hig-empty"><div class="hig-empty-title">Không đọc được res goc</div><div>${e.message || "Kiểm tra lại thư mục Resources trong Tệp."}</div></div>`;
+        }
       }
     }
 
@@ -5437,11 +6043,10 @@
       });
 
       if (!heroes.length) {
-        grid.innerHTML = `<div style="grid-column:1/-1; text-align:center; padding:32px 12px; color:#94a3b8; font-size:13.5px;">${
-          iosHeroFilterMode === "picked"
-            ? "Chưa chọn skin nào. Chuyển sang <b>Tất cả</b> để chọn tướng."
-            : "Không tìm thấy tướng khớp từ khóa."
-        }</div>`;
+        grid.innerHTML = `<div class="hig-empty">
+          <div class="hig-empty-title">${iosHeroFilterMode === "picked" ? "Chưa chọn tướng nào" : "Không tìm thấy tướng"}</div>
+          <div>${iosHeroFilterMode === "picked" ? "Chuyển sang Tất cả để chọn skin cho từng tướng." : "Thử nhập tên khác hoặc xóa từ khóa tìm kiếm."}</div>
+        </div>`;
         return;
       }
 
@@ -5452,14 +6057,14 @@
           const cnt = countByHero[h.hero_id] || 0;
           const relCnt = Math.max(0, (h.released_skin_count || h.skin_count) - 1);
           return `
-            <button class="ios-hero-card ${cnt ? "has-pick" : ""}" onclick="openIosHeroSkinSheet(${h.hero_id})">
-              <div class="ios-hero-media">
-                ${av ? `<img src="${av}" alt="${h.name}" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=ios-hero-fallback>${init}</div>'" />` : `<div class="ios-hero-fallback">${init}</div>`}
-                ${cnt ? `<span class="ios-pick-badge">${cnt}</span>` : ""}
+            <button class="hig-hero-card ${cnt ? "has-pick" : ""}" onclick="openIosHeroSkinSheet(${h.hero_id})">
+              <div class="hig-hero-media">
+                ${av ? `<img src="${av}" alt="${h.name}" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=hig-hero-fallback>${init}</div>'" />` : `<div class="hig-hero-fallback">${init}</div>`}
+                ${cnt ? `<span class="hig-pick-badge">${cnt}</span>` : ""}
               </div>
-              <div class="ios-hero-body">
-                <div class="ios-hero-name">${h.name}</div>
-                <div class="ios-hero-meta">${relCnt} skin</div>
+              <div class="hig-hero-body">
+                <div class="hig-hero-name">${h.name}</div>
+                <div class="hig-hero-meta">${relCnt} skin</div>
               </div>
             </button>`;
         })
@@ -5468,13 +6073,22 @@
 
     async function openIosHeroSkinSheet(heroId) {
       const sheet = document.getElementById("iosSkinSheet");
+      const card = document.getElementById("iosSkinSheetCard");
       const body = document.getElementById("iosSheetSkinBody");
       const titleEl = document.getElementById("iosSheetHeroTitle");
       const subEl = document.getElementById("iosSheetHeroSub");
       const hObj = (heroListCache?.heroes || []).find((h) => h.hero_id === heroId);
+      if (card) {
+        card.style.height = "82dvh";
+        card.style.transform = "";
+      }
       titleEl.textContent = hObj ? hObj.name : `Tướng #${heroId}`;
-      subEl.textContent = "Đang nạp danh sách skin...";
-      body.innerHTML = `<div style="text-align:center; color:var(--ios-text-2); padding:32px 0;">Đang tải danh sách skin...</div>`;
+      subEl.textContent = "Đang tải danh sách skin...";
+      body.innerHTML = `<div class="hig-skin-grid">${Array.from({ length: 4 })
+        .map(
+          () => `<div class="hig-skel-card"><div class="hig-skel-box" style="aspect-ratio:16/10;"></div><div style="padding:12px;"><div class="hig-skel-box" style="height:14px;border-radius:6px;width:80%;margin-bottom:6px;"></div><div class="hig-skel-box" style="height:12px;border-radius:6px;width:50%;"></div></div></div>`
+        )
+        .join("")}</div>`;
       sheet.classList.remove("hidden");
 
       try {
@@ -5494,8 +6108,11 @@
       } catch (e) {
         subEl.textContent = "Không tải được danh sách";
         body.innerHTML = `
-          <div class="alert alert-error" style="margin-bottom:12px;">${e.message}</div>
-          <button class="ios-pill-primary" style="width:100%;" onclick="delete tab3HeroInspectCache[${heroId}]; openIosHeroSkinSheet(${heroId});">Thử tải lại</button>`;
+          <div class="hig-empty" style="margin-bottom:14px;">
+            <div class="hig-empty-title">Tải thất bại</div>
+            <div>${e.message}</div>
+          </div>
+          <button class="hig-btn-primary" style="width:100%;" onclick="delete tab3HeroInspectCache[${heroId}]; openIosHeroSkinSheet(${heroId});">Thử tải lại</button>`;
       }
     }
 
@@ -5518,7 +6135,9 @@
       titleEl.textContent = `${d.name} (${nonDefault.length} skin)`;
       subEl.textContent = selectedDonorId
         ? `Mặc định → ${selectedName}`
-        : "Chạm 1 lần vào skin để thay cho Mặc định";
+        : "Chạm vào skin để thay cho Mặc định";
+
+      const checkSvg = `<svg class="hig-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
 
       const renderCard = (s, slotLabel) => {
         if (s.skin_name) officialSkinNames[String(s.skin_id)] = s.skin_name;
@@ -5534,27 +6153,27 @@
           .join("")
           .toUpperCase() || String(s.skin_slot);
         return `
-          <button class="ios-skin-card ${isPicked ? "selected" : ""}" onclick="iosToggleDefaultSkin(${d.hero_id}, ${s.skin_id})">
-            <div class="ios-skin-img-box">
+          <button class="hig-skin-card ${isPicked ? "selected" : ""}" onclick="iosToggleDefaultSkin(${d.hero_id}, ${s.skin_id})">
+            <div class="hig-skin-media">
               ${
                 thumb
-                  ? `<img src="${thumb}" alt="${offName}" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=ios-skin-ph>${initials}</div>'" />`
-                  : `<div class="ios-skin-ph">${initials}</div>`
+                  ? `<img src="${thumb}" alt="${offName}" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=hig-skin-ph>${initials}</div>'" />`
+                  : `<div class="hig-skin-ph">${initials}</div>`
               }
-              ${isPicked ? `<span class="ios-skin-check">Đang chọn</span>` : ""}
+              ${isPicked ? `<span class="hig-skin-check" aria-label="Đã chọn">${checkSvg}</span>` : ""}
             </div>
-            <div class="ios-skin-info">
-              <div class="ios-skin-title">${offName}</div>
-              <div class="ios-skin-id">${slotLabel || ("Slot " + s.skin_slot)} • #${s.skin_id}</div>
+            <div class="hig-skin-info">
+              <div class="hig-skin-name">${offName}</div>
+              <div class="hig-skin-meta">${slotLabel || ("Slot " + s.skin_slot)} • #${s.skin_id}</div>
             </div>
           </button>`;
       };
 
       const cardsHtml = nonDefault.map((s) => renderCard(s, null)).join("");
       const activeBanner = selectedDonorId
-        ? `<div class="ios-sheet-banner">
-             <span style="min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"><b>Mặc định → ${selectedName}</b></span>
-             <button class="ios-pill-ghost" style="min-height:44px; padding:0 12px !important; font-size:13px; color:#fca5a5;" onclick="iosToggleDefaultSkin(${d.hero_id}, ${selectedDonorId})">Bỏ chọn</button>
+        ? `<div class="hig-group" style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-color:rgba(45,212,167,0.45); background:var(--hig-accent-soft);">
+             <div style="min-width:0; font-size:15px; font-weight:600; color:var(--hig-accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Mặc định → ${selectedName}</div>
+             <button class="hig-btn-destructive" style="min-height:44px; padding:0 12px !important;" onclick="iosToggleDefaultSkin(${d.hero_id}, ${selectedDonorId})">Bỏ chọn</button>
            </div>`
         : "";
 
@@ -5563,25 +6182,25 @@
         .join("");
 
       const unreleasedBlock = unreleasedNamed.length
-        ? `<details class="ios-details-box">
-             <summary style="color:#fcd34d;">Skin chưa mở bán ở VN (${unreleasedNamed.length})</summary>
-             <div style="font-size:13px; color:var(--ios-text-2); margin:4px 0 10px;">Các slot dự phòng / sắp ra mắt có sẵn trong file game nhưng chưa bán ở Shop VN.</div>
-             <div class="ios-skin-grid">${unreleasedNamed.map((s) => renderCard(s, "Chưa mở")).join("")}</div>
+        ? `<details class="hig-details">
+             <summary style="color:var(--hig-warn);">Skin chưa mở bán ở VN (${unreleasedNamed.length})</summary>
+             <div style="font-size:13px; color:var(--hig-text-2); margin:4px 0 12px;">Các slot dự phòng có trong dữ liệu game nhưng chưa bán ở Shop VN.</div>
+             <div class="hig-skin-grid">${unreleasedNamed.map((s) => renderCard(s, "Chưa mở")).join("")}</div>
            </details>`
         : "";
 
       body.innerHTML = `
         ${activeBanner}
-        <div class="ios-skin-grid">${cardsHtml}</div>
+        <div class="hig-skin-grid">${cardsHtml}</div>
         ${unreleasedBlock}
         ${
           nonDefault.length >= 2
-            ? `<details class="ios-details-box">
-                <summary>+ Ghép thêm cặp cho skin phụ (nâng cao)</summary>
+            ? `<details class="hig-details">
+                <summary>Ghép thêm cặp cho skin phụ (nâng cao)</summary>
                 <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
-                  <select id="iosAdvTarget" style="height:46px; font-size:16px; border-radius:12px;">${extraOpts}</select>
-                  <select id="iosAdvDonor" style="height:46px; font-size:16px; border-radius:12px;">${extraOpts}</select>
-                  <button class="ios-pill-primary" onclick="iosAddAdvancedPair(${d.hero_id})">+ Thêm cặp skin phụ</button>
+                  <select id="iosAdvTarget" class="hig-select">${extraOpts}</select>
+                  <select id="iosAdvDonor" class="hig-select">${extraOpts}</select>
+                  <button class="hig-btn-primary" onclick="iosAddAdvancedPair(${d.hero_id})">Thêm cặp skin phụ</button>
                 </div>
               </details>`
             : ""
@@ -5631,27 +6250,41 @@
       tab3AutoSelectAllNewest();
       renderIosHeroGrid();
       renderIosFloatBar();
-      showIosToast(`Đã chọn ${directModQueue.length} skin mới nhất.`);
+      showIosToast(`Đã chọn ${directModQueue.length} cặp skin mới nhất.`);
     }
 
     function iosClearAllPairs() {
       tab3ClearAllDirectPairs();
       renderIosHeroGrid();
       renderIosFloatBar();
-      showIosToast("Đã xóa giỏ skin.");
+      showIosToast("Đã xóa toàn bộ giỏ skin.");
     }
 
     function renderIosFloatBar() {
       const shell = document.getElementById("iosAppShell");
       const bar = document.getElementById("iosFloatBar");
       const cnt = document.getElementById("iosFloatCount");
+      const avatars = document.getElementById("iosFloatAvatars");
       if (!bar || !cnt) return;
-      const onAllSkin = !document.getElementById("iosScreenAllSkin")?.classList.contains("hidden");
+      const onAllSkin = iosActiveScreen === "allskin";
       const show = shouldUseIosMobileUI() && onAllSkin && directModQueue.length > 0;
       bar.classList.toggle("hidden", !show);
       if (shell) shell.classList.toggle("has-float", show);
-      const hCnt = new Set(directModQueue.map((x) => x.hero_id)).size;
-      cnt.textContent = `${directModQueue.length} skin • ${hCnt} tướng`;
+
+      const heroIds = [...new Set(directModQueue.map((x) => x.hero_id))];
+      cnt.textContent = `${directModQueue.length} cặp skin • ${heroIds.length} tướng`;
+
+      if (avatars && heroListCache) {
+        const top3 = heroIds.slice(0, 3);
+        avatars.innerHTML = top3
+          .map((hid) => {
+            const hObj = (heroListCache.heroes || []).find((h) => h.hero_id === hid);
+            const url = hObj ? getHeroAvatarUrl(hObj) : null;
+            const ini = (hObj?.name || String(hid)).slice(0, 1).toUpperCase();
+            return `<span class="hig-stack-img">${url ? `<img src="${url}" alt="" loading="lazy" decoding="async" onerror="this.remove()" />` : ini}</span>`;
+          })
+          .join("");
+      }
     }
 
     function openIosCartSheet() {
@@ -5659,24 +6292,28 @@
       const body = document.getElementById("iosCartSheetBody");
       document.getElementById("iosCartSheetCnt").textContent = String(directModQueue.length);
       if (!directModQueue.length) {
-        body.innerHTML = `<div style="color:var(--ios-text-2); text-align:center; padding:24px;">Giỏ đang trống.</div>`;
+        body.innerHTML = `<div class="hig-empty"><div class="hig-empty-title">Giỏ skin trống</div><div>Chạm vào bất kỳ tướng nào để thêm cặp skin.</div></div>`;
       } else {
-        body.innerHTML = directModQueue
+        body.innerHTML = `<div class="hig-group">${directModQueue
           .map(
             (x) => `
-            <div class="pair-row" style="margin-bottom:10px; padding:10px 12px; border-radius:14px; background:var(--ios-surface-2); border-color:var(--ios-border);">
-              <div style="font-size:14px; flex:1; min-width:0;">
-                <b>${x.hero_name}</b><br/>
-                <span style="color:var(--ios-text-2); font-size:13px;">${x.target_name}</span>
-                <span style="color:#6ee7b7; font-weight:800;"> → </span>
-                <span style="color:#6ee7b7; font-weight:700; font-size:13.5px;">${x.donor_name}</span>
+            <div class="hig-swipe-wrap">
+              <div class="hig-swipe-actions">
+                <button class="hig-swipe-btn delete" onclick="setTab3DirectPair(${x.hero_id}, ${x.target_skin_id}, ''); renderIosHeroGrid(); renderIosFloatBar(); openIosCartSheet();">Xóa</button>
               </div>
-              <button class="ios-pill-ghost" style="min-width:44px; min-height:44px; padding:0 !important;" aria-label="Xóa" onclick="setTab3DirectPair(${x.hero_id}, ${x.target_skin_id}, ''); renderIosHeroGrid(); renderIosFloatBar(); openIosCartSheet();">
-                <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
-              </button>
+              <div class="hig-swipe-content">
+                <div class="hig-row-main">
+                  <div class="hig-row-title">${x.hero_name}</div>
+                  <div class="hig-row-sub">${x.target_name} → <span style="color:var(--hig-accent); font-weight:600;">${x.donor_name}</span></div>
+                </div>
+                <button class="hig-nav-btn" style="color:var(--hig-text-2);" aria-label="Xóa cặp skin" onclick="setTab3DirectPair(${x.hero_id}, ${x.target_skin_id}, ''); renderIosHeroGrid(); renderIosFloatBar(); openIosCartSheet();">
+                  <svg class="hig-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+              </div>
             </div>`
           )
-          .join("");
+          .join("")}</div>`;
+        attachIosSwipeRows(body, 76);
       }
       sheet.classList.remove("hidden");
     }
@@ -5690,6 +6327,7 @@
       document.getElementById("iosSetGoc").value = document.getElementById("gocDir").value.trim();
       document.getElementById("iosSetMod").value = document.getElementById("modDir").value.trim();
       document.getElementById("iosSetOut").value = document.getElementById("customOutDir").value.trim();
+      updateIosZstdBadge();
       document.getElementById("iosSettingsSheet").classList.remove("hidden");
     }
 
@@ -5704,44 +6342,86 @@
       document.getElementById("modDir").value = document.getElementById("iosSetMod").value.trim();
       document.getElementById("customOutDir").value = document.getElementById("iosSetOut").value.trim();
       closeIosSheet("iosSettingsSheet");
+      syncIosPortPathsPreview();
       iosReloadAllSkin();
+      showIosToast("Đã lưu cài đặt thư mục.");
+    }
+
+    function openIosNewProjectSheet() {
+      document.getElementById("iosProjRenameOld").value = "";
+      document.getElementById("iosProjFormTitle").textContent = "Tạo dự án mới";
+      document.getElementById("iosProjFormSub").textContent = "Lưu thư mục dự án trong Tệp → ModSkinPorter → output";
+      document.getElementById("iosProjFormSubmitBtn").textContent = "Tạo";
+      const inp = document.getElementById("iosNewProjName");
+      inp.value = suggestedProjectName;
+      document.getElementById("iosProjFormSheet").classList.remove("hidden");
+      setTimeout(() => inp.focus(), 180);
+    }
+
+    function openIosRenameProjectSheet(oldName) {
+      document.getElementById("iosProjRenameOld").value = oldName;
+      document.getElementById("iosProjFormTitle").textContent = "Đổi tên dự án";
+      document.getElementById("iosProjFormSub").textContent = `Đổi tên thư mục "${oldName}"`;
+      document.getElementById("iosProjFormSubmitBtn").textContent = "Lưu";
+      const inp = document.getElementById("iosNewProjName");
+      inp.value = oldName;
+      document.getElementById("iosProjFormSheet").classList.remove("hidden");
+      setTimeout(() => { inp.focus(); inp.select(); }, 180);
+    }
+
+    async function iosSubmitProjectForm() {
+      const oldName = (document.getElementById("iosProjRenameOld").value || "").trim();
+      if (oldName) {
+        await iosRenameProject(oldName, document.getElementById("iosNewProjName").value.trim());
+      } else {
+        await iosCreateProject();
+      }
     }
 
     function renderIosProjects() {
       const wrap = document.getElementById("iosProjectList");
       if (!wrap) return;
-      const newInp = document.getElementById("iosNewProjName");
-      if (newInp && !newInp.value) newInp.value = suggestedProjectName;
       if (!customProjectsCache.length) {
-        wrap.innerHTML = `<div class="ios-card" style="text-align:center; color:var(--ios-text-2); font-size:14px;">Chưa có dự án nào. Chọn skin ở tab <b>All Skin</b> rồi bấm <b>Xuất &amp; Gửi 3105</b> để tự tạo <b>${suggestedProjectName}</b>.</div>`;
+        wrap.innerHTML = `<div class="hig-empty">
+          <div class="hig-empty-title">Chưa có dự án nào</div>
+          <div style="margin-bottom:16px;">Bấm nút <b>+</b> ở góc phải hoặc chọn skin ở <b>All Skin</b> rồi bấm <b>Xuất &amp; Gửi 3105</b>.</div>
+          <button class="hig-btn-primary" onclick="openIosNewProjectSheet()">Tạo ${suggestedProjectName}</button>
+        </div>`;
         return;
       }
-      wrap.innerHTML = customProjectsCache
+      wrap.innerHTML = `<div class="hig-group">${customProjectsCache
         .map((p) => {
           const isAct = activeProject && activeProject.name === p.name;
           const hCnt = (p.selected_hero_ids || []).length;
           return `
-            <div class="ios-proj-card ${isAct ? "active" : ""}">
-              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
-                <span style="font-size:16px; font-weight:700; color:var(--ios-text); display:inline-flex; align-items:center; gap:8px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                  <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-                  ${p.name}
-                </span>
-                ${p.has_zip ? `<span class="ios-zip-chip">ZIP ${fmtBytes(p.zip_bytes)}</span>` : `<span class="ios-zip-chip draft">Nháp</span>`}
+            <div class="hig-swipe-wrap">
+              <div class="hig-swipe-actions">
+                <button class="hig-swipe-btn rename" onclick='openIosRenameProjectSheet(${JSON.stringify(p.name)})'>Đổi tên</button>
+                <button class="hig-swipe-btn delete" onclick='iosDeleteProject(${JSON.stringify(p.name)})'>Xóa</button>
               </div>
-              <div style="font-size:13px; color:var(--ios-text-2); margin-bottom:12px;">
-                ${hCnt} tướng • ${p.updated_at || "Chưa xuất"}
-              </div>
-              <div style="display:flex; gap:8px;">
-                ${p.has_zip ? `<button class="ios-pill-primary" style="flex:1.4;" onclick='exportZipToPhone(${JSON.stringify(p.path)})'>Gửi sang 3105</button>` : ""}
-                <button class="ios-pill-ghost" style="flex:1;" onclick='iosOpenProject(${JSON.stringify(p.name)})'>Mở / Sửa</button>
-                <button class="ios-pill-ghost" style="min-width:46px; padding:0 !important; color:#fca5a5;" aria-label="Xóa dự án" onclick='iosDeleteProject(${JSON.stringify(p.name)})'>
-                  <svg class="ios-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                </button>
+              <div class="hig-swipe-content" onclick='iosOpenProject(${JSON.stringify(p.name)})'>
+                <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
+                  <svg class="hig-svg" style="color:${isAct ? "var(--hig-accent)" : "var(--hig-text-2)"};" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                  <div class="hig-row-main">
+                    <div class="hig-row-title" style="${isAct ? "color:var(--hig-accent); font-weight:600;" : ""}">${p.name}</div>
+                    <div class="hig-row-sub">${hCnt} tướng • ${p.updated_at || "Chưa xuất"}</div>
+                  </div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;" onclick="event.stopPropagation()">
+                  ${p.has_zip ? `<span class="hig-zip-chip">ZIP ${fmtBytes(p.zip_bytes)}</span>` : `<span class="hig-zip-chip draft">Nháp</span>`}
+                  ${
+                    p.has_zip
+                      ? `<button class="hig-nav-btn" aria-label="Gửi sang 3105" onclick='exportZipToPhone(${JSON.stringify(p.path)})'>
+                           <svg class="hig-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                         </button>`
+                      : ""
+                  }
+                </div>
               </div>
             </div>`;
         })
-        .join("");
+        .join("")}</div>`;
+      attachIosSwipeRows(wrap, 152);
     }
 
     async function iosCreateProject() {
@@ -5753,13 +6433,31 @@
           method: "POST",
           body: JSON.stringify({ output_root, name, config: currentProjectConfig(), allow_existing: false }),
         });
-        document.getElementById("iosNewProjName").value = "";
+        closeIosSheet("iosProjFormSheet");
         await loadCustomProjects(res.name);
         renderIosProjects();
         showIosToast(`Đã tạo dự án ${res.name}.`);
         switchIosScreen("allskin");
       } catch (e) {
         showIosToast("Lỗi tạo dự án: " + e.message, true);
+      }
+    }
+
+    async function iosRenameProject(oldName, newName) {
+      const output_root = getProjectsRoot();
+      if (!output_root || !oldName || !newName) return;
+      try {
+        const res = await api("/api/custom/projects/rename", {
+          method: "POST",
+          body: JSON.stringify({ output_root, old_name: oldName, new_name: newName }),
+        });
+        closeIosSheet("iosProjFormSheet");
+        const nextAct = activeProject && activeProject.name === oldName ? res.name : activeProject?.name || null;
+        await loadCustomProjects(nextAct);
+        renderIosProjects();
+        showIosToast(`Đã đổi tên thành ${res.name}.`);
+      } catch (e) {
+        showIosToast("Lỗi đổi tên: " + e.message, true);
       }
     }
 
@@ -5778,16 +6476,96 @@
       showIosToast(`Đã xóa dự án ${name}.`);
     }
 
+    /* Chuyển Mod 3-Step Wizard Logic */
+    function syncIosPortPathsPreview() {
+      const shortPath = (p) => {
+        if (!p) return "Chưa chọn";
+        const segs = p.replace(/\\/g, "/").split("/").filter(Boolean);
+        return segs.length > 2 ? `.../${segs.slice(-2).join("/")}` : p;
+      };
+      const g = document.getElementById("iosPortGocPreview");
+      const m = document.getElementById("iosPortModPreview");
+      const o = document.getElementById("iosPortOutPreview");
+      if (g) g.textContent = shortPath(document.getElementById("gocDir")?.value.trim());
+      if (m) m.textContent = shortPath(document.getElementById("modDir")?.value.trim());
+      if (o) o.textContent = shortPath(document.getElementById("outDir")?.value.trim());
+    }
+
+    async function iosPickPortFolder(hiddenId, title) {
+      const inp = document.getElementById(hiddenId);
+      if (!inp) return;
+      const chosen = await openWebFsPicker(title, inp.value.trim(), "");
+      if (chosen) {
+        inp.value = chosen;
+        syncIosPortPathsPreview();
+      }
+    }
+
+    function setIosPortStep(step) {
+      iosPortStep = step;
+      const lbl = document.getElementById("iosWizStepLabel");
+      if (lbl) lbl.textContent = `Bước ${step}/3`;
+      const fill = document.getElementById("iosWizProgFill");
+      if (fill) fill.style.width = `${Math.round((step / 3) * 100)}%`;
+      [1, 2, 3].forEach((n) => {
+        const p = document.getElementById(`iosWizPill${n}`);
+        const s = document.getElementById(`iosPortStep${n}`);
+        if (p) {
+          p.classList.toggle("active", n === step);
+          p.classList.toggle("done", n < step);
+        }
+        if (s) s.classList.toggle("hidden", n !== step);
+      });
+    }
+
+    async function iosWizardScan() {
+      const goc_dir = document.getElementById("gocDir").value.trim();
+      const mod_dir = document.getElementById("modDir").value.trim();
+      const errBox = document.getElementById("iosPortStep1Err");
+      const btn = document.getElementById("iosBtnPortScan");
+      if (errBox) errBox.classList.add("hidden");
+      if (!goc_dir || !mod_dir) {
+        showIosToast("Hãy chọn đủ thư mục res goc và res mod.", true);
+        return;
+      }
+      btn.disabled = true;
+      btn.innerHTML = `<span class="hig-spinner"></span> Đang quét...`;
+      try {
+        const res = await api("/api/scan", {
+          method: "POST",
+          body: JSON.stringify({ goc_dir, mod_dir }),
+        });
+        iosPortScanData = res.report;
+        const r = res.report;
+        document.getElementById("iosPortVerFlow").textContent = `${r.mod_version} → ${r.goc_version}`;
+        document.getElementById("iosPortStPacks").textContent = String(r.mod_packs_count || 0);
+        document.getElementById("iosPortStPacker").textContent = String(r.packer_redirect_count || 0);
+        document.getElementById("iosPortStCrc").textContent = String(r.verif_databin_count || 0);
+        document.getElementById("iosPortStDlc").textContent = String(r.dlc_changed_skins || 0);
+        setIosPortStep(2);
+      } catch (e) {
+        if (errBox) {
+          errBox.textContent = e.message || "Không thể quét thư mục.";
+          errBox.classList.remove("hidden");
+        }
+        showIosToast("Quét thất bại: " + e.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Quét & Phân tích";
+      }
+    }
+
     function setIosBuildLocked(locked) {
       iosIsBuilding = Boolean(locked);
       const cta = document.getElementById("iosFloatCta");
       const portBtn = document.getElementById("iosBtnFullPort");
       if (cta) {
         cta.disabled = iosIsBuilding;
-        cta.textContent = iosIsBuilding ? "Đang xuất..." : "Xuất & Gửi 3105";
+        cta.innerHTML = iosIsBuilding ? `<span class="hig-spinner"></span> Đang xuất` : "Xuất &amp; Gửi 3105";
       }
       if (portBtn) {
         portBtn.disabled = iosIsBuilding;
+        portBtn.innerHTML = iosIsBuilding ? `<span class="hig-spinner"></span> Đang chuyển...` : "Bắt đầu Chuyển Mod";
       }
     }
 
@@ -5804,53 +6582,69 @@
       iosBuildLastLog = 0;
     }
 
-    function pollIosBuildJob(jobId) {
+    function pollIosBuildJob(jobId, targetMode = "sheet") {
       if (iosBuildTimer) clearInterval(iosBuildTimer);
+      const isPort = targetMode === "port";
       iosBuildTimer = setInterval(async () => {
         try {
           const job = await api("/api/job/" + jobId);
-          document.getElementById("iosBuildFill").style.width = job.percent + "%";
-          document.getElementById("iosBuildPct").textContent = job.percent + "%";
-          if (job.logs.length) {
-            document.getElementById("iosBuildStatus").textContent = job.logs[job.logs.length - 1].message.split("\n")[0];
+          const fill = document.getElementById(isPort ? "iosPortLiveFill" : "iosBuildFill");
+          const pct = document.getElementById(isPort ? "iosPortLivePct" : "iosBuildPct");
+          const status = document.getElementById(isPort ? "iosPortLiveStatus" : "iosBuildStatus");
+          const box = document.getElementById(isPort ? "iosPortLiveLogs" : "iosBuildLogBox");
+
+          if (fill) fill.style.width = job.percent + "%";
+          if (pct) pct.textContent = job.percent + "%";
+          if (status && job.logs.length) {
+            status.textContent = job.logs[job.logs.length - 1].message.split("\n")[0];
           }
-          const box = document.getElementById("iosBuildLogBox");
-          for (let i = iosBuildLastLog; i < job.logs.length; i++) {
-            const e = job.logs[i];
-            const d = document.createElement("div");
-            d.className = "log-line log-" + (e.level || "info");
-            d.textContent = `[${e.time}] ${e.message}`;
-            box.appendChild(d);
+          if (box) {
+            for (let i = iosBuildLastLog; i < job.logs.length; i++) {
+              const e = job.logs[i];
+              const d = document.createElement("div");
+              d.className = "log-line log-" + (e.level || "info");
+              d.textContent = `[${e.time}] ${e.message}`;
+              box.appendChild(d);
+            }
+            iosBuildLastLog = job.logs.length;
+            box.scrollTop = box.scrollHeight;
           }
-          iosBuildLastLog = job.logs.length;
-          box.scrollTop = box.scrollHeight;
 
           if (job.status === "done" || job.status === "error") {
             clearInterval(iosBuildTimer);
             iosBuildTimer = null;
             setIosBuildLocked(false);
-            document.getElementById("iosBuildCloseBtn").classList.remove("hidden");
-            const resBox = document.getElementById("iosBuildResultBox");
-            resBox.classList.remove("hidden");
+            const resBox = document.getElementById(isPort ? "iosPortLiveResult" : "iosBuildResultBox");
+            if (isPort) {
+              document.getElementById("iosPortResetBtn")?.classList.remove("hidden");
+            } else {
+              document.getElementById("iosBuildCloseBtn")?.classList.remove("hidden");
+            }
+            if (resBox) resBox.classList.remove("hidden");
+
             if (job.status === "done") {
               const r = job.result;
               const a = r.audit || {};
-              document.getElementById("iosBuildTitle").textContent = "Xuất thành công";
+              if (!isPort) document.getElementById("iosBuildTitle").textContent = "Xuất thành công";
               const zipPath = r.zip ? r.zip.path : joinPath(r.output_dir || document.getElementById("customOutDir").value.trim(), "Resources.zip");
-              resBox.innerHTML = `
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px;">
-                  <div class="audit-chip"><b>0 trận ảo</b><span>Chống Trận Ảo 100%</span></div>
-                  <div class="audit-chip"><b>${a.verif_databins_ok || 234}/${a.verif_databins_ok || 234}</b><span>CRC32 Databin khớp</span></div>
-                </div>
-                <button class="ios-btn-full" onclick='exportZipToPhone(${JSON.stringify(zipPath)})'>Gửi Resources.zip sang app 3105</button>
-                <div style="font-size:13px; color:var(--ios-text-2); text-align:center; margin-top:8px;">
-                  Đã lưu tại Tệp → ModSkinPorter → output (${r.zip ? fmtBytes(r.zip.bytes) : "ZIP OK"})
-                </div>`;
+              if (resBox) {
+                resBox.innerHTML = `
+                  <div class="hig-stat-grid" style="margin-bottom:12px;">
+                    <div class="hig-stat-card"><div class="hig-stat-num" style="color:var(--hig-accent);">0 trận ảo</div><div class="hig-stat-lbl">Kiểm định sạch</div></div>
+                    <div class="hig-stat-card"><div class="hig-stat-num" style="color:var(--hig-accent);">${a.verif_databins_ok || 234}/${a.verif_databins_ok || 234}</div><div class="hig-stat-lbl">CRC32 Databin</div></div>
+                  </div>
+                  <button class="hig-btn-primary" style="width:100%;" onclick='exportZipToPhone(${JSON.stringify(zipPath)})'>Gửi Resources.zip sang app 3105</button>
+                  <div style="font-size:13px; color:var(--hig-text-2); text-align:center; margin-top:8px;">
+                    Đã lưu trong Tệp → ModSkinPorter → output (${r.zip ? fmtBytes(r.zip.bytes) : "ZIP OK"})
+                  </div>`;
+              }
               showIosToast("Xuất Resources.zip thành công!");
               loadCustomProjects(activeProject ? activeProject.name : null).then(renderIosProjects);
             } else {
-              document.getElementById("iosBuildTitle").textContent = "Xuất gặp lỗi";
-              resBox.innerHTML = `<div class="alert alert-error">${job.error}</div>`;
+              if (!isPort) document.getElementById("iosBuildTitle").textContent = "Xuất gặp lỗi";
+              if (resBox) {
+                resBox.innerHTML = `<div class="hig-group" style="padding:14px 16px; border-color:rgba(255,69,58,0.45); color:#FFD3D0; font-size:15px;">${job.error}</div>`;
+              }
               showIosToast("Có lỗi khi xuất gói mod.", true);
             }
           }
@@ -5903,12 +6697,12 @@
             clean_stray_files: true,
           }),
         });
-        pollIosBuildJob(res.job_id);
+        pollIosBuildJob(res.job_id, "sheet");
       } catch (e) {
         setIosBuildLocked(false);
         document.getElementById("iosBuildCloseBtn").classList.remove("hidden");
         document.getElementById("iosBuildResultBox").classList.remove("hidden");
-        document.getElementById("iosBuildResultBox").innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+        document.getElementById("iosBuildResultBox").innerHTML = `<div class="hig-group" style="padding:14px 16px; border-color:rgba(255,69,58,0.45); color:#FFD3D0; font-size:15px;">${e.message}</div>`;
       }
     }
 
@@ -5921,7 +6715,16 @@
         showIosToast("Chép cả res goc và res mod vào Tệp → ModSkinPorter.", true);
         return;
       }
-      openIosBuildProgress("Đang chuyển res mod → res goc...");
+      setIosBuildLocked(true);
+      setIosPortStep(3);
+      document.getElementById("iosPortLiveStatus").textContent = "Đang khởi tạo...";
+      document.getElementById("iosPortLivePct").textContent = "0%";
+      document.getElementById("iosPortLiveFill").style.width = "2%";
+      document.getElementById("iosPortLiveLogs").innerHTML = "";
+      document.getElementById("iosPortLiveResult").classList.add("hidden");
+      document.getElementById("iosPortResetBtn").classList.add("hidden");
+      iosBuildLastLog = 0;
+
       try {
         const res = await api("/api/port", {
           method: "POST",
@@ -5930,17 +6733,18 @@
             mod_dir,
             output_dir,
             direct_databins: [],
-            export_zip: true,
-            export_manifest: true,
-            clean_stray_files: true,
+            export_zip: Boolean(document.getElementById("iosPortOptZip")?.checked ?? true),
+            export_manifest: Boolean(document.getElementById("iosPortOptManifest")?.checked ?? true),
+            clean_stray_files: Boolean(document.getElementById("iosPortOptClean")?.checked ?? true),
           }),
         });
-        pollIosBuildJob(res.job_id);
+        pollIosBuildJob(res.job_id, "port");
       } catch (e) {
         setIosBuildLocked(false);
-        document.getElementById("iosBuildCloseBtn").classList.remove("hidden");
-        document.getElementById("iosBuildResultBox").classList.remove("hidden");
-        document.getElementById("iosBuildResultBox").innerHTML = `<div class="alert alert-error">${e.message}</div>`;
+        document.getElementById("iosPortResetBtn").classList.remove("hidden");
+        const rbox = document.getElementById("iosPortLiveResult");
+        rbox.classList.remove("hidden");
+        rbox.innerHTML = `<div class="hig-group" style="padding:14px 16px; border-color:rgba(255,69,58,0.45); color:#FFD3D0; font-size:15px;">${e.message}</div>`;
       }
     }
 
