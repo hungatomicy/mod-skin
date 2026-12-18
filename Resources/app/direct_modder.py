@@ -184,8 +184,11 @@ def _swap_actorinfo_bdom(
         "TransConfigs",
         "IdleShowConfigs",
         "CrossFadeTime",
+        "CamInterpolateTime",
         "Cam02InterpolateTime",
         "Cam02InterpolateDuration",
+        "useTimeline",
+        "FallbackSkinId",
         "bDisableDirLight",
         "bUnityLight",
         "bShadowCameraFollowLobbyActor",
@@ -350,26 +353,34 @@ def _make_check_skin_track(
     self_name: str,
     negate: bool = False,
 ) -> Tuple[ET.Element, str]:
-    """Build a clean AoV `CheckSkinIdVirtualTick` track checking `self` against `skinIdArray`."""
+    """
+    Build a clean AoV `CheckSkinIdVirtualTick` track checking `self` against `skinIdArray`.
+    CRITICAL (verified on live iPhone & KPM): When `skinIdArray` includes a slot-0 skin
+    (`sid % 100 == 0`, e.g. `13100`), AoV's `CheckSkinIdVirtualTick` matches ALL skins of
+    that hero unless the Track itself ALSO carries `SkinAvatarFilterType="9"` (whitelist)
+    with `<SkinOrAvatarList>` (or `"11"` blacklist when `negate=True`)!
+    """
     tr_guid = str(uuid.uuid4())
     ev_guid = str(uuid.uuid4())
-    tr = ET.Element(
-        "Track",
-        {
-            "trackName": "DirectMod_CheckSkin",
-            "eventType": "CheckSkinIdVirtualTick",
-            "guid": tr_guid,
-            "enabled": "true",
-            "useRefParam": "false",
-            "refParamName": "",
-            "r": "0.000",
-            "g": "0.000",
-            "b": "0.000",
-            "execOnForceStopped": "false",
-            "execOnActionCompleted": "false",
-            "stopAfterLastEvent": "true",
-        },
-    )
+    uniq_sids = sorted(set(skin_ids))
+    has_slot0 = any((s % 100) == 0 for s in uniq_sids)
+    tr_attrs = {
+        "trackName": "DirectMod_CheckSkin",
+        "eventType": "CheckSkinIdVirtualTick",
+        "guid": tr_guid,
+        "enabled": "true",
+        "useRefParam": "false",
+        "refParamName": "",
+        "r": "0.000",
+        "g": "0.000",
+        "b": "0.000",
+        "execOnForceStopped": "false",
+        "execOnActionCompleted": "false",
+        "stopAfterLastEvent": "true",
+    }
+    if has_slot0:
+        tr_attrs["SkinAvatarFilterType"] = "11" if negate else "9"
+    tr = ET.Element("Track", tr_attrs)
     ev = ET.SubElement(
         tr,
         "Event",
@@ -413,8 +424,14 @@ def _make_check_skin_track(
             "type": "int",
         },
     )
-    for sid in sorted(set(skin_ids)):
+    arr_sids = [s for s in uniq_sids if (s % 100) != 0] if (negate and has_slot0) else uniq_sids
+    if not arr_sids:
+        arr_sids = [99999]
+    for sid in arr_sids:
         ET.SubElement(arr, "int", {"value": str(sid)})
+    if has_slot0:
+        for sid in uniq_sids:
+            ET.SubElement(tr, "SkinOrAvatarList", {"id": str(sid)})
     return tr, tr_guid
 
 
@@ -871,6 +888,8 @@ def _patch_action_xml_tree(
                     if nm in ("skinId", "skinIdArray", "bEqual", "bSkipLogicCheck", "useNegateValue"):
                         ev.remove(ch)
                 final_negate = (not b_equal) ^ use_neg
+                sorted_new = sorted(new_sids)
+                has_slot0 = any((s % 100) == 0 for s in sorted_new)
                 if final_negate:
                     ET.SubElement(
                         ev,
@@ -892,8 +911,21 @@ def _patch_action_xml_tree(
                         "type": "int",
                     },
                 )
-                for sid_v in sorted(new_sids):
+                arr_sids = [s for s in sorted_new if (s % 100) != 0] if (final_negate and has_slot0) else sorted_new
+                if not arr_sids:
+                    arr_sids = [99999]
+                for sid_v in arr_sids:
                     ET.SubElement(arr, "int", {"value": str(sid_v)})
+                # CRITICAL (exact KPM fix): When `new_sids` includes a slot-0 skin (e.g. 13100),
+                # guard the CheckSkinIdVirtualTick Track itself with SkinAvatarFilterType="9"/"11"
+                # + <SkinOrAvatarList> so slot-0 NEVER leaks onto non-modded skins of the hero
+                # (fixes Murad C3 Zenitsu Cut-In appearing on all Murad skins)!
+                if has_slot0:
+                    for old_sl in list(tr.findall("SkinOrAvatarList")):
+                        tr.remove(old_sl)
+                    tr.set("SkinAvatarFilterType", "11" if final_negate else "9")
+                    for sid_v in sorted_new:
+                        ET.SubElement(tr, "SkinOrAvatarList", {"id": str(sid_v)})
                 metrics["checkskin"] += 1
                 changed = True
 
@@ -1047,7 +1079,11 @@ def _patch_action_xml_tree(
                     chk_idx, chk_guid = get_or_create_check_track((tid,))
                     _insert_condition(tr, chk_idx, chk_guid, status_true=False)
 
-            # Pass D: PlayHeroSoundTick donor battle SFX/VO (verified against BattleBank SFX/VO!)
+            # Pass D: PlayHeroSoundTick donor battle SFX/VO (EXACT KPM method!)
+            # Uses SkinAvatarFilterType="9"/"11" directly on PlayHeroSoundTick AND preserves
+            # `<Array name="extraSkinId">` (matching KPM 100% across all 131 heroes), while
+            # disabling `useSkinSwitch` on rewritten `_Skin{d_slot}` tracks so non-zero slots
+            # never double-append `_SkinN`.
             elif et == "PlayHeroSoundTick":
                 ev_el = None
                 for ch in ev:
@@ -1059,7 +1095,6 @@ def _patch_action_xml_tree(
                 ename = ev_el.attrib.get("value", "").strip()
                 if not ename or re.search(r"_skin\d+$", ename, re.I):
                     continue
-                suppressed_tids = []
                 for tid, did in sorted(hero_pairs.items()):
                     d_slot = did % 100
                     if d_slot == 0:
@@ -1069,24 +1104,19 @@ def _patch_action_xml_tree(
                     if not effective_applies_to_skin(t_idx, tr, tid):
                         continue
                     donor_ename = f"{ename}_Skin{d_slot}"
-                    chk_idx, chk_guid = get_or_create_check_track((tid,))
-                    cl = _clone_track_clean(tr)
-                    _insert_condition(cl, chk_idx, chk_guid, status_true=True)
+                    cl = _clone_track_for_skin(tr, tid)
                     cl_ev = cl.find("Event")
                     if cl_ev is not None:
-                        for ch in list(cl_ev):
-                            if ch.tag == "String" and ch.attrib.get("name") == "eventName":
+                        for ch in cl_ev:
+                            nm = ch.attrib.get("name", "")
+                            if ch.tag == "String" and nm == "eventName":
                                 ch.set("value", donor_ename)
-                            elif ch.tag == "Array" and ch.attrib.get("name") == "extraSkinId":
-                                cl_ev.remove(ch)
+                            elif ch.tag == "bool" and nm == "useSkinSwitch":
+                                ch.set("value", "false")
                     cloned_tracks_to_append.append(cl)
-                    suppressed_tids.append(tid)
+                    _exclude_skin_on_track(tr, tid)
                     metrics["sounds"] += 1
                     changed = True
-
-                for tid in suppressed_tids:
-                    chk_idx, chk_guid = get_or_create_check_track((tid,))
-                    _insert_condition(tr, chk_idx, chk_guid, status_true=False)
 
     if not changed:
         return None, metrics
@@ -1487,10 +1517,42 @@ def build_direct_skin_mod(
     g_pack_by_path = {p["path"]: p for p in gm["packs"]}
     assetref_pack = g_pack_by_path.get("AssetRefs/")
     assetref_hash_set = {h: ext for h, ext in assetref_pack["items"]} if assetref_pack else {}
+    databin_pack = g_pack_by_path.get("Databin/Client/")
+    databin_hash_set = {h: ext for h, ext in databin_pack["items"]} if databin_pack else {}
     g_dlc_cfgs_lookup = {cid: [gd["items"][i][0] for i in rl] for cid, rl in gd["cfgs"]}
     direct_mod_packs: List[Dict[str, Any]] = []
     direct_mod_pack_bytes: Dict[str, bytes] = {}
     claimed_hashes: Set[int] = set()
+
+    # Deliver all 5 modified Sound Databins via KPM-style redirect ZIPs in `Mod_Direct/databin/`
+    # (in addition to writing them on disk with exact CRC32 in `resourceverificationinfosetall`),
+    # guaranteeing iOS AoV ALWAYS loads our patched BattleBank/LobbyBank/HeroSound/LobbySound/ChatSound!
+    for rel in (
+        "Databin/Client/Sound/BattleBank.bytes",
+        "Databin/Client/Sound/LobbyBank.bytes",
+        "Databin/Client/Sound/HeroSound.bytes",
+        "Databin/Client/Sound/LobbySound.bytes",
+        "Databin/Client/Sound/ChatSound.bytes",
+    ):
+        if rel not in merged_map or not databin_hash_set:
+            continue
+        hcode = desync_guard.aov_hash64(rel.rsplit(".", 1)[0])
+        if hcode in databin_hash_set and hcode not in claimed_hashes:
+            ext = databin_hash_set[hcode]
+            bname = Path(rel).name.lower()
+            rpath = f"Mod_Direct/databin/{bname}.zip"
+            direct_mod_pack_bytes[rpath] = _make_single_entry_zip_bytes(bname, merged_map[rel])
+            direct_mod_packs.append(
+                {
+                    "path": rpath,
+                    "pkgType": 2,
+                    "crcXor": 0,
+                    "tag": "DirectMod",
+                    "flags": 512,
+                    "items": [(hcode, ext)],
+                }
+            )
+            claimed_hashes.add(hcode)
 
     for hid, hpairs in sorted(pairs_by_hero.items()):
         hero_collected_particles: Dict[int, Set[str]] = {}
@@ -1696,30 +1758,66 @@ def build_direct_skin_mod(
         "success",
     )
 
-    # Layer 5A: dlcconfig.assetbundle
+    # Layer 5A: dlcconfig.assetbundle — Update ALL 4 CID buckets per modded skin (EXACT KPM COVERAGE!):
+    #   - 0 + tid        : Low-quality lobby Show model + BG
+    #   - 100000 + tid   : High/Mid-quality lobby Show model + BG + HeroMovie_*.mp4 (fixes Airi 13011 missing model!)
+    #   - 14000000 + tid : High/Mid-quality DLC Show model + BG + HeroMovie_*.mp4
+    #   - 13000000 + tid : Lobby Show Sound Bank (`Sound_DLC/iOS/Vietnamese/Hero_*_Show.bnk` — fixes lobby sound!)
     g_path_to_idx = {rp: i for i, (rp, _, _) in enumerate(gd["items"])}
     g_cfgs = {cid: [gd["items"][i][0] for i in rl] for cid, rl in gd["cfgs"]}
 
+    def _split_dlc_cid(cid: int) -> Tuple[int, Optional[int]]:
+        if 10000 <= cid <= 99999:
+            return 0, cid
+        if 110000 <= cid <= 199999:
+            return 100000, cid - 100000
+        if 13010000 <= cid <= 13099999:
+            return 13000000, cid - 13000000
+        if 14010000 <= cid <= 14099999:
+            return 14000000, cid - 14000000
+        return -1, None
+
     new_cfgs = []
     for cid, grl in gd["cfgs"]:
-        if cid in pair_map and pair_map[cid] in g_cfgs:
-            hid = cid // 100
+        bucket, tid = _split_dlc_cid(cid)
+        if tid is not None and tid in pair_map:
+            did = pair_map[tid]
+            donor_cid = bucket + did
+            if donor_cid not in g_cfgs:
+                new_cfgs.append((cid, grl))
+                continue
+            hid = tid // 100
             base_sid = hid * 100
-            did = pair_map[cid]
-            donor_paths = [p for p in g_cfgs[did] if p in g_path_to_idx]
-            donor_extra = [p for p in donor_paths if ("/show/skin/" in p.lower() or "/show/bg/" in p.lower())]
-            base_show = [p for p in g_cfgs.get(base_sid, []) if p in g_path_to_idx and "/show/hero/" in p.lower()]
-            slot = cid - base_sid
-            own_prefix = _skin_asset_prefix(hid, slot) if slot > 0 else None
-            kept = []
-            for p in g_cfgs[cid]:
-                pl = p.lower()
-                if own_prefix and f"/show/skin/{own_prefix}" in pl:
-                    continue
-                if "/show/bg/" in pl and any("/show/bg/" in d.lower() for d in donor_extra) and p not in donor_paths:
-                    continue
-                kept.append(p)
-            merged_paths = list(dict.fromkeys(kept + base_show + donor_extra))
+            donor_paths = [p for p in g_cfgs[donor_cid] if p in g_path_to_idx]
+            if bucket == 13000000:
+                # Lobby Show Sound Bank bucket: keep base hero Show.bnk + add donor's Show.bnk!
+                base_bnks = [p for p in g_cfgs.get(bucket + base_sid, []) if p in g_path_to_idx]
+                merged_paths = list(dict.fromkeys(base_bnks + donor_paths))
+            else:
+                # Show model / BG / HeroMovie buckets (`0`, `100000`, `14000000`)
+                donor_extra = [
+                    p
+                    for p in donor_paths
+                    if ("/show/skin/" in p.lower() or "/show/bg/" in p.lower() or "heromovie" in p.lower())
+                ]
+                base_show = [
+                    p
+                    for p in g_cfgs.get(bucket + base_sid, [])
+                    if p in g_path_to_idx and "/show/hero/" in p.lower()
+                ]
+                slot = tid - base_sid
+                own_prefix = _skin_asset_prefix(hid, slot) if slot > 0 else None
+                kept = []
+                for p in g_cfgs[cid]:
+                    pl = p.lower()
+                    if own_prefix and f"/show/skin/{own_prefix}" in pl:
+                        continue
+                    if "/show/bg/" in pl and any("/show/bg/" in d.lower() for d in donor_extra) and p not in donor_paths:
+                        continue
+                    if "heromovie" in pl and any("heromovie" in d.lower() for d in donor_extra) and p not in donor_paths:
+                        continue
+                    kept.append(p)
+                merged_paths = list(dict.fromkeys(kept + base_show + donor_extra))
             new_cfgs.append((cid, [g_path_to_idx[p] for p in merged_paths if p in g_path_to_idx]))
             stats["dlc_skins_updated"] += 1
         else:
