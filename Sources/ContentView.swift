@@ -9,7 +9,7 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            Color(red: 0.027, green: 0.039, blue: 0.071).ignoresSafeArea()
+            Color(red: 0.039, green: 0.043, blue: 0.059).ignoresSafeArea()
 
             if let url = serverURL {
                 ModWebView(url: url) { fileURL in
@@ -53,7 +53,7 @@ struct ContentView: View {
             } else {
                 VStack(spacing: 16) {
                     ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: Color(red: 0.39, green: 0.40, blue: 0.95)))
+                        .progressViewStyle(CircularProgressViewStyle(tint: Color(red: 0.176, green: 0.831, blue: 0.655)))
                         .scaleEffect(1.4)
                     Text("AoV Mod Skin Porter")
                         .font(.title3.bold())
