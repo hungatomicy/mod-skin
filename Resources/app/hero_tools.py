@@ -442,7 +442,9 @@ def list_heroes(goc_root: str, mod_root: Optional[str] = None) -> Dict[str, Any]
             if not official_skins_map.get(sid, {}).get("unreleased", False)
             and (sid == hid * 100 or bool(official_skins_map.get(sid, {}).get("name")))
         ]
-        non_default_released = [sid for sid in released_skins if sid > hid * 100]
+        non_default_released = [sid for sid in released_skins if sid > hid * 100 and (sid % 100) < 33]
+        if not non_default_released:
+            non_default_released = [sid for sid in released_skins if sid > hid * 100]
         newest_skin_id = non_default_released[-1] if non_default_released else None
         disp_name, slug = _hero_display(hid, codename)
         off_hn = official_hero_names.get(hid, "")

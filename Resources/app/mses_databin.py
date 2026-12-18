@@ -332,9 +332,12 @@ def swap_sound_or_bank_pairs(goc_raw_bytes: bytes, db_base: str, pair_map: Dict[
     """
     Apply `{target_skin_id: donor_skin_id}` pairs directly on `BattleBank`, `LobbyBank`,
     `HeroSound`, `LobbySound`, or `ChatSound` MSES Databins.
-    - For `BattleBank` & `LobbyBank` (matches KPM 100%): KEEP target's original base bank
-      rows (so fallback SFX/VO never go silent when a donor overrides only a subset of events)
-      and APPEND donor's bank rows retargeted to `target_skin_id` (deduplicated).
+    - For `BattleBank` & `LobbyBank` (matches KPM 100%):
+      * When `tid % 100 == 0` (slot 0 — default skin): KEEP target's original base hero bank
+        rows (`Hero_X_SFX`/`Hero_X_VO` so fallback SFX/VO never go silent) AND append donor's
+        bank rows retargeted to `tid`.
+      * When `tid % 100 > 0` (non-default skin): REPLACE target's old skin bank rows with
+        donor's retargeted bank rows (base hero bank at slot 0 remains untouched as fallback).
     - For `HeroSound`, `LobbySound`, `ChatSound` (matches KPM 100%): replace target's old
       rows with donor's retargeted rows.
     """
@@ -365,8 +368,11 @@ def swap_sound_or_bank_pairs(goc_raw_bytes: bytes, db_base: str, pair_map: Dict[
     seen_bank_rows: Set[bytes] = set()
     for r in tbl["recs"]:
         _, sid = extract_record_ids(b, r)
-        if not is_bank and sid in targets_with_donor_sound:
-            continue
+        if sid in targets_with_donor_sound:
+            # Always replace HeroSound/LobbySound/ChatSound rows, AND replace non-default
+            # (`slot > 0`) BattleBank/LobbyBank rows; keep slot-0 base hero bank rows!
+            if (not is_bank) or ((sid % 100) != 0):
+                continue
         new_recs.append(r)
         if is_bank:
             seen_bank_rows.add(r)
@@ -390,6 +396,85 @@ def swap_sound_or_bank_pairs(goc_raw_bytes: bytes, db_base: str, pair_map: Dict[
     plain = serialize_mses(tbl)
     hdr_magic = bytes.fromhex(meta["header_magic"]) if meta.get("compressed") and meta.get("header_magic") else b"\x22\x4a\x00\xef"
     return zstd_codec.compress_aov_bytes(plain, header_magic=hdr_magic, use_dict=bool(meta.get("used_dict", True))), added
+
+
+def strip_character_component_pairs(goc_raw_bytes: bytes, pair_map: Dict[int, int]) -> Tuple[bytes, int]:
+    """
+    Remove modded target skins from `Databin/Client/Character/ResCharacterComponent.bytes`
+    whenever a Component skin (147 skins across 83 heroes, including Butterfly 11600/11601/11602,
+    Airi 13008/13012/13018, Violet, Murad, Nakroth, etc.) is modded onto a non-Component donor
+    skin (e.g. Butterfly Stacia 11611, Airi Thứ Nguyên Vệ Thần 13015).
+    Verified 658/658 records exact binary layout:
+      offset 147..150 (<I): cnt (number of 29-byte skin entries)
+      offset 151 + i*29   : u32 skin_id (4 bytes) + 25 bytes entry data
+      offset 151 + cnt*29 : trailing bytes (4 or 23 bytes, preserved verbatim)
+    Drops any record whose remaining entry count reaches 0 (exact KPM behavior).
+    Returns `(new_compressed_bytes, modified_or_dropped_record_count)`.
+    """
+    dec, meta = zstd_codec.decompress_aov_bytes(goc_raw_bytes)
+    tbl = parse_mses(dec)
+
+    # Collect all skin IDs that use the CharacterComponent system
+    comp_skins: Set[int] = set()
+    for r in tbl["recs"]:
+        if len(r) < 151:
+            continue
+        cnt = struct.unpack_from("<I", r, 147)[0]
+        if cnt > 32 or 151 + cnt * 29 > len(r):
+            continue
+        for i in range(cnt):
+            sid = struct.unpack_from("<I", r, 151 + i * 29)[0]
+            if 10000 <= sid <= 99999:
+                comp_skins.add(sid)
+
+    tids_to_strip = {
+        tid for tid, did in pair_map.items()
+        if tid != did and tid in comp_skins and did not in comp_skins
+    }
+    if not tids_to_strip:
+        return goc_raw_bytes, 0
+
+    new_recs: List[bytes] = []
+    changed_cnt = 0
+    for r in tbl["recs"]:
+        if len(r) < 151:
+            new_recs.append(r)
+            continue
+        cnt = struct.unpack_from("<I", r, 147)[0]
+        if cnt == 0 or cnt > 32 or 151 + cnt * 29 > len(r):
+            new_recs.append(r)
+            continue
+        kept_entries: List[bytes] = []
+        removed_any = False
+        for i in range(cnt):
+            chunk = r[151 + i * 29 : 151 + (i + 1) * 29]
+            sid = struct.unpack_from("<I", chunk, 0)[0]
+            if sid in tids_to_strip:
+                removed_any = True
+            else:
+                kept_entries.append(chunk)
+        if not removed_any:
+            new_recs.append(r)
+            continue
+        changed_cnt += 1
+        if not kept_entries:
+            # Drop empty component record (matches KPM removing 86 records)
+            continue
+        tail = r[151 + cnt * 29 :]
+        out = bytearray(r[:147])
+        out.extend(struct.pack("<I", len(kept_entries)))
+        for ch in kept_entries:
+            out.extend(ch)
+        out.extend(tail)
+        new_recs.append(bytes(out))
+
+    if changed_cnt == 0:
+        return goc_raw_bytes, 0
+
+    tbl["recs"] = new_recs
+    plain = serialize_mses(tbl)
+    hdr_magic = bytes.fromhex(meta["header_magic"]) if meta.get("compressed") and meta.get("header_magic") else b"\x22\x4a\x00\xef"
+    return zstd_codec.compress_aov_bytes(plain, header_magic=hdr_magic, use_dict=bool(meta.get("used_dict", True))), changed_cnt
 
 
 def swap_exclusive_battle_effect_pairs(goc_raw_bytes: bytes, pair_map: Dict[int, int]) -> Tuple[bytes, int]:

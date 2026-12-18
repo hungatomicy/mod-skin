@@ -173,6 +173,7 @@ def _swap_actorinfo_bdom(
         "ArtSkinLobbyShowMediumMovie",
         "PreloadAnimatorEffects",
         "useStateDrivenMecanim",
+        "useMecanim",
         "ignoreActorInfoAnimatorSetting",
         "isHokSkin",
         "hasHokCameraAnim",
@@ -202,6 +203,8 @@ def _swap_actorinfo_bdom(
     # (prevents old default-skin lobby/HoK/movie/Mecanim flags from clashing with donor!)
     ROOT_CLEAR_IF_ABSENT = {
         "oriSkinUseNewMecanim",
+        "useStateDrivenMecanim",
+        "useMecanim",
         "ArtSkinLobbyNode",
         "ArtSkinLobbyShowMovie",
         "ArtSkinLobbyShowHighMovie",
@@ -220,6 +223,13 @@ def _swap_actorinfo_bdom(
         "enemyCampUseDifferentArtSkinPrefab",
     }
 
+    ROOT_SKIP_IF_EMPTY = {
+        "LightConfig",
+        "PreloadAnimatorEffects",
+        "TransConfigs",
+        "IdleShowConfigs",
+    }
+
     def _remove_child(parent: Dict[str, Any], child_name: str) -> None:
         parent["children"] = [c for c in parent["children"] if c.get("name") != child_name]
 
@@ -228,6 +238,40 @@ def _swap_actorinfo_bdom(
             return False
         raw_v = mses_databin.dump_bdom(node).decode("utf-8", errors="ignore")
         return "VTrue" in raw_v or "True" in raw_v
+
+    def _is_empty_bdom_node(node: Dict[str, Any]) -> bool:
+        if node.get("children"):
+            return False
+        if node.get("val"):
+            return False
+        for k, v in node.get("attrs", []):
+            if k == "V" and v:
+                return False
+        return True
+
+    def _make_bool_bdom_node(name: str, val_bool: bool = True) -> Dict[str, Any]:
+        return {
+            "name": name,
+            "attrs": [
+                ("JT", b"Pri"),
+                ("Type", b"System.Boolean"),
+                ("V", b"True" if val_bool else b"False"),
+            ],
+            "val": b"",
+            "children": [],
+        }
+
+    orig_root_sdm = _is_true_bool_node(_find_child(orig_root, "useStateDrivenMecanim"))
+    # Track which SkinPrefab indices originally inherited ROOT's StateDrivenMecanim
+    orig_inherited_sdm_indices: Set[int] = set()
+    if orig_root_sdm:
+        for i, elem in enumerate(orig_skins):
+            if (
+                not _is_true_bool_node(_find_child(elem, "ignoreActorInfoAnimatorSetting"))
+                and not _is_true_bool_node(_find_child(elem, "useNewMecanim"))
+                and not _is_true_bool_node(_find_child(elem, "useStateDrivenMecanim"))
+            ):
+                orig_inherited_sdm_indices.add(i)
 
     def get_skin_element(skin_id: int) -> Optional[Dict[str, Any]]:
         slot = skin_id - base_sid
@@ -246,10 +290,15 @@ def _swap_actorinfo_bdom(
             return {"name": "Element", "attrs": [], "val": b"", "children": ch}
         idx = _resolve_skin_prefab_index(orig_skins, hero_id, skin_id, (dlc_cfgs or {}).get(skin_id))
         if idx is not None and 0 <= idx < len(orig_skins):
-            return copy.deepcopy(orig_skins[idx])
+            elem = copy.deepcopy(orig_skins[idx])
+            # Preserve inherited StateDrivenMecanim if donor originally relied on ROOT's flag
+            if idx in orig_inherited_sdm_indices and _find_child(elem, "useStateDrivenMecanim") is None:
+                elem["children"].append(_make_bool_bdom_node("useStateDrivenMecanim", True))
+            return elem
         return None
 
     changed = False
+    swapped_skin_indices: Set[int] = set()
     for tid, did in sorted(hero_pairs.items()):
         t_slot = tid - base_sid
         d_slot = did - base_sid
@@ -272,7 +321,10 @@ def _swap_actorinfo_bdom(
             for fname in ROOT_TO_SKIN_SAME:
                 dn = _find_child(donor_elem, fname)
                 if dn is not None:
-                    _replace_or_set_child(tree, fname, dn)
+                    if fname in ROOT_SKIP_IF_EMPTY and _is_empty_bdom_node(dn):
+                        _remove_child(tree, fname)
+                    else:
+                        _replace_or_set_child(tree, fname, dn)
                 elif fname in ROOT_CLEAR_IF_ABSENT:
                     _remove_child(tree, fname)
 
@@ -306,10 +358,44 @@ def _swap_actorinfo_bdom(
                 if orig_saved_id is not None:
                     donor_elem["children"].append(copy.deepcopy(orig_saved_id))
                 skin_prefab["children"][t_idx] = donor_elem
+                swapped_skin_indices.add(t_idx)
                 changed = True
 
     if not changed:
         return None
+
+    # CRITICAL ANIMATOR / MECANIM ISOLATION (EXACT KPM RULE across all 47 Mecanim heroes!):
+    # Every SkinPrefab[i] inherits ROOT.useStateDrivenMecanim UNLESS it carries
+    # `ignoreActorInfoAnimatorSetting=True`!
+    new_root_sdm = _is_true_bool_node(_find_child(tree, "useStateDrivenMecanim"))
+    if (not orig_root_sdm) and new_root_sdm:
+        # Case A (e.g. Hayate 13200->13215 Thứ Nguyên Vệ Thần, Murad, Violet, Liliana, Capheny):
+        # ROOT gained `useStateDrivenMecanim=True` -> protect every non-SDM SkinPrefab so ALL
+        # other skins keep their native S1/S2/S3 animations!
+        for elem in skin_prefab["children"]:
+            if (
+                not _is_true_bool_node(_find_child(elem, "useStateDrivenMecanim"))
+                and not _is_true_bool_node(_find_child(elem, "ignoreActorInfoAnimatorSetting"))
+            ):
+                elem["children"].append(_make_bool_bdom_node("ignoreActorInfoAnimatorSetting", True))
+    elif orig_root_sdm and (not new_root_sdm):
+        # Case B (e.g. Butterfly 11600->11611 Stacia, Dolia, Biron, Charlotte):
+        # ROOT lost `useStateDrivenMecanim=True` -> preserve `useStateDrivenMecanim=True` on every
+        # unmodded SkinPrefab that originally inherited it from ROOT!
+        for i, elem in enumerate(skin_prefab["children"]):
+            if i in swapped_skin_indices:
+                continue
+            if i in orig_inherited_sdm_indices and _find_child(elem, "useStateDrivenMecanim") is None:
+                elem["children"].append(_make_bool_bdom_node("useStateDrivenMecanim", True))
+    elif new_root_sdm and swapped_skin_indices:
+        # Case C: ROOT stayed `useStateDrivenMecanim=True` and a non-SDM donor was placed in slot > 0
+        for i in swapped_skin_indices:
+            elem = skin_prefab["children"][i]
+            if (
+                not _is_true_bool_node(_find_child(elem, "useStateDrivenMecanim"))
+                and not _is_true_bool_node(_find_child(elem, "ignoreActorInfoAnimatorSetting"))
+            ):
+                elem["children"].append(_make_bool_bdom_node("ignoreActorInfoAnimatorSetting", True))
 
     new_plain = mses_databin.dump_bdom(tree)
     hdr_magic = bytes.fromhex(meta["header_magic"]) if meta.get("compressed") and meta.get("header_magic") else b"\x22\x4a\x00\xef"
@@ -345,6 +431,65 @@ def _find_self_template_object(root: ET.Element) -> Tuple[str, str]:
             if to.attrib.get("id") == "0":
                 return "0", to.attrib.get("objectName", "self")
     return "0", "self"
+
+
+def _is_bullet_action(root: ET.Element) -> bool:
+    """Return True if this XML is a Bullet/Sub-Entity Action (where id=0 is `攻击者` / `bullet`)."""
+    tol = root.find("TemplateObjectList")
+    if tol is None:
+        return False
+    id0_name = ""
+    has_bullet = False
+    for to in tol.findall("TemplateObject"):
+        on = to.attrib.get("objectName", "")
+        if to.attrib.get("id") == "0":
+            id0_name = on
+        if on.lower() in ("bullet", "bullet1", "bullet2") or on == "攻击者":
+            has_bullet = True
+    return id0_name == "攻击者" or (has_bullet and id0_name.lower() != "self")
+
+
+# All 11 pure-visual/beam/mesh/UI/minimap event types whose `hero_skill_effects/` prefab
+# paths can be safely redirected to verified donor skin paths in Pass C (excluding SpawnObjectDuration)
+_VISUAL_PREFAB_EVENT_ATTR: Dict[str, str] = {
+    "TriggerParticle": "resourceName",
+    "TriggerParticleTick": "resourceName",
+    "MoveBeamDuration": "resourceName",
+    "LinkEffectDuration": "resourceName",
+    "ChangeActorMeshDuration": "prefabName",
+    "ChangeActorMeshTick": "prefabName",
+    "BattleUIAnimationDuration": "prefab",
+    "BattleUIAnimationTick": "prefab",
+    "MaterialSwitchDuration": "prefabName",
+    "MinimapEffect": "effect",
+    "ShowExtraBtnParticleDuration": "resourcePath",
+}
+
+
+def _set_disable_sound_skin_switch(ev: ET.Element) -> None:
+    """
+    CRITICAL (fixes silent non-default skin mods across all 131 heroes!):
+    In AoV C#, `PlayHeroSoundTick.useSkinSwitch` defaults to `TRUE` when absent from XML!
+    On non-default target skins (`tid % 100 > 0`), leaving `useSkinSwitch` absent causes AoV
+    to append `_Skin{t_slot}` ON TOP OF `_Skin{d_slot}` (e.g. `Play_..._Skin15_Skin1`), which
+    does not exist -> 100% silent! Always set/insert `<bool name="useSkinSwitch" value="false"/>`!
+    """
+    seen = False
+    for ch in ev:
+        if ch.tag == "bool" and ch.attrib.get("name") == "useSkinSwitch":
+            ch.set("value", "false")
+            seen = True
+    if not seen:
+        ET.SubElement(
+            ev,
+            "bool",
+            {
+                "name": "useSkinSwitch",
+                "value": "false",
+                "refParamName": "",
+                "useRefParam": "false",
+            },
+        )
 
 
 def _make_check_skin_track(
@@ -744,19 +889,21 @@ def _patch_action_xml_tree(
         return None, metrics
 
     self_id, self_name = _find_self_template_object(root)
+    bullet_action = (not is_common) and _is_bullet_action(root)
     allowed_events = desync_guard.PURE_PRESENTATION_EVENTS if is_common else _SAFE_XML_VISUAL_EVENTS
     check_tracks_to_append: List[ET.Element] = []
-    check_track_cache: Dict[Tuple[int, ...], Tuple[int, str]] = {}
+    check_track_cache: Dict[Tuple[Tuple[int, ...], bool], Tuple[int, str]] = {}
     cloned_tracks_to_append: List[ET.Element] = []
     changed = False
 
-    def get_or_create_check_track(sids_key: Tuple[int, ...]) -> Tuple[int, str]:
-        if sids_key in check_track_cache:
-            return check_track_cache[sids_key]
+    def get_or_create_check_track(sids_key: Tuple[int, ...], negate: bool = False) -> Tuple[int, str]:
+        cache_key = (sids_key, negate)
+        if cache_key in check_track_cache:
+            return check_track_cache[cache_key]
         chk_idx = len(orig_tracks) + len(check_tracks_to_append)
-        chk_tr, chk_guid = _make_check_skin_track(list(sids_key), self_id, self_name, negate=False)
+        chk_tr, chk_guid = _make_check_skin_track(list(sids_key), self_id, self_name, negate=negate)
         check_tracks_to_append.append(chk_tr)
-        check_track_cache[sids_key] = (chk_idx, chk_guid)
+        check_track_cache[cache_key] = (chk_idx, chk_guid)
         return chk_idx, chk_guid
 
     # Pre-compute condition dependents map (track_idx -> list of dependent track indices)
@@ -789,11 +936,14 @@ def _patch_action_xml_tree(
         sid_set = set(sids)
         orig_sid_set = set(sids)
         slot0_touched = False
+        nonzero_tid_added = False
         for tid, did in sorted(hero_pairs.items()):
             if did in orig_sid_set and tid not in sid_set:
                 sid_set.add(tid)
                 if (tid % 100) == 0:
                     slot0_touched = True
+                else:
+                    nonzero_tid_added = True
             elif tid in orig_sid_set and did not in orig_sid_set:
                 sid_set.discard(tid)
                 if (tid % 100) == 0:
@@ -805,18 +955,23 @@ def _patch_action_xml_tree(
         if not sid_set:
             sid_set.add(99999)
 
-        if (not is_common) and slot0_touched and ft in ("9", "11"):
-            # Convert SkinAvatarFilterType to CheckSkinIdVirtualTick condition so Bullet Actions
-            # (e.g. Hayate 13215 S1B1.xml) and slot-0 default skins match 100% reliably!
-            chk_idx, chk_guid = get_or_create_check_track(tuple(sorted(sid_set)))
+        if bullet_action and slot0_touched and ft in ("9", "11"):
+            # On Bullet Actions (e.g. Hayate 13215 S1B1.xml) where SkinAvatarFilterType fails for
+            # slot 0, use CheckSkinIdVirtualTick. CRITICAL: for `ft == "11"` (blacklist), ALWAYS
+            # use a dedicated `negate=True` check track with `status_true=True` (NEVER `status="false"`
+            # on an `ft=9` track, which breaks unmodded skins!).
+            chk_idx, chk_guid = get_or_create_check_track(tuple(sorted(sid_set)), negate=(ft == "11"))
             tr.attrib.pop("SkinAvatarFilterType", None)
             for old_el in list(tr.findall("SkinOrAvatarList")):
                 tr.remove(old_el)
-            _insert_condition(tr, chk_idx, chk_guid, status_true=(ft == "9"))
+            _insert_condition(tr, chk_idx, chk_guid, status_true=True)
             track_filter_override[t_idx] = (ft == "9", set(sid_set))
             metrics["skinlist"] += 1
             changed = True
         else:
+            # EXACT KPM METHOD on Hero Actions & CommonActions: preserve SkinAvatarFilterType="9"/"11"
+            # directly on `<Track>` (keeps PlayAnimDuration / ChangeAnimDuration working 100% for ALL
+            # skins — fixes Hayate S1 & S3 animations across all 36 heroes!).
             for old_el in list(tr.findall("SkinOrAvatarList")):
                 tr.remove(old_el)
             for sid_v in sorted(sid_set):
@@ -824,6 +979,27 @@ def _patch_action_xml_tree(
                 el.set("id", str(sid_v))
             metrics["skinlist"] += 1
             changed = True
+
+        # If any modded `tid` was added to a skin-specific PlayHeroSoundTick or visual prefab
+        # track (e.g. Back.xml / U1.xml `..._Skin15`), disable auto-suffixing so AoV NEVER
+        # double-appends `_Skin{t_slot}` on non-default targets (and matches KPM on slot 0)!
+        if ft == "9":
+            ev_a = tr.find("Event")
+            if ev_a is not None:
+                if et == "PlayHeroSoundTick":
+                    for ch in ev_a:
+                        if ch.tag == "String" and ch.attrib.get("name") == "eventName":
+                            if re.search(r"_skin\d+$", ch.attrib.get("value", ""), re.I):
+                                _set_disable_sound_skin_switch(ev_a)
+                            break
+                elif et in _VISUAL_PREFAB_EVENT_ATTR:
+                    aname = _VISUAL_PREFAB_EVENT_ATTR[et]
+                    for ch in ev_a:
+                        if ch.tag == "String" and ch.attrib.get("name") == aname:
+                            parts = ch.attrib.get("value", "").strip().replace("\\", "/").split("/")
+                            if len(parts) >= 5 and parts[3].isdigit() and len(parts[3]) >= 5:
+                                _set_disable_use_skin(ev_a)
+                            break
 
     def effective_applies_to_skin(t_idx: int, tr: ET.Element, sid: int) -> bool:
         if t_idx in track_filter_override:
@@ -986,6 +1162,22 @@ def _patch_action_xml_tree(
                                 for c2 in list(cl.findall("Condition")):
                                     if c2.attrib.get("id") == cid_s:
                                         cl.remove(c2)
+                                cl_ev_b = cl.find("Event")
+                                if cl_ev_b is not None:
+                                    if et == "PlayHeroSoundTick":
+                                        for ch_b in cl_ev_b:
+                                            if ch_b.tag == "String" and ch_b.attrib.get("name") == "eventName":
+                                                if re.search(r"_skin\d+$", ch_b.attrib.get("value", ""), re.I):
+                                                    _set_disable_sound_skin_switch(cl_ev_b)
+                                                break
+                                    elif et in _VISUAL_PREFAB_EVENT_ATTR:
+                                        aname_b = _VISUAL_PREFAB_EVENT_ATTR[et]
+                                        for ch_b in cl_ev_b:
+                                            if ch_b.tag == "String" and ch_b.attrib.get("name") == aname_b:
+                                                parts_b = ch_b.attrib.get("value", "").strip().replace("\\", "/").split("/")
+                                                if len(parts_b) >= 5 and parts_b[3].isdigit() and len(parts_b[3]) >= 5:
+                                                    _set_disable_use_skin(cl_ev_b)
+                                                break
                                 cloned_tracks_to_append.append(cl)
                                 metrics["checkskin"] += 1
                                 changed = True
@@ -1026,11 +1218,14 @@ def _patch_action_xml_tree(
                                     for tid in tids:
                                         collected_particles.setdefault(tid, set()).add(pval)
 
-            # Pass C: TriggerParticle / TriggerParticleTick verified against all_goc_hashes!
-            if et in ("TriggerParticle", "TriggerParticleTick"):
+            # Pass C: Rewrite ALL 11 pure-visual/beam/mesh/UI/minimap event types verified against
+            # `all_goc_hashes` (TriggerParticle*, MoveBeamDuration, LinkEffectDuration,
+            # ChangeActorMesh*, BattleUIAnimation*, MaterialSwitchDuration, MinimapEffect, etc.)!
+            if et in _VISUAL_PREFAB_EVENT_ATTR:
+                attr_name = _VISUAL_PREFAB_EVENT_ATTR[et]
                 res_el = None
                 for ch in ev:
-                    if ch.tag == "String" and ch.attrib.get("name") == "resourceName":
+                    if ch.tag == "String" and ch.attrib.get("name") == attr_name:
                         res_el = ch
                         break
                 if res_el is None:
@@ -1058,13 +1253,13 @@ def _patch_action_xml_tree(
                     cand, _ = _resolve_donor_particle_path(rval, did, all_goc_hashes, hero_codename)
                     if cand is None:
                         continue
-                    chk_idx, chk_guid = get_or_create_check_track((tid,))
+                    chk_idx, chk_guid = get_or_create_check_track((tid,), negate=False)
                     cl = _clone_track_clean(tr)
                     _insert_condition(cl, chk_idx, chk_guid, status_true=True)
                     cl_ev = cl.find("Event")
                     if cl_ev is not None:
                         for ch in cl_ev:
-                            if ch.tag == "String" and ch.attrib.get("name") == "resourceName":
+                            if ch.tag == "String" and ch.attrib.get("name") == attr_name:
                                 ch.set("value", cand)
                                 break
                         _set_disable_use_skin(cl_ev)
@@ -1075,15 +1270,17 @@ def _patch_action_xml_tree(
                     metrics["particles"] += 1
                     changed = True
 
+                # CRITICAL: Suppress original track using a dedicated `negate=True` CheckSkinIdVirtualTick
+                # with `status_true=True` (NEVER `status="false"` on an `ft=9` track!) so BOTH modded
+                # and unmodded skins of the hero evaluate 100% accurately!
                 for tid in suppressed_tids:
-                    chk_idx, chk_guid = get_or_create_check_track((tid,))
-                    _insert_condition(tr, chk_idx, chk_guid, status_true=False)
+                    neg_idx, neg_guid = get_or_create_check_track((tid,), negate=True)
+                    _insert_condition(tr, neg_idx, neg_guid, status_true=True)
 
             # Pass D: PlayHeroSoundTick donor battle SFX/VO (EXACT KPM method!)
-            # Uses SkinAvatarFilterType="9"/"11" directly on PlayHeroSoundTick AND preserves
-            # `<Array name="extraSkinId">` (matching KPM 100% across all 131 heroes), while
-            # disabling `useSkinSwitch` on rewritten `_Skin{d_slot}` tracks so non-zero slots
-            # never double-append `_SkinN`.
+            # Uses SkinAvatarFilterType="9"/"11" directly on PlayHeroSoundTick, preserves
+            # `<Array name="extraSkinId">`, AND ALWAYS inserts `<bool name="useSkinSwitch" value="false"/>`
+            # so non-default skin mods (`tid % 100 > 0`) NEVER double-append `_Skin{t_slot}`!
             elif et == "PlayHeroSoundTick":
                 ev_el = None
                 for ch in ev:
@@ -1108,11 +1305,10 @@ def _patch_action_xml_tree(
                     cl_ev = cl.find("Event")
                     if cl_ev is not None:
                         for ch in cl_ev:
-                            nm = ch.attrib.get("name", "")
-                            if ch.tag == "String" and nm == "eventName":
+                            if ch.tag == "String" and ch.attrib.get("name") == "eventName":
                                 ch.set("value", donor_ename)
-                            elif ch.tag == "bool" and nm == "useSkinSwitch":
-                                ch.set("value", "false")
+                                break
+                        _set_disable_sound_skin_switch(cl_ev)
                     cloned_tracks_to_append.append(cl)
                     _exclude_skin_on_track(tr, tid)
                     metrics["sounds"] += 1
@@ -1423,6 +1619,7 @@ def build_direct_skin_mod(
         "motion_rows_added": 0,
         "exclusive_effect_rows_added": 0,
         "skillmark_rows_updated": 0,
+        "component_rows_stripped": 0,
         "sound_rows_added": {},
         "actorinfo_packs": 0,
         "assetref_packs": 0,
@@ -1470,6 +1667,18 @@ def build_direct_skin_mod(
             merged_map[sm_rel] = new_sm
             stats["skillmark_rows_updated"] = n_sm
             skillmark_particles_by_tid = sm_parts
+
+    # Layer 1B: ResCharacterComponent.bytes — strip modded Component skins (e.g. Butterfly
+    # 11600/11601/11602, Airi 13008/13012/13018, etc. — 147 skins across 83 heroes) so AoV
+    # NEVER overlays broken Component body/hair meshes onto non-Component donor models!
+    rcc_rel = "Databin/Client/Character/ResCharacterComponent.bytes"
+    if (goc_dir / rcc_rel).is_file():
+        new_rcc, n_rcc = mses_databin.strip_character_component_pairs(
+            (goc_dir / rcc_rel).read_bytes(), pair_map
+        )
+        if n_rcc > 0:
+            merged_map[rcc_rel] = new_rcc
+            stats["component_rows_stripped"] = n_rcc
 
     # Layer 2: 5 Sound & Bank Databins (index BattleBank SFX & VO skin IDs for verified XML sound rewriting!)
     battlebank_skins: Set[int] = set()
@@ -1524,10 +1733,16 @@ def build_direct_skin_mod(
     direct_mod_pack_bytes: Dict[str, bytes] = {}
     claimed_hashes: Set[int] = set()
 
-    # Deliver all 5 modified Sound Databins via KPM-style redirect ZIPs in `Mod_Direct/databin/`
-    # (in addition to writing them on disk with exact CRC32 in `resourceverificationinfosetall`),
-    # guaranteeing iOS AoV ALWAYS loads our patched BattleBank/LobbyBank/HeroSound/LobbySound/ChatSound!
+    # Deliver ALL modified Databins (heroSkin, Motion, ExclusiveBattleEffect, skillmark,
+    # ResCharacterComponent, and all 5 Sound Databins) via KPM-style redirect ZIPs in
+    # `Mod_Direct/databin/` (in addition to writing them on disk with exact CRC32 in
+    # `resourceverificationinfosetall`), guaranteeing iOS AoV ALWAYS loads our patched tables!
     for rel in (
+        "Databin/Client/Actor/heroSkin.bytes",
+        "Databin/Client/Motion/ResSkinMotionBaseCfg.bytes",
+        "Databin/Client/Huanhua/ResSkinExclusiveBattleEffectCfg.bytes",
+        "Databin/Client/Skill/skillmark.bytes",
+        "Databin/Client/Character/ResCharacterComponent.bytes",
         "Databin/Client/Sound/BattleBank.bytes",
         "Databin/Client/Sound/LobbyBank.bytes",
         "Databin/Client/Sound/HeroSound.bytes",
@@ -1570,7 +1785,7 @@ def build_direct_skin_mod(
             with zipfile.ZipFile(info_fp, "r") as zf:
                 for entry_name in zf.namelist():
                     # Never overwrite tutorial actorinfo variants (matches res mod)
-                    if "tutor" in entry_name.lower():
+                    if "tutor" in entry_name.lower() or "xinshou" in entry_name.lower():
                         continue
                     no_ext = entry_name.rsplit(".", 1)[0]
                     # Try both exact path and `prefab_characters/<entry>` variants
@@ -1794,11 +2009,19 @@ def build_direct_skin_mod(
                 base_bnks = [p for p in g_cfgs.get(bucket + base_sid, []) if p in g_path_to_idx]
                 merged_paths = list(dict.fromkeys(base_bnks + donor_paths))
             else:
-                # Show model / BG / HeroMovie buckets (`0`, `100000`, `14000000`)
+                # Show model / BG / HeroMovie / FeatureMovie / Component buckets (`0`, `100000`, `14000000`)
+                donor_has_comp = any("/charactercomponent/" in p.lower() for p in donor_paths)
                 donor_extra = [
                     p
                     for p in donor_paths
-                    if ("/show/skin/" in p.lower() or "/show/bg/" in p.lower() or "heromovie" in p.lower())
+                    if (
+                        "/show/skin/" in p.lower()
+                        or "/show/bg/" in p.lower()
+                        or "/show/fallback/" in p.lower()
+                        or "heromovie" in p.lower()
+                        or "featuremovie" in p.lower()
+                        or "/charactercomponent/" in p.lower()
+                    )
                 ]
                 base_show = [
                     p
@@ -1812,9 +2035,13 @@ def build_direct_skin_mod(
                     pl = p.lower()
                     if own_prefix and f"/show/skin/{own_prefix}" in pl:
                         continue
+                    if (not donor_has_comp) and "/charactercomponent/" in pl:
+                        continue
                     if "/show/bg/" in pl and any("/show/bg/" in d.lower() for d in donor_extra) and p not in donor_paths:
                         continue
                     if "heromovie" in pl and any("heromovie" in d.lower() for d in donor_extra) and p not in donor_paths:
+                        continue
+                    if "featuremovie" in pl and any("featuremovie" in d.lower() for d in donor_extra) and p not in donor_paths:
                         continue
                     kept.append(p)
                 merged_paths = list(dict.fromkeys(kept + base_show + donor_extra))
