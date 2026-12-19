@@ -600,36 +600,16 @@ def _insert_condition(tr: ET.Element, cond_idx: int, cond_guid: str, status_true
     tr.insert(ins_pos, cond_el)
 
 
-def _set_disable_use_skin(ev: ET.Element, event_type: str = "") -> None:
-    """
-    Configure rewritten donor visual/particle `<Event>` attributes for 100% reliable rendering:
-      - Sets `bUseSkin="false"` / `bUseSkinAdvance="false"` / `applySkin="false"` (prevents
-        double-prefixing on `SpawnObjectDuration` / skin-aware events).
-      - On `TriggerParticle` / `TriggerParticleTick` (exact KPM method!):
-        * Forces `bAllowEmptyEffect="false"` whenever present as `"true"` — fixes Nakroth
-          `15009` (`T2_spell03*`), `15015` (`Hanxin_attack03_spell01/a`), `15013`, `15012`,
-          and all 99 `bAllowEmptyEffect="true"` tracks across 18 heroes silently aborting
-          when modded onto slot > 0 skins!
-        * Forces `bNoDynamicLod="true"` — prevents mobile Dynamic Particle LOD from
-          downgrading HD effects (Aoi Mikasa `Circle_Ninja_HD`, Billow Okarun
-          `lvmeng_attack_spell01B_HD`) to stripped `_low` prefabs!
-    """
-    is_particle = event_type in ("TriggerParticle", "TriggerParticleTick")
+def _set_disable_use_skin(ev: ET.Element) -> None:
+    """Ensure `bUseSkin="false"` and `bUseSkinAdvance="false"` on rewritten donor particle tracks."""
     seen_use_skin = False
-    seen_no_dyn_lod = False
     for ch in ev:
         nm = ch.attrib.get("name", "")
-        if ch.tag == "bool":
-            if nm in ("bUseSkin", "bUseSkinAdvance", "applySkin"):
-                ch.set("value", "false")
-                if nm == "bUseSkin":
-                    seen_use_skin = True
-            elif is_particle and nm == "bAllowEmptyEffect":
-                ch.set("value", "false")
-            elif is_particle and nm == "bNoDynamicLod":
-                ch.set("value", "true")
-                seen_no_dyn_lod = True
-    if not seen_use_skin and event_type not in ("ChangeActorMeshDuration", "ChangeActorMeshTick"):
+        if ch.tag == "bool" and nm in ("bUseSkin", "bUseSkinAdvance", "applySkin"):
+            ch.set("value", "false")
+            if nm == "bUseSkin":
+                seen_use_skin = True
+    if not seen_use_skin:
         ET.SubElement(
             ev,
             "bool",
@@ -640,17 +620,73 @@ def _set_disable_use_skin(ev: ET.Element, event_type: str = "") -> None:
                 "useRefParam": "false",
             },
         )
-    if is_particle and not seen_no_dyn_lod:
-        ET.SubElement(
-            ev,
-            "bool",
-            {
-                "name": "bNoDynamicLod",
-                "value": "true",
-                "refParamName": "",
-                "useRefParam": "false",
-            },
-        )
+
+
+# Strictly scoped targeted fixes ONLY for the 3 requested heroes (150 Nakroth, 599 Billow, 536 Aoi).
+# ZERO behavior changes for any other hero/skin!
+_TARGETED_FIX_HEROES = frozenset({150, 599, 536})
+
+
+def _set_no_dynamic_lod(ev: ET.Element) -> None:
+    """Ensure `<bool name="bNoDynamicLod" value="true" />` on targeted particle tracks (matches KPM)."""
+    for ch in ev:
+        if ch.tag == "bool" and ch.attrib.get("name") == "bNoDynamicLod":
+            ch.set("value", "true")
+            return
+    ET.SubElement(
+        ev,
+        "bool",
+        {
+            "name": "bNoDynamicLod",
+            "value": "true",
+            "refParamName": "",
+            "useRefParam": "false",
+        },
+    )
+
+
+def _disable_allow_empty_effect(ev: ET.Element) -> None:
+    """Flip `<bool name="bAllowEmptyEffect" value="true" />` -> `"false"` on cloned Nakroth donor tracks."""
+    for ch in ev:
+        if ch.tag == "bool" and ch.attrib.get("name") == "bAllowEmptyEffect":
+            if ch.attrib.get("value", "").lower() == "true":
+                ch.set("value", "false")
+
+
+def _apply_demorgan_slot0_filters(action: ET.Element, hero_id: int, hero_nz_sids: Set[int]) -> None:
+    """
+    Convert any `<Track>` whose `SkinAvatarFilterType` ("9"/"11") contains slot-0 (`hero_id * 100`)
+    into a mathematically equivalent De Morgan filter containing ONLY non-zero skin IDs:
+      - `ft="9"` (whitelist with slot-0 + nz_set) -> `ft="11"` (blacklist of `hero_nz_sids - nz_set`)
+      - `ft="11"` (blacklist with slot-0 + nz_set) -> `ft="9"` (whitelist of `hero_nz_sids - nz_set`)
+    Because official AoV `res goc` NEVER uses slot-0 IDs in `SkinOrAvatarList` (0 tracks across 131 heroes),
+    De Morgan conversion guarantees 100% reliable slot-0 matching even in Buff Actions (`S2E10`/`S2E12`/
+    `S1E40`/`S1E60`/`S1E92`) and Bullet Actions (`S1B1`) regardless of whether AoV represents slot-0 as
+    `0` or `hero_id * 100`, with ZERO leak to any unmodded skin!
+    """
+    base_sid = hero_id * 100
+    for tr in action.findall("Track"):
+        ft = tr.attrib.get("SkinAvatarFilterType", "")
+        if ft not in ("9", "11"):
+            continue
+        sids = set(_track_skin_ids(tr))
+        if base_sid not in sids:
+            continue
+        nz_sids = {s for s in sids if (s % 100) != 0 and s != 99999}
+        comp = sorted(hero_nz_sids - nz_sids)
+        for old_el in list(tr.findall("SkinOrAvatarList")):
+            tr.remove(old_el)
+        if ft == "9":
+            if not comp:
+                tr.attrib.pop("SkinAvatarFilterType", None)
+            else:
+                tr.set("SkinAvatarFilterType", "11")
+                for sid_v in comp:
+                    ET.SubElement(tr, "SkinOrAvatarList", {"id": str(sid_v)})
+        else:  # ft == "11"
+            tr.set("SkinAvatarFilterType", "9")
+            for sid_v in (comp if comp else [99999]):
+                ET.SubElement(tr, "SkinOrAvatarList", {"id": str(sid_v)})
 
 
 def _resolve_donor_particle_path(
@@ -658,16 +694,12 @@ def _resolve_donor_particle_path(
     did: int,
     all_goc_hashes: Set[int],
     hero_codename: Optional[str] = None,
-    prefer_hd: bool = True,
 ) -> Tuple[Optional[str], Optional[str]]:
     """
     Resolve a `TriggerParticle`/`TriggerParticleTick` `resourceName` to its donor skin path.
     Supports both standard 4-segment paths (`prefab_skill_effects/hero_skill_effects/<hero>/<file>`)
     and 3-segment legacy paths (`prefab_skill_effects/hero_skill_effects/<file>`, e.g. Murad S2.xml
     `Libai_attack_spell02` and Violet S1.xml).
-    When `prefer_hd=True`, prefers the verified `{cand}_HD` prefab inside the same battle skin bundle
-    when present (e.g. Aoi Mikasa `53612/Circle_Ninja_HD` with Shiganshina city stencil, Billow Okarun
-    `59903/lvmeng_attack_spell01B_HD` & `5991_LvMeng_Shak_HD`, Nakroth `15016/hanxin_attack03_spell01_HD`).
     Returns `(rewritten_donor_path, existing_skin_specific_path)`.
     """
     rlow = rval.lower()
@@ -689,11 +721,6 @@ def _resolve_donor_particle_path(
         candidates.append(f"{parts[0]}/{parts[1]}/{hero_codename}/{did}/{parts[2]}")
         candidates.append(f"{parts[0]}/{parts[1]}/{did}/{parts[2]}")
     for cand in candidates:
-        clow = cand.lower()
-        if prefer_hd and not clow.endswith(("_hd", "_mid", "_low")):
-            cand_hd = f"{cand}_HD"
-            if desync_guard.aov_hash64(cand_hd) in all_goc_hashes:
-                return cand_hd, None
         if desync_guard.aov_hash64(cand) in all_goc_hashes:
             return cand, None
     return None, None
@@ -734,11 +761,9 @@ def _rewrite_particle_in_track(
     if cand is None:
         return False
     res_el.set("value", cand)
-    _set_disable_use_skin(ev, et)
+    _set_disable_use_skin(ev)
     if collected_particles is not None:
         collected_particles.add(cand)
-        if cand.endswith("_HD"):
-            collected_particles.add(cand[:-3])
     return True
 
 
@@ -880,6 +905,9 @@ def _patch_action_xml_tree(
     hero_codename: Optional[str] = None,
     battlebank_sfx_skins: Optional[Set[int]] = None,
     battlebank_vo_skins: Optional[Set[int]] = None,
+    hero_id: Optional[int] = None,
+    xml_rel_name: Optional[str] = None,
+    hero_nz_sids: Optional[Set[int]] = None,
 ) -> Tuple[Optional[bytes], Dict[str, int]]:
     """
     Full Anti-Desync-verified Actions XML skin-effect patcher (verified across all 131 heroes,
@@ -1219,7 +1247,7 @@ def _patch_action_xml_tree(
                                             if ch_b.tag == "String" and ch_b.attrib.get("name") == aname_b:
                                                 parts_b = ch_b.attrib.get("value", "").strip().replace("\\", "/").split("/")
                                                 if len(parts_b) >= 5 and parts_b[3].isdigit() and len(parts_b[3]) >= 5:
-                                                    _set_disable_use_skin(cl_ev_b, et)
+                                                    _set_disable_use_skin(cl_ev_b)
                                                 break
                                 cloned_tracks_to_append.append(cl)
                                 metrics["checkskin"] += 1
@@ -1277,44 +1305,35 @@ def _patch_action_xml_tree(
                 if not rval.lower().startswith("prefab_skill_effects/hero_skill_effects/"):
                     continue
 
-                # Check if already pointing to a 5-digit skin subfolder (record for AssetRef preloading
-                # and ensure donor particle tracks also disable dynamic LOD / empty-effect abort!)
+                # Check if already pointing to a 5-digit skin subfolder (record for AssetRef preloading!)
                 parts = rval.split("/")
                 if len(parts) >= 5 and parts[3].isdigit() and len(parts[3]) >= 5:
-                    sid_folder = int(parts[3])
-                    matched_5dig_tids = [
-                        tid for tid, did in sorted(hero_pairs.items())
-                        if sid_folder == did or effective_applies_to_skin(t_idx, tr, tid)
-                    ]
-                    if matched_5dig_tids:
-                        if et in ("TriggerParticle", "TriggerParticleTick"):
-                            if not rval.lower().endswith(("_hd", "_mid", "_low")):
-                                rval_hd = f"{rval}_HD"
-                                if desync_guard.aov_hash64(rval_hd) in all_goc_hashes:
-                                    res_el.set("value", rval_hd)
-                                    rval = rval_hd
-                                    changed = True
-                            _set_disable_use_skin(ev, et)
-                            changed = True
-                        if collected_particles is not None:
-                            for tid in matched_5dig_tids:
+                    if collected_particles is not None:
+                        sid_folder = int(parts[3])
+                        for tid, did in sorted(hero_pairs.items()):
+                            if sid_folder == did or effective_applies_to_skin(t_idx, tr, tid):
                                 collected_particles.setdefault(tid, set()).add(rval)
-                                if rval.endswith("_HD"):
-                                    collected_particles[tid].add(rval[:-3])
                     continue
 
                 suppressed_tids: List[int] = []
                 use_check_cond = bullet_action
-                prefer_hd = et not in ("BattleUIAnimationDuration", "BattleUIAnimationTick")
                 for tid, did in sorted(hero_pairs.items()):
                     if (did % 100) == 0:
                         continue
                     if not effective_applies_to_skin(t_idx, tr, tid):
                         continue
-                    cand, _ = _resolve_donor_particle_path(
-                        rval, did, all_goc_hashes, hero_codename, prefer_hd=prefer_hd
-                    )
+                    cand, _ = _resolve_donor_particle_path(rval, did, all_goc_hashes, hero_codename)
                     if cand is None:
+                        # Scoped Nakroth (150) U1.xml fix: suppress base `hanxin_attack03_spell02`
+                        # (red default slash) when the donor skin (e.g. 15009/15015/15016/15017)
+                        # does not have a `hanxin_attack03_spell02` override.
+                        if (
+                            hero_id == 150
+                            and (xml_rel_name or "").lower().endswith("/u1.xml")
+                            and rval.lower().endswith("/hanxin_attack03_spell02")
+                        ):
+                            suppressed_tids.append(tid)
+                            changed = True
                         continue
                     if use_check_cond and (tid % 100) == 0:
                         chk_idx, chk_guid = get_or_create_check_track((tid,), negate=False)
@@ -1331,16 +1350,20 @@ def _patch_action_xml_tree(
                             if ch.tag == "String" and ch.attrib.get("name") == attr_name:
                                 ch.set("value", cand)
                                 break
-                        # Configure donor particle flags: bNoDynamicLod="true", bAllowEmptyEffect="false", bUseSkin="false"
-                        _set_disable_use_skin(cl_ev, et)
+                        # ChangeActorMeshDuration/Tick has no `bUseSkin` field in AoV C#
+                        if et not in ("ChangeActorMeshDuration", "ChangeActorMeshTick"):
+                            _set_disable_use_skin(cl_ev)
+                        # Strictly scoped fixes ONLY for heroes 150 (Nakroth), 599 (Billow), 536 (Aoi):
+                        if hero_id in _TARGETED_FIX_HEROES and et in ("TriggerParticle", "TriggerParticleTick"):
+                            _set_no_dynamic_lod(cl_ev)
+                            if hero_id == 150:
+                                _disable_allow_empty_effect(cl_ev)
                     cl_pos = len(cloned_tracks_to_append)
                     cloned_tracks_to_append.append(cl)
                     pass_c_clones_by_orig.setdefault(t_idx, []).append((cl_pos, cl.attrib.get("guid", "")))
                     suppressed_tids.append(tid)
                     if collected_particles is not None:
                         collected_particles.setdefault(tid, set()).add(cand)
-                        if cand.endswith("_HD"):
-                            collected_particles[tid].add(cand[:-3])
                     metrics["particles"] += 1
                     changed = True
 
@@ -1468,6 +1491,10 @@ def _patch_action_xml_tree(
         action.append(chk_tr)
     for cl in cloned_tracks_to_append:
         action.append(cl)
+
+    # Strictly scoped De Morgan slot-0 filter rewrite ONLY for heroes 150, 599, 536!
+    if (not is_common) and hero_id in _TARGETED_FIX_HEROES and hero_nz_sids:
+        _apply_demorgan_slot0_filters(action, hero_id, hero_nz_sids)
 
     out_bytes = ('<?xml version="1.0" encoding="utf-8"?>\r\n' + ET.tostring(root, encoding="unicode")).encode("utf-8")
 
@@ -1928,6 +1955,23 @@ def build_direct_skin_mod(
             )
             claimed_hashes.add(hcode)
 
+    # Collect known non-zero skin IDs strictly for the 3 targeted fix heroes (150, 599, 536)
+    targeted_nz_sids_by_hero: Dict[int, Set[int]] = {}
+    if any(h in _TARGETED_FIX_HEROES for h in pairs_by_hero):
+        for h_t in _TARGETED_FIX_HEROES:
+            if h_t in pairs_by_hero:
+                targeted_nz_sids_by_hero[h_t] = {h_t * 100 + s for s in range(1, 21)}
+        hs_fp_nz = goc_dir / "Databin/Client/Actor/heroSkin.bytes"
+        if hs_fp_nz.is_file():
+            try:
+                hs_dec_nz, _ = zstd_codec.decompress_aov_bytes(hs_fp_nz.read_bytes())
+                for r_nz in mses_databin.parse_mses(hs_dec_nz)["recs"]:
+                    r_hid, r_sid = mses_databin.extract_record_ids("heroskin.bytes", r_nz)
+                    if r_hid in targeted_nz_sids_by_hero and r_sid is not None and (r_sid % 100) != 0:
+                        targeted_nz_sids_by_hero[r_hid].add(r_sid)
+            except Exception:
+                pass
+
     for hid, hpairs in sorted(pairs_by_hero.items()):
         hero_collected_particles: Dict[int, Set[str]] = {}
         hero_collected_actions: Dict[int, Set[str]] = {}
@@ -2012,6 +2056,9 @@ def build_direct_skin_mod(
                         hero_codename=hero_codename,
                         battlebank_sfx_skins=battlebank_sfx_skins,
                         battlebank_vo_skins=battlebank_vo_skins,
+                        hero_id=hid if hid in _TARGETED_FIX_HEROES else None,
+                        xml_rel_name=entry_name if hid in _TARGETED_FIX_HEROES else None,
+                        hero_nz_sids=targeted_nz_sids_by_hero.get(hid),
                     )
                     if patched_bytes is not None:
                         if meta_e.get("compressed"):
@@ -2055,7 +2102,6 @@ def build_direct_skin_mod(
                     ar_fp.read_bytes(), hid, hpairs, hero_collected_particles, hero_collected_actions
                 )
                 if new_ar_b is not None:
-                    merged_map[f"AssetRefs/Hero/{hid}_AssetRef.bytes"] = new_ar_b
                     bname = f"{hid}_assetref.bytes"
                     rpath = f"Mod_Direct/hero_{hid}/{bname}.zip"
                     direct_mod_pack_bytes[rpath] = _make_single_entry_zip_bytes(bname, new_ar_b)
@@ -2070,6 +2116,8 @@ def build_direct_skin_mod(
                         }
                     )
                     claimed_hashes.add(ar_hcode)
+                    if hid in _TARGETED_FIX_HEROES:
+                        merged_map[f"AssetRefs/Hero/{hid}_AssetRef.bytes"] = new_ar_b
                     stats["assetref_packs"] += 1
 
     # Layer 4B: CommonActions.pkg.bytes (Recall Back.xml, HasteE1.xml, Born.xml, Dance.xml — pure visual tracks ONLY!)
@@ -2223,6 +2271,32 @@ def build_direct_skin_mod(
     # Layer 5B: resourcepackerinfosetall.assetbundle
     # Empty non-default target battle/skin packs (protecting any skin used as a donor!)
     donor_id_set = set(pair_map.values())
+    # Strictly scoped LOD downgrade strip ONLY for Aoi Mikasa (53612) S2 circle & Billow Okarun (59903) S1 aura:
+    # Removes ONLY `_mid` & `_low` RPIS hashes of those specific prefabs so Medium/Low quality settings fall back
+    # cleanly to the full High prefab (`Circle_Ninja` with 18-child Shiganshina city; `lvmeng_attack_spell01B` +
+    # `5991_LvMeng_Shak` + `LvMeng_buff_01` red flame aura & mask) with ZERO `_HD` mutation and ZERO effect on other skins!
+    stripped_lod_hashes: Set[int] = set()
+    if 53612 in donor_id_set:
+        for _bn in ("Circle_Ninja", "Circle_Ninja_E"):
+            for _suf in ("_mid", "_low"):
+                stripped_lod_hashes.add(
+                    desync_guard.aov_hash64(f"prefab_skill_effects/hero_skill_effects/536_Ninja/53612/{_bn}{_suf}")
+                )
+    if 59903 in donor_id_set:
+        for _bn in (
+            "lvmeng_attack_spell01A",
+            "lvmeng_attack_spell01B",
+            "lvmeng_attack_spell01E",
+            "lvmeng_attack_spell01F",
+            "lvmeng_attack_spell01G",
+            "5991_LvMeng_Shak",
+            "LvMeng_buff_01",
+        ):
+            for _suf in ("_mid", "_low"):
+                stripped_lod_hashes.add(
+                    desync_guard.aov_hash64(f"prefab_skill_effects/hero_skill_effects/599_lvmeng/59903/{_bn}{_suf}")
+                )
+
     prefixes_to_empty: List[str] = []
     for tid in sorted(pair_map.keys()):
         hid = tid // 100
@@ -2245,9 +2319,9 @@ def build_direct_skin_mod(
             kept_nonmod_packs.append(np)
             stats["emptied_battle_packs"] += 1
             continue
-        if any(h in claimed_hashes for h, _ in p["items"]):
+        if any((h in claimed_hashes or h in stripped_lod_hashes) for h, _ in p["items"]):
             np = dict(p)
-            np["items"] = [(h, ext) for (h, ext) in p["items"] if h not in claimed_hashes]
+            np["items"] = [(h, ext) for (h, ext) in p["items"] if h not in claimed_hashes and h not in stripped_lod_hashes]
             kept_nonmod_packs.append(np)
         else:
             kept_nonmod_packs.append(p)
