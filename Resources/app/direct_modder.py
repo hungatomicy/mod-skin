@@ -128,11 +128,179 @@ def _resolve_skin_prefab_index(
     return None
 
 
+# Strictly scoped EVO 1 -> EVO 5 upgrade profiles (ONLY the 5 official EVO skins;
+# ZERO changes to any non-EVO skin, ZERO gameplay/lockstep changes!).
+# Every path is verified at runtime against `all_goc_hashes` from clean `res goc`.
+_EVO5_PROFILES: Dict[int, Dict[str, Any]] = {
+    # Butterfly — Bình Minh Tận Thế (EVO 20 -> EVO 5)
+    11620: {
+        "battle_lod": [
+            "Prefab_Characters/Prefab_Hero/116_JingKe/11621_JingKe_AW5_LOD1",
+            "Prefab_Characters/Prefab_Hero/116_JingKe/11621_JingKe_AW5_LOD2",
+            "Prefab_Characters/Prefab_Hero/116_JingKe/11621_JingKe_AW5_LOD3",
+        ],
+        "show_lod": [
+            "Prefab_Characters/Prefab_Hero/116_JingKe/11621_JingKe_AW5_Show1",
+            "Prefab_Characters/Prefab_Hero/116_JingKe/11621_JingKe_AW5_Show2",
+            "Prefab_Characters/Prefab_Hero/116_JingKe/11621_JingKe_AW5_Show3",
+        ],
+        "cam": "Prefab_Characters/Prefab_Hero/116_JingKe/Awaken/11621_JingKe_AW5_Cam",
+        "movie": "Prefab_Characters/Prefab_Hero/116_JingKe/Awaken/11621_Jingke_Movie",
+        "vfx_prefix": "prefab_skill_effects/component_effects/11620/11620_5",
+        "comp_upgrade_from": "prefab_skill_effects/component_effects/11620/11620_3/",
+        "sfx_suffix": "_Skin20_AW5",
+        "vo_suffix": "_Skin20_AW5",
+        "dlc_show_bnks": [
+            "Sound_DLC/iOS/Hero_JingKe_Skin_1162005_Show.bnk",
+            "Sound_DLC/iOS/Vietnamese/Hero_JingKe_Skin_1162005_Show.bnk",
+        ],
+    },
+    # Valhein — Xạ Thần Kagutsuchi (EVO 11 -> EVO 5)
+    13311: {
+        "battle_lod": [
+            "Prefab_Characters/Prefab_Hero/133_DiRenJie/Awaken/13312_DiRenJie_04_LOD1",
+            "Prefab_Characters/Prefab_Hero/133_DiRenJie/Awaken/13312_DiRenJie_04_LOD2",
+            "Prefab_Characters/Prefab_Hero/133_DiRenJie/Awaken/13312_DiRenJie_04_LOD3",
+        ],
+        "show_lod": [
+            "Prefab_Characters/Prefab_Hero/133_DiRenJie/Awaken/13312_DiRenJie_04_Show1",
+            "Prefab_Characters/Prefab_Hero/133_DiRenJie/Awaken/13312_DiRenJie_04_Show2",
+            "Prefab_Characters/Prefab_Hero/133_DiRenJie/Awaken/13312_DiRenJie_04_Show3",
+        ],
+        "cam": "Prefab_Characters/Prefab_Hero/133_DiRenJie/Awaken/13312_DiRenJie_AW5_Cam",
+        "vfx_prefix": "prefab_skill_effects/component_effects/13311/13311_5",
+        "sfx_suffix": "_Skin11_AW2",
+        "vo_suffix": "_Skin11_AW3",
+        "dlc_show_bnks": [
+            "Sound_DLC/iOS/Vietnamese/Hero_DiRenJie_Skin_1331104_Show.bnk",
+        ],
+    },
+    # Ngộ Không — Nhóc Tì Bá Đạo (EVO 07 -> EVO 5)
+    16707: {
+        "battle_lod": [
+            "Prefab_Characters/Prefab_Hero/167_WuKong/1678_SunWuKong_AW5_LOD1",
+            "Prefab_Characters/Prefab_Hero/167_WuKong/1678_SunWuKong_AW5_LOD2",
+            "Prefab_Characters/Prefab_Hero/167_WuKong/1678_SunWuKong_AW5_LOD3",
+        ],
+        "show_lod": [
+            "Prefab_Characters/Prefab_Hero/167_WuKong/1678_SunWuKong_AW5_Show1",
+            "Prefab_Characters/Prefab_Hero/167_WuKong/1678_SunWuKong_AW5_Show2",
+            "Prefab_Characters/Prefab_Hero/167_WuKong/1678_SunWuKong_AW5_Show3",
+        ],
+        "cam": "Prefab_Characters/Prefab_Hero/167_WuKong/Awaken/1678_SunWuKong_03_Cam",
+        "movie": "Prefab_Characters/Prefab_Hero/167_Wukong/Awaken/1678_SunWuKong_03_Movie",
+        "vfx_prefix": "prefab_skill_effects/component_effects/16707/16707_5",
+        "sfx_suffix": "_Skin7_AW3",
+        "vo_suffix": "_Skin7_AW4",
+        "dlc_show_bnks": [
+            "Sound_DLC/iOS/Vietnamese/Hero_WuKong_Skin_1670704_Show.bnk",
+        ],
+    },
+    # Butterfly — Ánh Sáng / Nữ Quái EVO (EVO 33 -> EVO 5)
+    11633: {
+        "battle_lod": [
+            "Prefab_Characters/Prefab_Hero/116_JingKe/11633_JingKe_AW5_LOD1",
+            "Prefab_Characters/Prefab_Hero/116_JingKe/11633_JingKe_AW5_LOD2",
+            "Prefab_Characters/Prefab_Hero/116_JingKe/11633_JingKe_AW5_LOD3",
+        ],
+        "show_lod": [
+            "Prefab_Characters/Prefab_Hero/116_JingKe/11633_JingKe_AW5_Show1",
+            "Prefab_Characters/Prefab_Hero/116_JingKe/11633_JingKe_AW5_Show2",
+            "Prefab_Characters/Prefab_Hero/116_JingKe/11633_JingKe_AW5_Show3",
+        ],
+        "vfx_prefix": "prefab_skill_effects/component_effects/11633/11636",
+        "sfx_suffix": "_Skin4",
+        "vo_suffix": "_Skin4",
+        "dlc_show_bnks": [
+            "Sound_DLC/iOS/Vietnamese/Hero_JingKe_Skin_11604_Show.bnk",
+        ],
+    },
+    # Nakroth — Siêu Việt EVO (EVO 33 -> EVO 5)
+    15033: {
+        "battle_lod": [
+            "Prefab_Characters/Prefab_Hero/150_HanXin/15033_HanXin_AW5_LOD1",
+            "Prefab_Characters/Prefab_Hero/150_HanXin/15033_HanXin_AW5_LOD2",
+            "Prefab_Characters/Prefab_Hero/150_HanXin/15033_HanXin_AW5_LOD3",
+        ],
+        "show_lod": [
+            "Prefab_Characters/Prefab_Hero/150_HanXin/15033_HanXin_AW5_Show1",
+            "Prefab_Characters/Prefab_Hero/150_HanXin/15033_HanXin_AW5_Show2",
+            "Prefab_Characters/Prefab_Hero/150_HanXin/15033_HanXin_AW5_Show3",
+        ],
+        "vfx_prefix": "prefab_skill_effects/component_effects/15033/15037",
+        "sfx_suffix": "_Skin4",
+        "vo_suffix": "_Skin4",
+        "dlc_show_bnks": [
+            "Sound_DLC/iOS/Vietnamese/Hero_HanXin_Skin_15004_Show.bnk",
+        ],
+    },
+}
+for _evo_extra_116 in (11634, 11635, 11636, 11637, 11638):
+    _EVO5_PROFILES[_evo_extra_116] = _EVO5_PROFILES[11633]
+for _evo_extra_150 in (15034, 15035, 15036, 15037):
+    _EVO5_PROFILES[_evo_extra_150] = _EVO5_PROFILES[15033]
+
+
+def _make_str_bdom_node(name: str, val_str: str) -> Dict[str, Any]:
+    return {
+        "name": name,
+        "attrs": [
+            ("JT", b"Pri"),
+            ("Type", b"System.String"),
+            ("V", val_str.encode("utf-8")),
+        ],
+        "val": b"",
+        "children": [],
+    }
+
+
+def _make_str_array_bdom_node(name: str, values: List[str]) -> Dict[str, Any]:
+    return {
+        "name": name,
+        "attrs": [
+            ("JT", b"Arr"),
+            ("Type", b"System.String"),
+        ],
+        "val": b"",
+        "children": [_make_str_bdom_node("Element", v) for v in values],
+    }
+
+
+def _apply_evo5_to_actorinfo_elem(
+    elem: Dict[str, Any],
+    profile: Dict[str, Any],
+    all_goc_hashes: Optional[Set[int]] = None,
+) -> None:
+    """
+    Upgrade a cloned EVO donor `SkinPrefab` BinaryDOM element from EVO 1 -> EVO 5
+    (pure-visual Battle LOD, Lobby Show LOD, Lobby Camera, Lobby Movie ONLY; zero gameplay fields!).
+    Every replacement path is verified against `all_goc_hashes` when provided.
+    """
+    def _all_ok(paths: List[str]) -> bool:
+        return bool(paths) and (
+            all_goc_hashes is None or all(desync_guard.aov_hash64(p) in all_goc_hashes for p in paths)
+        )
+
+    b_lod = profile.get("battle_lod") or []
+    if _all_ok(b_lod):
+        _replace_or_set_child(elem, "ArtSkinPrefabLOD", _make_str_array_bdom_node("ArtSkinPrefabLOD", b_lod))
+    s_lod = profile.get("show_lod") or []
+    if _all_ok(s_lod):
+        _replace_or_set_child(elem, "ArtSkinLobbyShowLOD", _make_str_array_bdom_node("ArtSkinLobbyShowLOD", s_lod))
+    cam = profile.get("cam")
+    if cam and _all_ok([cam]):
+        _replace_or_set_child(elem, "ArtSkinLobbyShowCamera", _make_str_bdom_node("ArtSkinLobbyShowCamera", cam))
+    movie = profile.get("movie")
+    if movie and _all_ok([movie]):
+        _replace_or_set_child(elem, "ArtSkinLobbyShowMovie", _make_str_bdom_node("ArtSkinLobbyShowMovie", movie))
+
+
 def _swap_actorinfo_bdom(
     raw_bytes: bytes,
     hero_id: int,
     hero_pairs: Dict[int, int],
     dlc_cfgs: Optional[Dict[int, List[str]]] = None,
+    all_goc_hashes: Optional[Set[int]] = None,
 ) -> Optional[bytes]:
     """
     Swap `ArtPrefabLOD` / `SkinPrefab` entries inside a Hero `ActorInfo` BinaryDOM.
@@ -307,6 +475,9 @@ def _swap_actorinfo_bdom(
         donor_elem = get_skin_element(did)
         if donor_elem is None:
             continue
+        evo5_prof = _EVO5_PROFILES.get(did)
+        if evo5_prof is not None:
+            _apply_evo5_to_actorinfo_elem(donor_elem, evo5_prof, all_goc_hashes)
 
         if t_slot == 0:
             # 1. Copy renamed root <-> skin fields (includes ArtPrefabLOD + oriSkinUseNewMecanim!)
@@ -700,6 +871,15 @@ def _resolve_donor_particle_path(
     Returns `(rewritten_donor_path, existing_skin_specific_path)`.
     """
     rlow = rval.lower()
+    evo5_prof = _EVO5_PROFILES.get(did)
+    if evo5_prof is not None:
+        comp_from = evo5_prof.get("comp_upgrade_from")
+        vfx_pref = evo5_prof.get("vfx_prefix", "")
+        if comp_from and rlow.startswith(comp_from.lower()):
+            tail_c = rval[len(comp_from):]
+            cand_c = f"{vfx_pref}/{tail_c}"
+            if desync_guard.aov_hash64(cand_c) in all_goc_hashes:
+                return cand_c, None
     if not rlow.startswith("prefab_skill_effects/hero_skill_effects/"):
         return None, None
     parts = rval.split("/")
@@ -709,6 +889,11 @@ def _resolve_donor_particle_path(
     if (did % 100) == 0:
         return None, None
     candidates: List[str] = []
+    if evo5_prof is not None:
+        vfx_pref = evo5_prof.get("vfx_prefix", "")
+        fn_tail = "/".join(parts[3:]) if len(parts) >= 4 else (parts[2] if len(parts) == 3 else "")
+        if vfx_pref and fn_tail:
+            candidates.append(f"{vfx_pref}/{fn_tail}")
     if len(parts) >= 4:
         hero_dir = "/".join(parts[:3])
         tail = "/".join(parts[3:])
@@ -1312,12 +1497,17 @@ def _patch_action_xml_tree(
                 if res_el is None:
                     continue
                 rval = res_el.attrib.get("value", "").strip().replace("\\", "/")
-                if not rval.lower().startswith("prefab_skill_effects/hero_skill_effects/"):
+                rlow_c = rval.lower()
+                is_evo_comp = (
+                    rlow_c.startswith("prefab_skill_effects/component_effects/")
+                    and any(d in _EVO5_PROFILES for d in donor_to_targets)
+                )
+                if not rlow_c.startswith("prefab_skill_effects/hero_skill_effects/") and not is_evo_comp:
                     continue
 
                 # Check if already pointing to a 5-digit skin subfolder (record for AssetRef preloading!)
                 parts = rval.split("/")
-                if len(parts) >= 5 and parts[3].isdigit() and len(parts[3]) >= 5:
+                if (not is_evo_comp) and len(parts) >= 5 and parts[3].isdigit() and len(parts[3]) >= 5:
                     if collected_particles is not None:
                         sid_folder = int(parts[3])
                         for tid, did in sorted(hero_pairs.items()):
@@ -1404,11 +1594,19 @@ def _patch_action_xml_tree(
                     d_slot = did % 100
                     if d_slot == 0:
                         continue
-                    if not _sound_event_has_bank(ename, did, battlebank_skins, battlebank_sfx_skins, battlebank_vo_skins):
-                        continue
-                    if not effective_applies_to_skin(t_idx, tr, tid):
-                        continue
-                    donor_ename = f"{ename}_Skin{d_slot}"
+                    evo5_prof = _EVO5_PROFILES.get(did)
+                    if evo5_prof is not None:
+                        if not effective_applies_to_skin(t_idx, tr, tid):
+                            continue
+                        el_s = ename.lower()
+                        is_vo_ev = ("_vo_" in el_s) or ("_vox" in el_s) or ("_voice" in el_s) or el_s.endswith("_vo") or ("tiaoxin" in el_s)
+                        donor_ename = f"{ename}{evo5_prof['vo_suffix'] if is_vo_ev else evo5_prof['sfx_suffix']}"
+                    else:
+                        if not _sound_event_has_bank(ename, did, battlebank_skins, battlebank_sfx_skins, battlebank_vo_skins):
+                            continue
+                        if not effective_applies_to_skin(t_idx, tr, tid):
+                            continue
+                        donor_ename = f"{ename}_Skin{d_slot}"
                     cl = _clone_track_for_skin(tr, tid)
                     cl_ev = cl.find("Event")
                     if cl_ev is not None:
@@ -1420,6 +1618,60 @@ def _patch_action_xml_tree(
                     cloned_tracks_to_append.append(cl)
                     _exclude_skin_on_track(tr, tid)
                     metrics["sounds"] += 1
+                    changed = True
+
+    # Strictly scoped CommonActions Recall VFX for EVO 5 donors ONLY (pure-visual TriggerParticle* tracks!)
+    if is_common and xml_rel_name and xml_rel_name.lower().endswith(("back.xml", "quickback.xml")):
+        evo_recall_targets = [(tid, did, _EVO5_PROFILES[did]) for tid, did in sorted(hero_pairs.items()) if did in _EVO5_PROFILES]
+        if evo_recall_targets:
+            for tr in orig_tracks:
+                if tr.attrib.get("enabled") == "false":
+                    continue
+                et = tr.attrib.get("eventType", "")
+                if et not in ("TriggerParticle", "TriggerParticleTick"):
+                    continue
+                ev = tr.find("Event")
+                if ev is None:
+                    continue
+                res_el = None
+                for ch in ev:
+                    if ch.tag == "String" and ch.attrib.get("name") == "resourceName":
+                        res_el = ch
+                        break
+                if res_el is None:
+                    continue
+                rval_b = res_el.attrib.get("value", "").strip().lower()
+                ref_p = res_el.attrib.get("refParamName", "").strip()
+                ft_b = tr.attrib.get("SkinAvatarFilterType", "")
+                if tr.findall("Condition"):
+                    continue
+                # Match universal Recall start (`strReturnCityEffectPath` / `huicheng_tongyong_01`)
+                # and Recall finish (`strReturnCityFall` / `huijidi_01`) tracks only!
+                recall_fn = None
+                if (ft_b in ("", "11")) and (ref_p == "strReturnCityEffectPath" or rval_b.endswith("/huicheng_tongyong_01")):
+                    recall_fn = "huicheng_tongyong_01"
+                elif (ft_b in ("", "11")) and (ref_p == "strReturnCityFall" or rval_b.endswith("/huijidi_01")):
+                    recall_fn = "huijidi_01"
+                if recall_fn is None:
+                    continue
+                for tid, did, eprof in evo_recall_targets:
+                    vfx_pref = eprof.get("vfx_prefix", "")
+                    cand_r = f"{vfx_pref}/{recall_fn}"
+                    if not vfx_pref or desync_guard.aov_hash64(cand_r) not in all_goc_hashes:
+                        continue
+                    cl = _clone_track_for_skin(tr, tid)
+                    cl_ev = cl.find("Event")
+                    if cl_ev is not None:
+                        for ch in cl_ev:
+                            if ch.tag == "String" and ch.attrib.get("name") == "resourceName":
+                                ch.set("value", cand_r)
+                                ch.set("refParamName", "")
+                                ch.set("useRefParam", "false")
+                                break
+                        _set_disable_use_skin(cl_ev)
+                    cloned_tracks_to_append.append(cl)
+                    _exclude_skin_on_track(tr, tid)
+                    metrics["particles"] += 1
                     changed = True
 
     if not changed:
@@ -1988,9 +2240,16 @@ def build_direct_skin_mod(
     for hid, hpairs in sorted(pairs_by_hero.items()):
         hero_collected_particles: Dict[int, Set[str]] = {}
         hero_collected_actions: Dict[int, Set[str]] = {}
-        for tid in hpairs:
+        for tid, did in hpairs.items():
             if tid in skillmark_particles_by_tid:
                 hero_collected_particles.setdefault(tid, set()).update(skillmark_particles_by_tid[tid])
+            # Preload EVO 5 Recall VFX into AssetRef for EVO donors only
+            evo_p = _EVO5_PROFILES.get(did)
+            if evo_p and evo_p.get("vfx_prefix"):
+                for _rfn in ("huicheng_tongyong_01", "huijidi_01"):
+                    _rcand = f"{evo_p['vfx_prefix']}/{_rfn}"
+                    if desync_guard.aov_hash64(_rcand) in all_goc_hashes:
+                        hero_collected_particles.setdefault(tid, set()).add(_rcand)
 
         # Layer 3: Prefab_Characters/Actor_<ID>_Infos.pkg.bytes (EXACT HashCode matching via aov_hash64!)
         info_rel = f"Prefab_Characters/Actor_{hid}_Infos.pkg.bytes"
@@ -2014,7 +2273,9 @@ def build_direct_skin_mod(
                     if hcode is None or hcode in claimed_hashes:
                         continue
                     ext = info_hash_set[hcode]
-                    new_info_b = _swap_actorinfo_bdom(zf.read(entry_name), hid, hpairs, g_dlc_cfgs_lookup)
+                    new_info_b = _swap_actorinfo_bdom(
+                        zf.read(entry_name), hid, hpairs, g_dlc_cfgs_lookup, all_goc_hashes=all_goc_hashes
+                    )
                     if new_info_b is not None:
                         bname = Path(entry_name).name.lower()
                         rpath = f"Mod_Direct/hero_{hid}/{bname}.zip"
@@ -2159,7 +2420,7 @@ def build_direct_skin_mod(
                 except Exception:
                     continue
                 patched_bytes, m_xml = _patch_action_xml_tree(
-                    dec_e, pair_map, all_goc_hashes, battlebank_skins, is_common=True
+                    dec_e, pair_map, all_goc_hashes, battlebank_skins, is_common=True, xml_rel_name=entry_name
                 )
                 if patched_bytes is not None:
                     if meta_e.get("compressed"):
@@ -2228,7 +2489,11 @@ def build_direct_skin_mod(
             if bucket == 13000000:
                 # Lobby Show Sound Bank bucket: keep base hero Show.bnk + add donor's Show.bnk!
                 base_bnks = [p for p in g_cfgs.get(bucket + base_sid, []) if p in g_path_to_idx]
-                merged_paths = list(dict.fromkeys(base_bnks + donor_paths))
+                evo_bnks = [
+                    p for p in (_EVO5_PROFILES.get(did, {}).get("dlc_show_bnks") or [])
+                    if p in g_path_to_idx
+                ]
+                merged_paths = list(dict.fromkeys(base_bnks + donor_paths + evo_bnks))
             else:
                 # Show model / BG / HeroMovie / FeatureMovie / Component buckets (`0`, `100000`, `14000000`)
                 donor_has_comp = any("/charactercomponent/" in p.lower() for p in donor_paths)

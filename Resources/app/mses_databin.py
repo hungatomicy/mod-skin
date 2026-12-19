@@ -284,6 +284,130 @@ def merge_mses_by_hero_sources(
 # 4. Direct `res goc` Skin-Pair Swapping on MSES Databins
 # =====================================================================
 
+# Strictly scoped EVO 1 -> EVO 5 presentation upgrades (ONLY the 5 official EVO skins;
+# ZERO changes to any non-EVO skin!).
+# Maps donor EVO skin ID -> exact verified length-prefixed NUL-terminated splash/share/head
+# image filename replacements inside `heroSkin.bytes` donor_tail (matches KPM 100%).
+EVO5_HEROSKIN_IMG_PATCHES: Dict[int, Dict[bytes, bytes]] = {
+    # Butterfly — Bình Minh Tận Thế (EVO 20 -> EVO 5)
+    11620: {
+        b"Share_11620.jpg": b"Share_11620_2.jpg",
+        b"11620.jpg": b"11620_2.jpg",
+        b"3011620.jpg": b"3011620_1.jpg",
+        b"3011620head.jpg": b"3011620_1head.jpg",
+    },
+    # Valhein — Xạ Thần Kagutsuchi (EVO 11 -> EVO 5)
+    13311: {
+        b"Share_13311.jpg": b"Share_13311_2.jpg",
+        b"13311.jpg": b"13311_2.jpg",
+        b"3013311.jpg": b"3013311_1.jpg",
+        b"3013311head.jpg": b"3013311_1head.jpg",
+    },
+    # Ngộ Không — Nhóc Tì Bá Đạo (EVO 07 -> EVO 5)
+    16707: {
+        b"Share_16707.jpg": b"Share_16707_2.jpg",
+        b"16707.jpg": b"16707_2.jpg",
+        b"301677.jpg": b"301677_2.jpg",
+        b"301677head.jpg": b"301677_2head.jpg",
+    },
+    # Butterfly — Ánh Sáng / Nữ Quái EVO (EVO 33 -> EVO 5)
+    11633: {
+        b"3011633.jpg": b"301164.jpg",
+        b"3011633head.jpg": b"301164head.jpg",
+    },
+    # Nakroth — Siêu Việt EVO (EVO 33 -> EVO 5)
+    15033: {
+        b"3015033.jpg": b"301504.jpg",
+        b"3015033head.jpg": b"301504head.jpg",
+    },
+}
+for _evo_extra_116 in (11634, 11635, 11636, 11637, 11638):
+    EVO5_HEROSKIN_IMG_PATCHES[_evo_extra_116] = {
+        f"30{_evo_extra_116}.jpg".encode("ascii"): b"301164.jpg",
+        f"30{_evo_extra_116}head.jpg".encode("ascii"): b"301164head.jpg",
+    }
+for _evo_extra_150 in (15034, 15035, 15036, 15037):
+    EVO5_HEROSKIN_IMG_PATCHES[_evo_extra_150] = {
+        f"30{_evo_extra_150}.jpg".encode("ascii"): b"301504.jpg",
+        f"30{_evo_extra_150}head.jpg".encode("ascii"): b"301504head.jpg",
+    }
+
+# Strictly scoped 7-digit EVO 5 Sound/Bank source IDs inside clean `res goc` Databins
+# (verified against clean `res goc` & KPM; ONLY applies when donor is one of the 5 EVO skins!).
+EVO5_SOUND_SOURCE_IDS: Dict[str, Dict[int, List[int]]] = {
+    "battlebank.bytes": {
+        11620: [1162005, 1162006],
+        13311: [1331102, 1331103, 1331104],
+        16707: [1670703, 1670704, 1670705],
+        11633: [1163305],
+        15033: [1503305],
+    },
+    "lobbybank.bytes": {
+        11620: [1162005],
+        13311: [1331104],
+        16707: [1670704],
+        11633: [1163305],
+        15033: [1503305],
+    },
+    "herosound.bytes": {
+        11620: [1162005, 1162006],
+        13311: [1331103, 1331104],
+        16707: [1670704, 1670705],
+        11633: [1163305],
+        15033: [1503305],
+    },
+    "lobbysound.bytes": {
+        11620: [1162005],
+        13311: [1331104],
+        16707: [1670704],
+        11633: [1163305],
+        15033: [1503305],
+    },
+    "chatsound.bytes": {
+        11620: [1162005],
+        13311: [1331103],
+        16707: [1670704],
+        11633: [1163305],
+        15033: [1503305],
+    },
+}
+for _db_k, _db_map in EVO5_SOUND_SOURCE_IDS.items():
+    for _evo_extra_116 in (11634, 11635, 11636, 11637, 11638):
+        _db_map[_evo_extra_116] = [1163305]
+    for _evo_extra_150 in (15034, 15035, 15036, 15037):
+        _db_map[_evo_extra_150] = [1503305]
+
+
+def _patch_len_nul_strings(buf: bytes, repl_map: Dict[bytes, bytes]) -> bytes:
+    """Safely replace exact `<I len` + NUL-terminated ASCII strings inside an MSES record."""
+    if not repl_map:
+        return buf
+    matches: List[Tuple[int, int, bytes]] = []
+    for old_s, new_s in repl_map.items():
+        old_chunk = struct.pack("<I", len(old_s) + 1) + old_s + b"\x00"
+        new_chunk = struct.pack("<I", len(new_s) + 1) + new_s + b"\x00"
+        pos = 0
+        while True:
+            idx = buf.find(old_chunk, pos)
+            if idx == -1:
+                break
+            matches.append((idx, idx + len(old_chunk), new_chunk))
+            pos = idx + len(old_chunk)
+    if not matches:
+        return buf
+    matches.sort(key=lambda x: x[0])
+    out = bytearray()
+    cur = 0
+    for st, en, new_chunk in matches:
+        if st < cur:
+            continue
+        out.extend(buf[cur:st])
+        out.extend(new_chunk)
+        cur = en
+    out.extend(buf[cur:])
+    return bytes(out)
+
+
 def _split_heroskin_prefix(rec: bytes) -> Tuple[bytes, bytes]:
     """
     Split a `ResHeroSkin` record into `(identity_prefix, presentation_tail)`:
@@ -317,6 +441,9 @@ def swap_heroskin_pairs(goc_raw_bytes: bytes, pair_map: Dict[int, int]) -> Tuple
         if did is not None and did != sid and did in by_sid:
             tgt_prefix, _ = _split_heroskin_prefix(r)
             _, donor_tail = _split_heroskin_prefix(by_sid[did])
+            evo_img_map = EVO5_HEROSKIN_IMG_PATCHES.get(did)
+            if evo_img_map:
+                donor_tail = _patch_len_nul_strings(donor_tail, evo_img_map)
             new_recs.append(tgt_prefix + donor_tail)
             swapped += 1
         else:
@@ -326,6 +453,21 @@ def swap_heroskin_pairs(goc_raw_bytes: bytes, pair_map: Dict[int, int]) -> Tuple
     plain = serialize_mses(tbl)
     hdr_magic = bytes.fromhex(meta["header_magic"]) if meta.get("compressed") and meta.get("header_magic") else b"\x22\x4a\x00\xef"
     return zstd_codec.compress_aov_bytes(plain, header_magic=hdr_magic, use_dict=bool(meta.get("used_dict", True))), swapped
+
+
+def _extract_raw_sound_or_bank_id(db_base: str, rec: bytes) -> Optional[int]:
+    """Extract raw uint32 skin/awaken ID (supports both 5-digit standard and 7-digit EVO IDs)."""
+    b = db_base.lower()
+    if b in ("battlebank.bytes", "lobbybank.bytes"):
+        return struct.unpack_from("<I", rec, 9)[0] if len(rec) >= 13 else None
+    if b in ("herosound.bytes", "lobbysound.bytes", "chatsound.bytes"):
+        try:
+            _, off = _read_len_str(rec, 4)
+            if off + 4 <= len(rec):
+                return struct.unpack_from("<I", rec, off)[0]
+        except Exception:
+            pass
+    return None
 
 
 def swap_sound_or_bank_pairs(goc_raw_bytes: bytes, db_base: str, pair_map: Dict[int, int]) -> Tuple[bytes, int]:
@@ -340,19 +482,39 @@ def swap_sound_or_bank_pairs(goc_raw_bytes: bytes, db_base: str, pair_map: Dict[
         donor's retargeted bank rows (base hero bank at slot 0 remains untouched as fallback).
     - For `HeroSound`, `LobbySound`, `ChatSound` (matches KPM 100%): replace target's old
       rows with donor's retargeted rows.
+    - For EVO donor skins ONLY (`EVO5_SOUND_SOURCE_IDS`), pulls the verified 7-digit EVO 5
+      bank/sound rows directly from clean `res goc` instead of EVO-1 rows!
     """
     b = db_base.lower()
     is_bank = b in ("battlebank.bytes", "lobbybank.bytes")
     dec, meta = zstd_codec.decompress_aov_bytes(goc_raw_bytes)
     tbl = parse_mses(dec)
 
-    # Index donor rows before modifying
-    donor_rows: Dict[int, List[bytes]] = {}
-    donor_set = set(pair_map.values())
+    evo_src_map = EVO5_SOUND_SOURCE_IDS.get(b, {})
+    needed_raw_ids: Set[int] = set()
+    for did in pair_map.values():
+        if did in evo_src_map:
+            needed_raw_ids.update(evo_src_map[did])
+        else:
+            needed_raw_ids.add(did)
+
+    # Index raw source rows (5-digit for standard skins, 7-digit for EVO 5 donors)
+    rows_by_raw_id: Dict[int, List[bytes]] = {}
     for r in tbl["recs"]:
-        _, sid = extract_record_ids(b, r)
-        if sid in donor_set:
-            donor_rows.setdefault(sid, []).append(r)
+        raw_sid = _extract_raw_sound_or_bank_id(b, r)
+        if raw_sid in needed_raw_ids:
+            rows_by_raw_id.setdefault(raw_sid, []).append(r)
+
+    donor_rows: Dict[int, List[bytes]] = {}
+    for did in set(pair_map.values()):
+        if did in evo_src_map:
+            collected: List[bytes] = []
+            for src_id in evo_src_map[did]:
+                collected.extend(rows_by_raw_id.get(src_id, []))
+            if collected:
+                donor_rows[did] = collected
+        elif did in rows_by_raw_id:
+            donor_rows[did] = rows_by_raw_id[did]
 
     def retarget_row(rec: bytes, new_sid: int) -> bytes:
         buf = bytearray(rec)
