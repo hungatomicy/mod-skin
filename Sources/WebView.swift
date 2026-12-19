@@ -14,6 +14,7 @@ struct ModWebView: UIViewRepresentable {
         let config = WKWebViewConfiguration()
         let contentController = WKUserContentController()
         contentController.add(context.coordinator, name: "iosShare")
+        contentController.add(context.coordinator, name: "iosOpenFiles")
         config.userContentController = contentController
         config.allowsInlineMediaPlayback = true
 
@@ -38,6 +39,18 @@ struct ModWebView: UIViewRepresentable {
         }
 
         func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+            if message.name == "iosOpenFiles" {
+                PythonBridge.ensureWorkspaceNow()
+                let docsPath = PythonBridge.documentsRootPath()
+                let encoded = docsPath.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? docsPath
+                let targetURL = URL(string: "shareddocuments://\(encoded)") ?? URL(string: "shareddocuments://")
+                if let url = targetURL {
+                    DispatchQueue.main.async {
+                        UIApplication.shared.open(url, options: [:], completionHandler: nil)
+                    }
+                }
+                return
+            }
             guard message.name == "iosShare",
                   let dict = message.body as? [String: Any],
                   let path = dict["path"] as? String else { return }

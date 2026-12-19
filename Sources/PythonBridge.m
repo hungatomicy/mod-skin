@@ -36,6 +36,10 @@ static BOOL sServerStarted = NO;
             @"Chep thu muc Resources/1.64.1 (ban mod outdate) vao thu muc res mod nay.\n",
         @"output/FILE_ZIP_XUAT_O_DAY.txt":
             @"Cac du an DU_AN1, DU_AN2 va Resources.zip se duoc luu tai day.\n",
+        @"source/CHEP_GOI_MOD_LE_VAO_DAY.txt":
+            @"Chep nhieu thu muc/zip res mod vao day neu muon tong hop Thu vien Skin.\n",
+        @"SkinLibrary/THU_VIEN_SKIN.txt":
+            @"Kho tong hop skin tu dong cua ModSkinPorter.\n",
     };
 
     for (NSString *rel in markers) {
@@ -44,6 +48,8 @@ static BOOL sServerStarted = NO;
             [markers[rel] writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
         }
     }
+    // Touch Documents mtime so iOS Files (fileproviderd) refreshes "Tren iPhone -> ModSkinPorter" immediately
+    [fm setAttributes:@{NSFileModificationDate: [NSDate date]} ofItemAtPath:docsRoot error:nil];
 }
 
 + (void)startServerWithCompletion:(void (^)(NSInteger port, NSString * _Nullable errorMessage))completion {
