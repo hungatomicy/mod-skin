@@ -655,17 +655,51 @@ def _disable_allow_empty_effect(ev: ET.Element) -> None:
 
 def _apply_demorgan_slot0_filters(action: ET.Element, hero_id: int, hero_nz_sids: Set[int]) -> None:
     """
-    Convert any `<Track>` whose `SkinAvatarFilterType` ("9"/"11") contains slot-0 (`hero_id * 100`)
-    into a mathematically equivalent De Morgan filter containing ONLY non-zero skin IDs:
+    Convert any PURE-PRESENTATION `<Track>` whose `SkinAvatarFilterType` ("9"/"11") contains
+    slot-0 (`hero_id * 100`) into a mathematically equivalent De Morgan filter containing ONLY
+    non-zero skin IDs:
       - `ft="9"` (whitelist with slot-0 + nz_set) -> `ft="11"` (blacklist of `hero_nz_sids - nz_set`)
       - `ft="11"` (blacklist with slot-0 + nz_set) -> `ft="9"` (whitelist of `hero_nz_sids - nz_set`)
-    Because official AoV `res goc` NEVER uses slot-0 IDs in `SkinOrAvatarList` (0 tracks across 131 heroes),
-    De Morgan conversion guarantees 100% reliable slot-0 matching even in Buff Actions (`S2E10`/`S2E12`/
-    `S1E40`/`S1E60`/`S1E92`) and Bullet Actions (`S1B1`) regardless of whether AoV represents slot-0 as
-    `0` or `hero_id * 100`, with ZERO leak to any unmodded skin!
+    STRICT ANTI-DESYNC GUARD: NEVER converts non-presentation gameplay tracks (`SpawnBulletTick`,
+    `HitTriggerTick`, `MoveBulletDuration`, `RemoveBuffTick`, `FilterTargetType`, etc.) OR any
+    `CheckSkinId*` track that has a transitive non-presentation dependent!
     """
     base_sid = hero_id * 100
-    for tr in action.findall("Track"):
+    all_tracks = list(action.findall("Track"))
+    dep_map: Dict[int, List[int]] = {}
+    for ti, tr in enumerate(all_tracks):
+        for cond in tr.findall("Condition"):
+            cid_s = cond.attrib.get("id", "")
+            if cid_s.isdigit():
+                dep_map.setdefault(int(cid_s), []).append(ti)
+
+    safe_cond_dep_events = desync_guard.PURE_PRESENTATION_EVENTS | {
+        "StopTrack",
+        "StopTracks",
+        "CheckRandomRangeTick",
+        "CreateRandomNumTick",
+    }
+
+    def _is_pure_visual_subtree(start_idx: int) -> bool:
+        seen: Set[int] = set()
+        stack = list(dep_map.get(start_idx, []))
+        while stack:
+            cur = stack.pop()
+            if cur in seen or not (0 <= cur < len(all_tracks)):
+                continue
+            seen.add(cur)
+            cur_et = all_tracks[cur].attrib.get("eventType", "")
+            if cur_et not in safe_cond_dep_events:
+                return False
+            stack.extend(dep_map.get(cur, []))
+        return True
+
+    for ti, tr in enumerate(all_tracks):
+        et = tr.attrib.get("eventType", "")
+        if et not in desync_guard.PURE_PRESENTATION_EVENTS:
+            continue
+        if et in ("CheckSkinIdTick", "CheckSkinIdVirtualTick") and not _is_pure_visual_subtree(ti):
+            continue
         ft = tr.attrib.get("SkinAvatarFilterType", "")
         if ft not in ("9", "11"):
             continue
@@ -995,6 +1029,10 @@ def _patch_action_xml_tree(
         sids = _track_skin_ids(tr)
         if not sids:
             continue
+        if hero_id in _TARGETED_FIX_HEROES and et not in desync_guard.PURE_PRESENTATION_EVENTS:
+            # ANTI-DESYNC: Never shift gameplay event timing (e.g. Billow 599 S1.xml SpawnBulletTick
+            # at t=0.300 vs t=0.000) — matches KPM 100% and eliminates lockstep desync ("trận ảo")!
+            continue
         if is_common:
             if et not in allowed_events:
                 if et in _VISUAL_CONDITION_EVENTS:
@@ -1115,6 +1153,30 @@ def _patch_action_xml_tree(
             continue
 
         if not is_common:
+            # ANTI-DESYNC (strictly scoped to targeted fix heroes 150, 599, 536):
+            # Never rewrite a CheckSkinIdTick that gates deterministic gameplay tracks
+            # (e.g. Nakroth S2 SpawnBulletTick 15009t2/15015, S1/P1 HitTriggerTick, Billow MoveBulletDuration)!
+            if hero_id in _TARGETED_FIX_HEROES:
+                _safe_dep_ev = desync_guard.PURE_PRESENTATION_EVENTS | {
+                    "StopTrack",
+                    "StopTracks",
+                    "CheckRandomRangeTick",
+                    "CreateRandomNumTick",
+                }
+                _seen_d: Set[int] = set()
+                _stk_d = list(dependents.get(idx, []))
+                _has_gp_dep = False
+                while _stk_d:
+                    _di = _stk_d.pop()
+                    if _di in _seen_d or not (0 <= _di < len(orig_tracks)):
+                        continue
+                    _seen_d.add(_di)
+                    if orig_tracks[_di].attrib.get("eventType", "") not in _safe_dep_ev:
+                        _has_gp_dep = True
+                        break
+                    _stk_d.extend(dependents.get(_di, []))
+                if _has_gp_dep:
+                    continue
             # EXACT KPM METHOD on Hero Actions: convert IN-PLACE to CheckSkinIdVirtualTick
             # with `<Array name="skinIdArray" type="int">`! Unlocks ALL 605 skin-gated branches
             # across all SS/SSS/SSS+/Collab skins (SpawnBulletTick, BattleUIAnimationDuration,
