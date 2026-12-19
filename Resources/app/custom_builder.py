@@ -69,6 +69,25 @@ def list_projects(output_root: str) -> Dict[str, Any]:
                 meta = {"name": p.name}
 
             zip_p = p / "Resources.zip"
+            direct_pairs = meta.get("direct_pairs") or []
+            if not direct_pairs:
+                # Backward-compatible recovery for older projects built before direct_pairs persistence
+                man_p = p / "manifest.json"
+                if man_p.is_file():
+                    try:
+                        man = json.loads(man_p.read_text(encoding="utf-8"))
+                        if isinstance(man.get("pairs"), list):
+                            direct_pairs = [
+                                {
+                                    "hero_id": int(x.get("hero_id") or (int(x["target_skin_id"]) // 100)),
+                                    "target_skin_id": int(x["target_skin_id"]),
+                                    "donor_skin_id": int(x["donor_skin_id"]),
+                                }
+                                for x in man["pairs"]
+                                if "target_skin_id" in x and "donor_skin_id" in x
+                            ]
+                    except Exception:
+                        pass
             projects.append(
                 {
                     "name": meta.get("name", p.name),
@@ -80,6 +99,7 @@ def list_projects(output_root: str) -> Dict[str, Any]:
                     "mod_dir": meta.get("mod_dir", ""),
                     "selected_hero_ids": meta.get("selected_hero_ids", []),
                     "selected_entry_ids": meta.get("selected_entry_ids", []),
+                    "direct_pairs": direct_pairs,
                     "databin_source_id": meta.get("databin_source_id", "auto"),
                     "include_shared_databins": meta.get("include_shared_databins", True),
                     "include_ui_lang": meta.get("include_ui_lang", True),
@@ -134,6 +154,7 @@ def create_or_save_project(
         "mod_dir": cfg.get("mod_dir", existing.get("mod_dir", "")),
         "selected_hero_ids": cfg.get("selected_hero_ids", existing.get("selected_hero_ids", [])),
         "selected_entry_ids": cfg.get("selected_entry_ids", existing.get("selected_entry_ids", [])),
+        "direct_pairs": cfg.get("direct_pairs", existing.get("direct_pairs", [])),
         "databin_source_id": cfg.get("databin_source_id", existing.get("databin_source_id", "auto")),
         "include_shared_databins": cfg.get("include_shared_databins", existing.get("include_shared_databins", True)),
         "include_ui_lang": cfg.get("include_ui_lang", existing.get("include_ui_lang", True)),
@@ -976,7 +997,7 @@ def build_custom_pack(
         all_files = sorted(p for p in out_ver_dir.rglob("*") if p.is_file())
         with zipfile.ZipFile(zip_tmp, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=1) as zf:
             for p in all_files:
-                zf.write(p, p.relative_to(out_base).as_posix())
+                zf.write(p, p.relative_to(out_ver_dir.parent).as_posix())
         with zipfile.ZipFile(zip_tmp, "r") as zf:
             bad = zf.testzip()
             if bad is not None:

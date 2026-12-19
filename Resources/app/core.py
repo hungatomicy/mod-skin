@@ -1418,7 +1418,7 @@ def run_port(
         all_files = sorted(p for p in out_ver_dir.rglob("*") if p.is_file())
         with zipfile.ZipFile(zip_tmp, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=1) as zf:
             for p in all_files:
-                zf.write(p, p.relative_to(out_base).as_posix())
+                zf.write(p, p.relative_to(out_ver_dir.parent).as_posix())
         with zipfile.ZipFile(zip_tmp, "r") as zf:
             bad = zf.testzip()
             if bad is not None:

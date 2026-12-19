@@ -521,7 +521,6 @@ def _make_check_skin_track(
         "b": "0.000",
         "execOnForceStopped": "false",
         "execOnActionCompleted": "false",
-        "stopAfterLastEvent": "true",
     }
     if has_slot0:
         tr_attrs["SkinAvatarFilterType"] = "11" if negate else "9"
@@ -894,6 +893,8 @@ def _patch_action_xml_tree(
     check_tracks_to_append: List[ET.Element] = []
     check_track_cache: Dict[Tuple[Tuple[int, ...], bool], Tuple[int, str]] = {}
     cloned_tracks_to_append: List[ET.Element] = []
+    # Track Pass C clones by original track index: orig_t_idx -> list of (pos_in_cloned_tracks, cl_guid)
+    pass_c_clones_by_orig: Dict[int, List[Tuple[int, str]]] = {}
     changed = False
 
     def get_or_create_check_track(sids_key: Tuple[int, ...], negate: bool = False) -> Tuple[int, str]:
@@ -1245,6 +1246,7 @@ def _patch_action_xml_tree(
                     continue
 
                 suppressed_tids: List[int] = []
+                use_check_cond = bullet_action
                 for tid, did in sorted(hero_pairs.items()):
                     if (did % 100) == 0:
                         continue
@@ -1253,29 +1255,40 @@ def _patch_action_xml_tree(
                     cand, _ = _resolve_donor_particle_path(rval, did, all_goc_hashes, hero_codename)
                     if cand is None:
                         continue
-                    chk_idx, chk_guid = get_or_create_check_track((tid,), negate=False)
-                    cl = _clone_track_clean(tr)
-                    _insert_condition(cl, chk_idx, chk_guid, status_true=True)
+                    if use_check_cond and (tid % 100) == 0:
+                        chk_idx, chk_guid = get_or_create_check_track((tid,), negate=False)
+                        cl = _clone_track_clean(tr)
+                        _insert_condition(cl, chk_idx, chk_guid, status_true=True)
+                    else:
+                        # Direct SkinAvatarFilterType="9" on non-bullet Hero Actions & slot>0 targets
+                        # (matches native AoV & KPM: zero CheckSkinIdVirtualTick overhead, zero
+                        # backward-index conditions — fixes Nakroth 15009 U1 & Billow 59903 Swim!)
+                        cl = _clone_track_for_skin(tr, tid)
                     cl_ev = cl.find("Event")
                     if cl_ev is not None:
                         for ch in cl_ev:
                             if ch.tag == "String" and ch.attrib.get("name") == attr_name:
                                 ch.set("value", cand)
                                 break
-                        _set_disable_use_skin(cl_ev)
+                        # ChangeActorMeshDuration/Tick has no `bUseSkin` field in AoV C#
+                        if et not in ("ChangeActorMeshDuration", "ChangeActorMeshTick"):
+                            _set_disable_use_skin(cl_ev)
+                    cl_pos = len(cloned_tracks_to_append)
                     cloned_tracks_to_append.append(cl)
+                    pass_c_clones_by_orig.setdefault(t_idx, []).append((cl_pos, cl.attrib.get("guid", "")))
                     suppressed_tids.append(tid)
                     if collected_particles is not None:
                         collected_particles.setdefault(tid, set()).add(cand)
                     metrics["particles"] += 1
                     changed = True
 
-                # CRITICAL: Suppress original track using a dedicated `negate=True` CheckSkinIdVirtualTick
-                # with `status_true=True` (NEVER `status="false"` on an `ft=9` track!) so BOTH modded
-                # and unmodded skins of the hero evaluate 100% accurately!
+                # Suppress original track for all modded `tid`s
                 for tid in suppressed_tids:
-                    neg_idx, neg_guid = get_or_create_check_track((tid,), negate=True)
-                    _insert_condition(tr, neg_idx, neg_guid, status_true=True)
+                    if use_check_cond and (tid % 100) == 0:
+                        neg_idx, neg_guid = get_or_create_check_track((tid,), negate=True)
+                        _insert_condition(tr, neg_idx, neg_guid, status_true=True)
+                    else:
+                        _exclude_skin_on_track(tr, tid)
 
             # Pass D: PlayHeroSoundTick donor battle SFX/VO (EXACT KPM method!)
             # Uses SkinAvatarFilterType="9"/"11" directly on PlayHeroSoundTick, preserves
@@ -1316,6 +1329,77 @@ def _patch_action_xml_tree(
 
     if not changed:
         return None, metrics
+
+    # Universal StopTrack / StopTracks propagation for ALL Pass C cloned tracks!
+    # Fixes Tulen Gojo 19015 red passive orb never disappearing (`P1B1.xml` StopTrack -> T[2])
+    # AND Aoi Mikasa 53612 stuck after S2 (`S2B1.xml`/`S2E10.xml`/`S2E12.xml` StopTracks -> beams/particles)!
+    if pass_c_clones_by_orig:
+        clone_base_idx = len(orig_tracks) + len(check_tracks_to_append)
+        extra_stop_tracks: List[ET.Element] = []
+        for tr in orig_tracks:
+            if tr.attrib.get("enabled") == "false":
+                continue
+            et = tr.attrib.get("eventType", "")
+            ev = tr.find("Event")
+            if ev is None:
+                continue
+            if et == "StopTrack":
+                t_obj = None
+                for ch in ev:
+                    if ch.tag == "TrackObject" and ch.attrib.get("name") == "trackId":
+                        t_obj = ch
+                        break
+                if t_obj is None:
+                    continue
+                tid_s = t_obj.attrib.get("id", "")
+                if tid_s.isdigit() and int(tid_s) in pass_c_clones_by_orig:
+                    for cl_pos, cl_guid in pass_c_clones_by_orig[int(tid_s)]:
+                        final_cl_idx = clone_base_idx + cl_pos
+                        st_cl = copy.deepcopy(tr)
+                        st_cl.set("guid", str(uuid.uuid4()))
+                        st_ev = st_cl.find("Event")
+                        if st_ev is not None:
+                            if "guid" in st_ev.attrib:
+                                st_ev.set("guid", str(uuid.uuid4()))
+                            for ch2 in st_ev:
+                                if ch2.tag == "TrackObject" and ch2.attrib.get("name") == "trackId":
+                                    ch2.set("id", str(final_cl_idx))
+                                    ch2.set("guid", cl_guid)
+                                    break
+                        extra_stop_tracks.append(st_cl)
+            elif et == "StopTracks":
+                arr_el = None
+                for ch in ev:
+                    if ch.tag == "Array" and ch.attrib.get("name") == "trackIds":
+                        arr_el = ch
+                        break
+                if arr_el is None:
+                    continue
+                existing_ids = {sub.attrib.get("id", "") for sub in arr_el if sub.tag == "TrackObject"}
+                to_add: List[Tuple[int, str]] = []
+                for sub in list(arr_el):
+                    if sub.tag != "TrackObject":
+                        continue
+                    sid_s = sub.attrib.get("id", "")
+                    if sid_s.isdigit() and int(sid_s) in pass_c_clones_by_orig:
+                        for cl_pos, cl_guid in pass_c_clones_by_orig[int(sid_s)]:
+                            final_cl_idx = clone_base_idx + cl_pos
+                            if str(final_cl_idx) not in existing_ids:
+                                existing_ids.add(str(final_cl_idx))
+                                to_add.append((final_cl_idx, cl_guid))
+                for final_cl_idx, cl_guid in to_add:
+                    ET.SubElement(
+                        arr_el,
+                        "TrackObject",
+                        {
+                            "id": str(final_cl_idx),
+                            "guid": cl_guid,
+                            "refParamName": "",
+                            "useRefParam": "false",
+                        },
+                    )
+        if extra_stop_tracks:
+            cloned_tracks_to_append.extend(extra_stop_tracks)
 
     # Append check tracks FIRST (exact pre-allocated indices), then cloned tracks AFTER them!
     for chk_tr in check_tracks_to_append:
@@ -1619,6 +1703,7 @@ def build_direct_skin_mod(
         "motion_rows_added": 0,
         "exclusive_effect_rows_added": 0,
         "skillmark_rows_updated": 0,
+        "litebullet_rows_updated": 0,
         "component_rows_stripped": 0,
         "sound_rows_added": {},
         "actorinfo_packs": 0,
@@ -1667,6 +1752,17 @@ def build_direct_skin_mod(
             merged_map[sm_rel] = new_sm
             stats["skillmark_rows_updated"] = n_sm
             skillmark_particles_by_tid = sm_parts
+
+    lb_rel = "Databin/Client/Skill/liteBulletCfg.bytes"
+    if (goc_dir / lb_rel).is_file():
+        new_lb, n_lb, lb_parts = mses_databin.swap_litebullet_pairs(
+            (goc_dir / lb_rel).read_bytes(), pair_map, all_goc_hashes, desync_guard.aov_hash64
+        )
+        if n_lb > 0:
+            merged_map[lb_rel] = new_lb
+            stats["litebullet_rows_updated"] = n_lb
+            for tid_lb, pset_lb in lb_parts.items():
+                skillmark_particles_by_tid.setdefault(tid_lb, set()).update(pset_lb)
 
     # Layer 1B: ResCharacterComponent.bytes — strip modded Component skins (e.g. Butterfly
     # 11600/11601/11602, Airi 13008/13012/13018, etc. — 147 skins across 83 heroes) so AoV
@@ -1742,6 +1838,7 @@ def build_direct_skin_mod(
         "Databin/Client/Motion/ResSkinMotionBaseCfg.bytes",
         "Databin/Client/Huanhua/ResSkinExclusiveBattleEffectCfg.bytes",
         "Databin/Client/Skill/skillmark.bytes",
+        "Databin/Client/Skill/liteBulletCfg.bytes",
         "Databin/Client/Character/ResCharacterComponent.bytes",
         "Databin/Client/Sound/BattleBank.bytes",
         "Databin/Client/Sound/LobbyBank.bytes",
@@ -2259,9 +2356,11 @@ def build_direct_skin_mod(
         zip_path = out_base / "Resources.zip"
         zip_tmp = out_base / "Resources.zip.tmp"
         all_files = sorted(p for p in out_ver_dir.rglob("*") if p.is_file())
+        # Archive relative to `out_ver_dir.parent` (`1.64.1/...` directly inside Resources.zip)
+        # so extracting Resources.zip on iPhone/PC yields `Resources/1.64.1/...` ready to use immediately!
         with zipfile.ZipFile(zip_tmp, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=1) as zf:
             for p in all_files:
-                zf.write(p, p.relative_to(out_base).as_posix())
+                zf.write(p, p.relative_to(out_ver_dir.parent).as_posix())
         with zipfile.ZipFile(zip_tmp, "r") as zf:
             bad = zf.testzip()
             if bad is not None:

@@ -172,13 +172,25 @@ def extract_strict_logic_sig(xml_bytes: bytes) -> Tuple[Any, ...]:
         action.attrib.get("fps", ""),
         action.attrib.get("loop", ""),
     )
+    tracks = list(action.findall("Track"))
+    track_ev_types = [t.attrib.get("eventType", "") for t in tracks]
     logic = []
-    for tr in action.findall("Track"):
+    for tr in tracks:
         et = tr.attrib.get("eventType", "")
         if et in PURE_PRESENTATION_EVENTS:
             continue
         if tr.attrib.get("enabled", "true").lower() == "false":
             continue
+        if et == "StopTrack":
+            # Stopping a pure-presentation track (e.g. cloned TriggerParticle / MoveBeamDuration)
+            # never affects deterministic lockstep gameplay!
+            ev0 = tr.find("Event")
+            t_obj = ev0.find("TrackObject") if ev0 is not None else None
+            tid_s = t_obj.attrib.get("id", "") if t_obj is not None else ""
+            if tid_s.isdigit():
+                tidx = int(tid_s)
+                if 0 <= tidx < len(track_ev_types) and track_ev_types[tidx] in PURE_PRESENTATION_EVENTS:
+                    continue
         evs = []
         for ev in tr.findall("Event"):
             t = ev.attrib.get("time", "")
@@ -187,6 +199,18 @@ def extract_strict_logic_sig(xml_bytes: bytes) -> Tuple[Any, ...]:
             for ch in ev:
                 nm = ch.attrib.get("name", "")
                 val = ch.attrib.get("value", "")
+                if et == "StopTracks" and ch.tag == "Array" and nm == "trackIds":
+                    # Lock all non-presentation target track IDs; ignore appended visual-track IDs
+                    kept_ids = []
+                    for sub in ch:
+                        sid_s = sub.attrib.get("id", "")
+                        if sid_s.isdigit():
+                            sidx = int(sid_s)
+                            if 0 <= sidx < len(track_ev_types) and track_ev_types[sidx] in PURE_PRESENTATION_EVENTS:
+                                continue
+                        kept_ids.append(sid_s)
+                    params.append((ch.tag, nm, ",".join(kept_ids)))
+                    continue
                 if any(
                     k in nm.lower()
                     for k in (

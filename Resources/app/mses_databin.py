@@ -678,6 +678,22 @@ def swap_skillmark_pairs(
     return zstd_codec.compress_aov_bytes(plain, header_magic=hdr_magic, use_dict=bool(meta.get("used_dict", True))), rewritten_rows, collected
 
 
+def swap_litebullet_pairs(
+    goc_raw_bytes: bytes,
+    pair_map: Dict[int, int],
+    all_goc_hashes: Set[int],
+    hash_fn: Any,
+) -> Tuple[bytes, int, Dict[int, Set[str]]]:
+    """
+    Patch `Databin/Client/Skill/liteBulletCfg.bytes` (140 hero lite-bullet projectiles across
+    Veera S2 heart/A3/U1, Azzen'Ka, etc.) so `SpawnLiteObjDuration` bullets render the donor
+    skin's verified projectile prefab instead of the default skin projectile!
+    Uses the identical length-prefixed NUL-terminated `prefab_skill_effects/hero_skill_effects/`
+    MSES string rewriter as `swap_skillmark_pairs`, verified against `all_goc_hashes`.
+    """
+    return swap_skillmark_pairs(goc_raw_bytes, pair_map, all_goc_hashes, hash_fn)
+
+
 # =====================================================================
 # 5. Byte-Exact BinaryDOM Parser & Serializer (ActorInfo & AssetRef)
 # =====================================================================

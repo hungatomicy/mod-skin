@@ -379,6 +379,41 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json({"ok": True, "data": zstd_codec.status()})
             return
 
+        if path == "/api/custom/projects/export":
+            qs = parse_qs(parsed.query)
+            out_root = unquote((qs.get("output_root") or [""])[0]).strip() or str(PARENT_DIR / "output")
+            proj_name = unquote((qs.get("name") or [""])[0]).strip()
+            if not proj_name:
+                self._send_json({"error": "Thiếu tên dự án cần xuất"}, status=400)
+                return
+            try:
+                plist = custom_builder.list_projects(out_root)
+                found = next((x for x in plist.get("projects", []) if x["name"] == proj_name), None)
+                if not found:
+                    self._send_json({"error": f"Không tìm thấy dự án: {proj_name}"}, status=404)
+                    return
+                export_obj = {
+                    "format": "aov_modskin_project_v1",
+                    "name": found["name"],
+                    "exported_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                    "direct_pairs": found.get("direct_pairs", []),
+                    "selected_hero_ids": found.get("selected_hero_ids", []),
+                    "export_zip": found.get("export_zip", True),
+                    "export_manifest": found.get("export_manifest", True),
+                }
+                body_b = json.dumps(export_obj, indent=2, ensure_ascii=False).encode("utf-8")
+                dl_name = f"{found['name']}_ModSkinProject.json"
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Disposition", f'attachment; filename="{dl_name}"')
+                self.send_header("Content-Length", str(len(body_b)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body_b)
+            except Exception as e:
+                self._send_json({"error": str(e)}, status=400)
+            return
+
         if path == "/api/download-zip":
             qs = parse_qs(parsed.query)
             raw_p = unquote((qs.get("path") or [""])[0]).strip()
@@ -746,6 +781,106 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 data = custom_builder.delete_project(out_root, name)
                 self._send_json(data)
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, status=400)
+            return
+
+        if path == "/api/custom/projects/export-file":
+            try:
+                out_root = body.get("output_root", "").strip() or str(PARENT_DIR / "output")
+                name = body.get("name", "").strip()
+                pairs_override = body.get("direct_pairs")
+                plist = custom_builder.list_projects(out_root)
+                found = next((x for x in plist.get("projects", []) if x["name"] == name), None) if name else None
+                if found:
+                    proj_name = found["name"]
+                    pairs_out = pairs_override if isinstance(pairs_override, list) else found.get("direct_pairs", [])
+                    target_dir = Path(found["path"])
+                else:
+                    proj_name = custom_builder._sanitize_project_name(name or "ModSkinProject")
+                    pairs_out = pairs_override if isinstance(pairs_override, list) else []
+                    target_dir = Path(out_root).resolve()
+                target_dir.mkdir(parents=True, exist_ok=True)
+                clean_pairs = []
+                for x in pairs_out:
+                    if not isinstance(x, dict):
+                        continue
+                    if "target_skin_id" in x and "donor_skin_id" in x:
+                        tid = int(x["target_skin_id"])
+                        did = int(x["donor_skin_id"])
+                        hid = int(x.get("hero_id") or (tid // 100))
+                        if tid != did:
+                            clean_pairs.append({"hero_id": hid, "target_skin_id": tid, "donor_skin_id": did})
+                export_obj = {
+                    "format": "aov_modskin_project_v1",
+                    "name": proj_name,
+                    "exported_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                    "direct_pairs": clean_pairs,
+                    "selected_hero_ids": sorted({p["hero_id"] for p in clean_pairs}),
+                    "export_zip": True,
+                    "export_manifest": True,
+                }
+                fname = f"{proj_name}_ModSkinProject.json"
+                fpath = target_dir / fname
+                fpath.write_text(json.dumps(export_obj, indent=2, ensure_ascii=False), encoding="utf-8")
+                self._send_json({"ok": True, "path": str(fpath), "filename": fname, "data": export_obj})
+            except Exception as e:
+                self._send_json({"ok": False, "error": str(e)}, status=400)
+            return
+
+        if path == "/api/custom/projects/import":
+            try:
+                out_root = body.get("output_root", "").strip() or str(PARENT_DIR / "output")
+                proj_data = body.get("project_data") or {}
+                if isinstance(proj_data, str):
+                    proj_data = json.loads(proj_data)
+                if not isinstance(proj_data, dict):
+                    self._send_json({"ok": False, "error": "File project không đúng định dạng JSON."}, status=400)
+                    return
+                raw_pairs = proj_data.get("direct_pairs") or proj_data.get("pairs") or []
+                if not isinstance(raw_pairs, list):
+                    self._send_json({"ok": False, "error": "Danh sách cặp skin (direct_pairs) không hợp lệ."}, status=400)
+                    return
+                clean_pairs = []
+                seen_tids = set()
+                for x in raw_pairs:
+                    if not isinstance(x, dict):
+                        continue
+                    if "target_skin_id" not in x or "donor_skin_id" not in x:
+                        continue
+                    tid = int(x["target_skin_id"])
+                    did = int(x["donor_skin_id"])
+                    hid = int(x.get("hero_id") or (tid // 100))
+                    if tid != did and tid not in seen_tids:
+                        seen_tids.add(tid)
+                        clean_pairs.append({"hero_id": hid, "target_skin_id": tid, "donor_skin_id": did})
+                raw_name = (body.get("name") or proj_data.get("name") or "").strip()
+                out_base = Path(out_root).resolve()
+                out_base.mkdir(parents=True, exist_ok=True)
+                if raw_name:
+                    base_name = custom_builder._sanitize_project_name(raw_name)
+                else:
+                    base_name = custom_builder._next_project_name(out_base)
+                final_name = base_name
+                if not body.get("overwrite", False):
+                    suffix = 2
+                    while (out_base / final_name).exists():
+                        final_name = f"{base_name}_{suffix}"
+                        suffix += 1
+                res = custom_builder.create_or_save_project(
+                    output_root=str(out_base),
+                    name=final_name,
+                    config={
+                        "status": "draft",
+                        "goc_dir": body.get("goc_dir", ""),
+                        "direct_pairs": clean_pairs,
+                        "selected_hero_ids": sorted({p["hero_id"] for p in clean_pairs}),
+                        "export_zip": bool(proj_data.get("export_zip", True)),
+                        "export_manifest": bool(proj_data.get("export_manifest", True)),
+                    },
+                    allow_existing=True,
+                )
+                self._send_json(res)
             except Exception as e:
                 self._send_json({"ok": False, "error": str(e)}, status=400)
             return

@@ -61,7 +61,10 @@ def load_official_skin_catalog(goc_dir: Path) -> Dict[str, Any]:
 
     try:
         lang: Dict[str, str] = {}
+        # Load EN fallback first, then VN overrides so EN fills any blank VN keys
         for fn in (
+            "Languages/EN_Garena_VN/languageMap_Xls.txt",
+            "Languages/EN_Garena_VN/languageMap.txt",
             "Languages/VN_Garena_VN/languageMap_Xls.txt",
             "Languages/VN_Garena_VN/languageMap.txt",
         ):
@@ -73,7 +76,36 @@ def load_official_skin_catalog(goc_dir: Path) -> Dict[str, Any]:
             for line in txt.replace("\r\n", "\n").replace("\r", "\n").split("\n"):
                 if " = " in line:
                     lk, lv = line.split(" = ", 1)
-                    lang[lk.strip()] = lv.strip()
+                    lv_s = lv.strip()
+                    if lv_s and not lv_s.startswith("[ex]"):
+                        lang[lk.strip()] = lv_s
+
+        # Load dlcconfig skin IDs so skins that already ship full 3D models & effects in res goc
+        # (e.g. Tachi Benimaru #54211, Bolt Baron Veldora #59804, Ilumia Shuna #13615, etc.)
+        # are NEVER hidden merely because Garena VN left their languageMap string blank!
+        dlc_sids: set = set()
+        dlc_fp = goc_dir / "assetbundle/dlcconfig.assetbundle"
+        if dlc_fp.is_file():
+            try:
+                gd_cat = _load_dlc_cached(dlc_fp)
+                for cid, _rl in gd_cat.get("cfgs", []):
+                    if 10000 <= cid <= 99999:
+                        dlc_sids.add(cid)
+            except Exception:
+                pass
+
+        # Curated fallback names for 1.64.1 shipped collab/new skins whose VN languageMap is blank
+        _KNOWN_UNNAMED_SKINS: Dict[int, str] = {
+            54211: "Benimaru (Slime)",
+            59804: "Veldora (Slime)",
+            59805: "Thiên Phủ Vô Song",
+            13615: "Shuna (Slime)",
+            53613: "Aoi Skin #13 (Mới)",
+            11122: "Violet Skin #22 (Mới)",
+            52016: "Veres Skin #16 (Mới)",
+            52417: "Capheny Skin #17 (Mới)",
+            56803: "Ming Skin #3 (Mới)",
+        }
 
         # Also load HeroSkinShop.bytes to identify official Garena VN published skins
         # (filters out unreleased/cancelled draft slots like Tachi #54208 & Bolt Baron #59803,
@@ -145,11 +177,16 @@ def load_official_skin_catalog(goc_dir: Path) -> Dict[str, Any]:
             clean_sn = "" if bad_hs else sn
             if not clean_sn and sid in shop_fallback_names:
                 clean_sn = shop_fallback_names[sid]
+            if not clean_sn and sid in _KNOWN_UNNAMED_SKINS:
+                clean_sn = _KNOWN_UNNAMED_SKINS[sid]
             if slot == 0 and not clean_sn:
                 clean_sn = "Mặc định"
 
             in_shop = (slot == 0) or (not shop_sids) or (sid in shop_sids)
             is_evo_dup = (hid < 700 and slot >= 30)
+            in_dlc = (slot == 0) or (sid in dlc_sids)
+            if not clean_sn and in_shop and in_dlc and not is_evo_dup:
+                clean_sn = f"Trang phục #{slot}"
             unreleased = (not clean_sn) or (slot > 0 and not in_shop) or is_evo_dup
 
             skins[sid] = {
