@@ -182,7 +182,7 @@ def rename_project(output_root: str, old_name: str, new_name: str) -> Dict[str, 
     if not old_dir.exists():
         raise FileNotFoundError(f"Không tìm thấy dự án '{safe_old}'")
     if safe_old != safe_new:
-        if new_dir.exists():
+        if safe_old.lower() != safe_new.lower() and new_dir.exists():
             raise FileExistsError(f"Dự án '{safe_new}' đã tồn tại.")
         old_dir.rename(new_dir)
     meta_p = new_dir / "project.json"

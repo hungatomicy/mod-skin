@@ -600,22 +600,53 @@ def _insert_condition(tr: ET.Element, cond_idx: int, cond_guid: str, status_true
     tr.insert(ins_pos, cond_el)
 
 
-def _set_disable_use_skin(ev: ET.Element) -> None:
-    """Ensure `bUseSkin="false"` and `bUseSkinAdvance="false"` on rewritten donor particle tracks."""
+def _set_disable_use_skin(ev: ET.Element, event_type: str = "") -> None:
+    """
+    Configure rewritten donor visual/particle `<Event>` attributes for 100% reliable rendering:
+      - Sets `bUseSkin="false"` / `bUseSkinAdvance="false"` / `applySkin="false"` (prevents
+        double-prefixing on `SpawnObjectDuration` / skin-aware events).
+      - On `TriggerParticle` / `TriggerParticleTick` (exact KPM method!):
+        * Forces `bAllowEmptyEffect="false"` whenever present as `"true"` — fixes Nakroth
+          `15009` (`T2_spell03*`), `15015` (`Hanxin_attack03_spell01/a`), `15013`, `15012`,
+          and all 99 `bAllowEmptyEffect="true"` tracks across 18 heroes silently aborting
+          when modded onto slot > 0 skins!
+        * Forces `bNoDynamicLod="true"` — prevents mobile Dynamic Particle LOD from
+          downgrading HD effects (Aoi Mikasa `Circle_Ninja_HD`, Billow Okarun
+          `lvmeng_attack_spell01B_HD`) to stripped `_low` prefabs!
+    """
+    is_particle = event_type in ("TriggerParticle", "TriggerParticleTick")
     seen_use_skin = False
+    seen_no_dyn_lod = False
     for ch in ev:
         nm = ch.attrib.get("name", "")
-        if ch.tag == "bool" and nm in ("bUseSkin", "bUseSkinAdvance", "applySkin"):
-            ch.set("value", "false")
-            if nm == "bUseSkin":
-                seen_use_skin = True
-    if not seen_use_skin:
+        if ch.tag == "bool":
+            if nm in ("bUseSkin", "bUseSkinAdvance", "applySkin"):
+                ch.set("value", "false")
+                if nm == "bUseSkin":
+                    seen_use_skin = True
+            elif is_particle and nm == "bAllowEmptyEffect":
+                ch.set("value", "false")
+            elif is_particle and nm == "bNoDynamicLod":
+                ch.set("value", "true")
+                seen_no_dyn_lod = True
+    if not seen_use_skin and event_type not in ("ChangeActorMeshDuration", "ChangeActorMeshTick"):
         ET.SubElement(
             ev,
             "bool",
             {
                 "name": "bUseSkin",
                 "value": "false",
+                "refParamName": "",
+                "useRefParam": "false",
+            },
+        )
+    if is_particle and not seen_no_dyn_lod:
+        ET.SubElement(
+            ev,
+            "bool",
+            {
+                "name": "bNoDynamicLod",
+                "value": "true",
                 "refParamName": "",
                 "useRefParam": "false",
             },
@@ -627,12 +658,16 @@ def _resolve_donor_particle_path(
     did: int,
     all_goc_hashes: Set[int],
     hero_codename: Optional[str] = None,
+    prefer_hd: bool = True,
 ) -> Tuple[Optional[str], Optional[str]]:
     """
     Resolve a `TriggerParticle`/`TriggerParticleTick` `resourceName` to its donor skin path.
     Supports both standard 4-segment paths (`prefab_skill_effects/hero_skill_effects/<hero>/<file>`)
     and 3-segment legacy paths (`prefab_skill_effects/hero_skill_effects/<file>`, e.g. Murad S2.xml
     `Libai_attack_spell02` and Violet S1.xml).
+    When `prefer_hd=True`, prefers the verified `{cand}_HD` prefab inside the same battle skin bundle
+    when present (e.g. Aoi Mikasa `53612/Circle_Ninja_HD` with Shiganshina city stencil, Billow Okarun
+    `59903/lvmeng_attack_spell01B_HD` & `5991_LvMeng_Shak_HD`, Nakroth `15016/hanxin_attack03_spell01_HD`).
     Returns `(rewritten_donor_path, existing_skin_specific_path)`.
     """
     rlow = rval.lower()
@@ -654,6 +689,11 @@ def _resolve_donor_particle_path(
         candidates.append(f"{parts[0]}/{parts[1]}/{hero_codename}/{did}/{parts[2]}")
         candidates.append(f"{parts[0]}/{parts[1]}/{did}/{parts[2]}")
     for cand in candidates:
+        clow = cand.lower()
+        if prefer_hd and not clow.endswith(("_hd", "_mid", "_low")):
+            cand_hd = f"{cand}_HD"
+            if desync_guard.aov_hash64(cand_hd) in all_goc_hashes:
+                return cand_hd, None
         if desync_guard.aov_hash64(cand) in all_goc_hashes:
             return cand, None
     return None, None
@@ -694,9 +734,11 @@ def _rewrite_particle_in_track(
     if cand is None:
         return False
     res_el.set("value", cand)
-    _set_disable_use_skin(ev)
+    _set_disable_use_skin(ev, et)
     if collected_particles is not None:
         collected_particles.add(cand)
+        if cand.endswith("_HD"):
+            collected_particles.add(cand[:-3])
     return True
 
 
@@ -1177,7 +1219,7 @@ def _patch_action_xml_tree(
                                             if ch_b.tag == "String" and ch_b.attrib.get("name") == aname_b:
                                                 parts_b = ch_b.attrib.get("value", "").strip().replace("\\", "/").split("/")
                                                 if len(parts_b) >= 5 and parts_b[3].isdigit() and len(parts_b[3]) >= 5:
-                                                    _set_disable_use_skin(cl_ev_b)
+                                                    _set_disable_use_skin(cl_ev_b, et)
                                                 break
                                 cloned_tracks_to_append.append(cl)
                                 metrics["checkskin"] += 1
@@ -1235,24 +1277,43 @@ def _patch_action_xml_tree(
                 if not rval.lower().startswith("prefab_skill_effects/hero_skill_effects/"):
                     continue
 
-                # Check if already pointing to a 5-digit skin subfolder (record for AssetRef preloading!)
+                # Check if already pointing to a 5-digit skin subfolder (record for AssetRef preloading
+                # and ensure donor particle tracks also disable dynamic LOD / empty-effect abort!)
                 parts = rval.split("/")
                 if len(parts) >= 5 and parts[3].isdigit() and len(parts[3]) >= 5:
-                    if collected_particles is not None:
-                        sid_folder = int(parts[3])
-                        for tid, did in sorted(hero_pairs.items()):
-                            if sid_folder == did or effective_applies_to_skin(t_idx, tr, tid):
+                    sid_folder = int(parts[3])
+                    matched_5dig_tids = [
+                        tid for tid, did in sorted(hero_pairs.items())
+                        if sid_folder == did or effective_applies_to_skin(t_idx, tr, tid)
+                    ]
+                    if matched_5dig_tids:
+                        if et in ("TriggerParticle", "TriggerParticleTick"):
+                            if not rval.lower().endswith(("_hd", "_mid", "_low")):
+                                rval_hd = f"{rval}_HD"
+                                if desync_guard.aov_hash64(rval_hd) in all_goc_hashes:
+                                    res_el.set("value", rval_hd)
+                                    rval = rval_hd
+                                    changed = True
+                            _set_disable_use_skin(ev, et)
+                            changed = True
+                        if collected_particles is not None:
+                            for tid in matched_5dig_tids:
                                 collected_particles.setdefault(tid, set()).add(rval)
+                                if rval.endswith("_HD"):
+                                    collected_particles[tid].add(rval[:-3])
                     continue
 
                 suppressed_tids: List[int] = []
                 use_check_cond = bullet_action
+                prefer_hd = et not in ("BattleUIAnimationDuration", "BattleUIAnimationTick")
                 for tid, did in sorted(hero_pairs.items()):
                     if (did % 100) == 0:
                         continue
                     if not effective_applies_to_skin(t_idx, tr, tid):
                         continue
-                    cand, _ = _resolve_donor_particle_path(rval, did, all_goc_hashes, hero_codename)
+                    cand, _ = _resolve_donor_particle_path(
+                        rval, did, all_goc_hashes, hero_codename, prefer_hd=prefer_hd
+                    )
                     if cand is None:
                         continue
                     if use_check_cond and (tid % 100) == 0:
@@ -1270,15 +1331,16 @@ def _patch_action_xml_tree(
                             if ch.tag == "String" and ch.attrib.get("name") == attr_name:
                                 ch.set("value", cand)
                                 break
-                        # ChangeActorMeshDuration/Tick has no `bUseSkin` field in AoV C#
-                        if et not in ("ChangeActorMeshDuration", "ChangeActorMeshTick"):
-                            _set_disable_use_skin(cl_ev)
+                        # Configure donor particle flags: bNoDynamicLod="true", bAllowEmptyEffect="false", bUseSkin="false"
+                        _set_disable_use_skin(cl_ev, et)
                     cl_pos = len(cloned_tracks_to_append)
                     cloned_tracks_to_append.append(cl)
                     pass_c_clones_by_orig.setdefault(t_idx, []).append((cl_pos, cl.attrib.get("guid", "")))
                     suppressed_tids.append(tid)
                     if collected_particles is not None:
                         collected_particles.setdefault(tid, set()).add(cand)
+                        if cand.endswith("_HD"):
+                            collected_particles[tid].add(cand[:-3])
                     metrics["particles"] += 1
                     changed = True
 
@@ -1993,6 +2055,7 @@ def build_direct_skin_mod(
                     ar_fp.read_bytes(), hid, hpairs, hero_collected_particles, hero_collected_actions
                 )
                 if new_ar_b is not None:
+                    merged_map[f"AssetRefs/Hero/{hid}_AssetRef.bytes"] = new_ar_b
                     bname = f"{hid}_assetref.bytes"
                     rpath = f"Mod_Direct/hero_{hid}/{bname}.zip"
                     direct_mod_pack_bytes[rpath] = _make_single_entry_zip_bytes(bname, new_ar_b)
