@@ -105,7 +105,107 @@ PURE_PRESENTATION_EVENTS = {
     "TriggerDynamicHUDPart",
     "SetHudVisibleDuration",
     "CommonSkillProcessBarDuration",
+    "TriggerMutiMatsTick",
+    "SetMaterialParamsTick",
+    "RefreshMainRenderTick",
+    "ChangeSpringDuration",
+    "SpringNodeDuration",
+    "PlayHeroSoundDuration",
+    "SetActorVisibilityDuration",
+    "SetActorHudScaleDuration",
+    "SetParticleAutoSynchroActorAnimatorParams",
+    "SetAnimationPlayingTime",
+    "GetHolidayResourcePathTick",
 }
+
+# Pure leaf visual/audio/render events (excludes CheckSkinId* gates which may guard gameplay tracks!)
+PURE_LEAF_PRESENTATION_EVENTS = PURE_PRESENTATION_EVENTS - {
+    "CheckSkinIdTick",
+    "CheckSkinIdVirtualTick",
+}
+
+# Read-only condition events that have ZERO lockstep side-effects (NO PRNG, NO objId, NO buff/bullet)
+# and are pure-presentation ONLY when ALL of their transitive dependents are pure-presentation.
+READONLY_VISUAL_CONDITION_EVENTS = {
+    "FilterTargetType",
+    "FilterTargetTypeClient",
+    "CheckSkillCombineConditionTick",
+    "CheckSkillCombineConditionDuration",
+    "CheckConditionDuration",
+    "CheckAnimationSystemVirtualTick",
+    "CheckSkinIdTick",
+    "CheckSkinIdVirtualTick",
+}
+
+
+def _stop_track_targets(tr: ET.Element) -> List[int]:
+    """Return all integer track indices targeted by a `StopTrack` or `StopTracks` element."""
+    et = tr.attrib.get("eventType", "")
+    ev = tr.find("Event")
+    if ev is None:
+        return []
+    targets: List[int] = []
+    if et == "StopTrack":
+        for ch in ev:
+            if ch.tag == "TrackObject" and ch.attrib.get("name") == "trackId":
+                sid = ch.attrib.get("id", "")
+                if sid.isdigit():
+                    targets.append(int(sid))
+    elif et == "StopTracks":
+        for ch in ev:
+            if ch.tag == "Array" and ch.attrib.get("name") == "trackIds":
+                for sub in ch:
+                    sid = sub.attrib.get("id", "")
+                    if sid.isdigit():
+                        targets.append(int(sid))
+    return targets
+
+
+def classify_pure_visual_tracks(tracks: List[ET.Element]) -> Set[int]:
+    """
+    Fixed-point classification of 100% pure-presentation track indices in an AoV Action XML:
+      - Pure visual/audio/render/material/anim/UI leaf tracks (`PURE_LEAF_PRESENTATION_EVENTS`).
+      - `StopTrack` / `StopTracks` whose EVERY referenced target track is pure-visual.
+      - Read-only condition tracks (`READONLY_VISUAL_CONDITION_EVENTS`, including `CheckSkinId*`,
+        `FilterTargetType`, `CheckSkillCombineCondition*`) that have at least one dependent AND
+        whose EVERY transitive dependent is pure-visual (explicitly excludes PRNG `CreateRandomNumTick`
+        / `CheckRandomRangeTick` and all bullet/buff/hit/move/collision/skill tracks!).
+    Cycle-safe and deterministic: any track NOT in the returned set MUST NEVER have its
+    `SkinAvatarFilterType`, `<SkinOrAvatarList>`, or `CheckSkinId*` condition mutated!
+    """
+    n = len(tracks)
+    dependents: Dict[int, List[int]] = {}
+    for ti, tr in enumerate(tracks):
+        for cond in tr.findall("Condition"):
+            cid = cond.attrib.get("id", "")
+            if cid.isdigit():
+                cidx = int(cid)
+                if 0 <= cidx < n:
+                    dependents.setdefault(cidx, []).append(ti)
+
+    pure_vis: Set[int] = {
+        i for i, tr in enumerate(tracks)
+        if tr.attrib.get("eventType", "") in PURE_LEAF_PRESENTATION_EVENTS
+    }
+
+    changed = True
+    while changed:
+        changed = False
+        for i, tr in enumerate(tracks):
+            if i in pure_vis:
+                continue
+            et = tr.attrib.get("eventType", "")
+            if et in ("StopTrack", "StopTracks"):
+                tids = _stop_track_targets(tr)
+                if tids and all(t in pure_vis for t in tids):
+                    pure_vis.add(i)
+                    changed = True
+            elif et in READONLY_VISUAL_CONDITION_EVENTS:
+                ds = dependents.get(i, [])
+                if ds and all(d in pure_vis for d in ds):
+                    pure_vis.add(i)
+                    changed = True
+    return pure_vis
 
 # Gameplay-critical ActorInfo BinaryDOM fields (if changed in an outdated mod -> desync!)
 GAMEPLAY_ACTORINFO_FIELDS = {
@@ -161,7 +261,34 @@ def clean_kpm_xml(xml_bytes: bytes) -> str:
     return re.sub(r'"([^"]*)"', esc_attr, txt)
 
 
-def extract_strict_logic_sig(xml_bytes: bytes) -> Tuple[Any, ...]:
+def _normalized_checkskin_sig(tr: ET.Element) -> Tuple[Any, ...]:
+    """Canonical signature of a CheckSkinIdTick / CheckSkinIdVirtualTick track."""
+    et = tr.attrib.get("eventType", "")
+    ft = tr.attrib.get("SkinAvatarFilterType", "")
+    sl = tuple(sorted(el.attrib.get("id", "") for el in tr.findall("SkinOrAvatarList")))
+    ev = tr.find("Event")
+    sids: List[str] = []
+    b_eq = "true"
+    u_neg = "false"
+    if ev is not None:
+        for ch in ev:
+            nm = ch.attrib.get("name", "")
+            val = ch.attrib.get("value", "")
+            if nm == "skinId" and val:
+                sids.append(val)
+            elif ch.tag == "Array" and nm == "skinIdArray":
+                for sub in ch:
+                    sv = sub.attrib.get("value", "")
+                    if sv:
+                        sids.append(sv)
+            elif nm == "bEqual":
+                b_eq = val.lower()
+            elif nm == "useNegateValue":
+                u_neg = val.lower()
+    return (et, ft, sl, tuple(sorted(sids)), b_eq, u_neg)
+
+
+def extract_strict_logic_sig(xml_bytes: bytes, lock_skin_gates: bool = False) -> Tuple[Any, ...]:
     txt = clean_kpm_xml(xml_bytes)
     root = ET.fromstring(txt)
     action = root.find("Action")
@@ -174,23 +301,28 @@ def extract_strict_logic_sig(xml_bytes: bytes) -> Tuple[Any, ...]:
     )
     tracks = list(action.findall("Track"))
     track_ev_types = [t.attrib.get("eventType", "") for t in tracks]
+    pure_vis = classify_pure_visual_tracks(tracks) if lock_skin_gates else set()
     logic = []
-    for tr in tracks:
+    for ti, tr in enumerate(tracks):
         et = tr.attrib.get("eventType", "")
-        if et in PURE_PRESENTATION_EVENTS:
-            continue
         if tr.attrib.get("enabled", "true").lower() == "false":
             continue
-        if et == "StopTrack":
-            # Stopping a pure-presentation track (e.g. cloned TriggerParticle / MoveBeamDuration)
-            # never affects deterministic lockstep gameplay!
-            ev0 = tr.find("Event")
-            t_obj = ev0.find("TrackObject") if ev0 is not None else None
-            tid_s = t_obj.attrib.get("id", "") if t_obj is not None else ""
-            if tid_s.isdigit():
-                tidx = int(tid_s)
-                if 0 <= tidx < len(track_ev_types) and track_ev_types[tidx] in PURE_PRESENTATION_EVENTS:
-                    continue
+        if lock_skin_gates:
+            if ti in pure_vis:
+                continue
+        else:
+            if et in PURE_PRESENTATION_EVENTS:
+                continue
+            if et == "StopTrack":
+                # Stopping a pure-presentation track (e.g. cloned TriggerParticle / MoveBeamDuration)
+                # never affects deterministic lockstep gameplay!
+                ev0 = tr.find("Event")
+                t_obj = ev0.find("TrackObject") if ev0 is not None else None
+                tid_s = t_obj.attrib.get("id", "") if t_obj is not None else ""
+                if tid_s.isdigit():
+                    tidx = int(tid_s)
+                    if 0 <= tidx < len(track_ev_types) and track_ev_types[tidx] in PURE_PRESENTATION_EVENTS:
+                        continue
         evs = []
         for ev in tr.findall("Event"):
             t = ev.attrib.get("time", "")
@@ -206,7 +338,10 @@ def extract_strict_logic_sig(xml_bytes: bytes) -> Tuple[Any, ...]:
                         sid_s = sub.attrib.get("id", "")
                         if sid_s.isdigit():
                             sidx = int(sid_s)
-                            if 0 <= sidx < len(track_ev_types) and track_ev_types[sidx] in PURE_PRESENTATION_EVENTS:
+                            if lock_skin_gates:
+                                if sidx in pure_vis:
+                                    continue
+                            elif 0 <= sidx < len(track_ev_types) and track_ev_types[sidx] in PURE_PRESENTATION_EVENTS:
                                 continue
                         kept_ids.append(sid_s)
                     params.append((ch.tag, nm, ",".join(kept_ids)))
@@ -230,7 +365,22 @@ def extract_strict_logic_sig(xml_bytes: bytes) -> Tuple[Any, ...]:
                     continue
                 params.append((ch.tag, nm, val))
             evs.append((t, ln, tuple(sorted(params))))
-        logic.append((et, tuple(evs)))
+        if lock_skin_gates:
+            # Lock exact skin filter & any CheckSkinId* condition gating this gameplay track!
+            ft = tr.attrib.get("SkinAvatarFilterType", "")
+            sl = tuple(sorted(el.attrib.get("id", "") for el in tr.findall("SkinOrAvatarList")))
+            cond_skin_gates = []
+            for c in tr.findall("Condition"):
+                cid_s = c.attrib.get("id", "")
+                if cid_s.isdigit():
+                    cidx = int(cid_s)
+                    if 0 <= cidx < len(tracks) and track_ev_types[cidx] in ("CheckSkinIdTick", "CheckSkinIdVirtualTick"):
+                        cond_skin_gates.append((c.attrib.get("status", "true"), _normalized_checkskin_sig(tracks[cidx])))
+            # Also lock the CheckSkinId* track itself if it survived pure_vis filtering (means it gates gameplay!)
+            self_chk = _normalized_checkskin_sig(tr) if et in ("CheckSkinIdTick", "CheckSkinIdVirtualTick") else ()
+            logic.append((et, ft, sl, self_chk, tuple(sorted(cond_skin_gates)), tuple(evs)))
+        else:
+            logic.append((et, tuple(evs)))
     return (meta, tuple(sorted(logic)))
 
 

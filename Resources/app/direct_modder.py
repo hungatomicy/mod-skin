@@ -403,19 +403,10 @@ def _swap_actorinfo_bdom(
 
 
 # Pure visual/audio event types safe to rewrite/clone without ever affecting lockstep gameplay
-_SAFE_XML_VISUAL_EVENTS = set(desync_guard.PURE_PRESENTATION_EVENTS)
+_SAFE_XML_VISUAL_EVENTS = set(desync_guard.PURE_LEAF_PRESENTATION_EVENTS)
 
-# Condition track event types safe to propagate SkinOrAvatarList on CommonActions when ALL
-# tracks referencing them via <Condition id="..."/> are pure visual/audio events
-_VISUAL_CONDITION_EVENTS = {
-    "FilterTargetType",
-    "CheckSkillCombineConditionTick",
-    "CheckSkillCombineConditionDuration",
-    "CheckConditionDuration",
-    "CheckRandomRangeTick",
-    "CreateRandomNumTick",
-    "CheckAnimationSystemVirtualTick",
-}
+# Read-only condition track event types (NO PRNG, NO gameplay side-effects)
+_VISUAL_CONDITION_EVENTS = set(desync_guard.READONLY_VISUAL_CONDITION_EVENTS)
 
 
 def _find_self_template_object(root: ET.Element) -> Tuple[str, str]:
@@ -655,50 +646,22 @@ def _disable_allow_empty_effect(ev: ET.Element) -> None:
 
 def _apply_demorgan_slot0_filters(action: ET.Element, hero_id: int, hero_nz_sids: Set[int]) -> None:
     """
-    Convert any PURE-PRESENTATION `<Track>` whose `SkinAvatarFilterType` ("9"/"11") contains
+    Convert any 100% PURE-PRESENTATION `<Track>` whose `SkinAvatarFilterType` ("9"/"11") contains
     slot-0 (`hero_id * 100`) into a mathematically equivalent De Morgan filter containing ONLY
     non-zero skin IDs:
       - `ft="9"` (whitelist with slot-0 + nz_set) -> `ft="11"` (blacklist of `hero_nz_sids - nz_set`)
       - `ft="11"` (blacklist with slot-0 + nz_set) -> `ft="9"` (whitelist of `hero_nz_sids - nz_set`)
-    STRICT ANTI-DESYNC GUARD: NEVER converts non-presentation gameplay tracks (`SpawnBulletTick`,
-    `HitTriggerTick`, `MoveBulletDuration`, `RemoveBuffTick`, `FilterTargetType`, etc.) OR any
-    `CheckSkinId*` track that has a transitive non-presentation dependent!
+    STRICT ANTI-DESYNC GUARD: Uses `desync_guard.classify_pure_visual_tracks` so non-presentation
+    gameplay tracks (`SpawnBulletTick`, `HitTriggerTick`, `MoveBulletDuration`, `RemoveBuffTick`,
+    `CreateRandomNumTick`, `StopTrack/StopTracks` targeting gameplay, or any `CheckSkinId*` with
+    a transitive gameplay dependent) are NEVER modified!
     """
     base_sid = hero_id * 100
     all_tracks = list(action.findall("Track"))
-    dep_map: Dict[int, List[int]] = {}
-    for ti, tr in enumerate(all_tracks):
-        for cond in tr.findall("Condition"):
-            cid_s = cond.attrib.get("id", "")
-            if cid_s.isdigit():
-                dep_map.setdefault(int(cid_s), []).append(ti)
-
-    safe_cond_dep_events = desync_guard.PURE_PRESENTATION_EVENTS | {
-        "StopTrack",
-        "StopTracks",
-        "CheckRandomRangeTick",
-        "CreateRandomNumTick",
-    }
-
-    def _is_pure_visual_subtree(start_idx: int) -> bool:
-        seen: Set[int] = set()
-        stack = list(dep_map.get(start_idx, []))
-        while stack:
-            cur = stack.pop()
-            if cur in seen or not (0 <= cur < len(all_tracks)):
-                continue
-            seen.add(cur)
-            cur_et = all_tracks[cur].attrib.get("eventType", "")
-            if cur_et not in safe_cond_dep_events:
-                return False
-            stack.extend(dep_map.get(cur, []))
-        return True
+    pure_vis = desync_guard.classify_pure_visual_tracks(all_tracks)
 
     for ti, tr in enumerate(all_tracks):
-        et = tr.attrib.get("eventType", "")
-        if et not in desync_guard.PURE_PRESENTATION_EVENTS:
-            continue
-        if et in ("CheckSkinIdTick", "CheckSkinIdVirtualTick") and not _is_pure_visual_subtree(ti):
+        if ti not in pure_vis:
             continue
         ft = tr.attrib.get("SkinAvatarFilterType", "")
         if ft not in ("9", "11"):
@@ -993,11 +956,11 @@ def _patch_action_xml_tree(
 
     self_id, self_name = _find_self_template_object(root)
     bullet_action = (not is_common) and _is_bullet_action(root)
-    allowed_events = desync_guard.PURE_PRESENTATION_EVENTS if is_common else _SAFE_XML_VISUAL_EVENTS
+    allowed_events = _SAFE_XML_VISUAL_EVENTS
     check_tracks_to_append: List[ET.Element] = []
     check_track_cache: Dict[Tuple[Tuple[int, ...], bool], Tuple[int, str]] = {}
     cloned_tracks_to_append: List[ET.Element] = []
-    # Track Pass C clones by original track index: orig_t_idx -> list of (pos_in_cloned_tracks, cl_guid)
+    # Track Pass C / mixed-Pass B clones by original track index: orig_t_idx -> list of (pos_in_cloned_tracks, cl_guid)
     pass_c_clones_by_orig: Dict[int, List[Tuple[int, str]]] = {}
     changed = False
 
@@ -1011,36 +974,33 @@ def _patch_action_xml_tree(
         check_track_cache[cache_key] = (chk_idx, chk_guid)
         return chk_idx, chk_guid
 
-    # Pre-compute condition dependents map (track_idx -> list of dependent track indices)
+    # Pre-compute condition dependents map & STRICT global pure-visual track classification!
+    # Any track NOT in `pure_vis_indices` is deterministic lockstep gameplay and MUST NEVER have
+    # its SkinAvatarFilterType, <SkinOrAvatarList>, or CheckSkinId* gate mutated (ALL 131 HEROES!).
     dependents: Dict[int, List[int]] = {}
     for t_idx, tr in enumerate(orig_tracks):
         for cond in tr.findall("Condition"):
             cid_s = cond.attrib.get("id", "")
             if cid_s.isdigit():
                 dependents.setdefault(int(cid_s), []).append(t_idx)
+    pure_vis_indices = desync_guard.classify_pure_visual_tracks(orig_tracks)
 
     # Track effective skin applicability per original track index (for Pass C/D after Pass A)
     # None -> applies to all skins; (is_whitelist, set_of_sids) -> restricted
     track_filter_override: Dict[int, Tuple[bool, Set[int]]] = {}
 
-    # Pass A: Propagate `<SkinOrAvatarList id="..." />`
+    # Pass A: Propagate `<SkinOrAvatarList id="..." />` — STRICTLY PURE-VISUAL TRACKS ONLY (ALL 131 HEROES!)
     for t_idx, tr in enumerate(orig_tracks):
         et = tr.attrib.get("eventType", "")
         sids = _track_skin_ids(tr)
         if not sids:
             continue
-        if hero_id in _TARGETED_FIX_HEROES and et not in desync_guard.PURE_PRESENTATION_EVENTS:
-            # ANTI-DESYNC: Never shift gameplay event timing (e.g. Billow 599 S1.xml SpawnBulletTick
-            # at t=0.300 vs t=0.000) — matches KPM 100% and eliminates lockstep desync ("trận ảo")!
+        if t_idx not in pure_vis_indices:
+            # GLOBAL ANTI-DESYNC (ALL 131 HEROES): Never mutate skin filters on deterministic
+            # gameplay tracks (HitTriggerTick, SpawnBulletTick, RemoveBuffTick, WZRemoveBuffTick,
+            # SimpleSpawnBuffTick, RemoveBulletTick, SpawnObjectDuration, MoveBulletDuration,
+            # SetCollisionTick, CreateRandomNumTick, CheckRandomRangeTick, gameplay StopTrack, etc.)!
             continue
-        if is_common:
-            if et not in allowed_events:
-                if et in _VISUAL_CONDITION_EVENTS:
-                    deps = dependents.get(t_idx, [])
-                    if not deps or any(orig_tracks[d].attrib.get("eventType", "") not in allowed_events for d in deps):
-                        continue
-                else:
-                    continue
         ft = tr.attrib.get("SkinAvatarFilterType", "")
         sid_set = set(sids)
         orig_sid_set = set(sids)
@@ -1152,35 +1112,12 @@ def _patch_action_xml_tree(
         if not (c_sids & relevant_sids):
             continue
 
-        if not is_common:
-            # ANTI-DESYNC (strictly scoped to targeted fix heroes 150, 599, 536):
-            # Never rewrite a CheckSkinIdTick that gates deterministic gameplay tracks
-            # (e.g. Nakroth S2 SpawnBulletTick 15009t2/15015, S1/P1 HitTriggerTick, Billow MoveBulletDuration)!
-            if hero_id in _TARGETED_FIX_HEROES:
-                _safe_dep_ev = desync_guard.PURE_PRESENTATION_EVENTS | {
-                    "StopTrack",
-                    "StopTracks",
-                    "CheckRandomRangeTick",
-                    "CreateRandomNumTick",
-                }
-                _seen_d: Set[int] = set()
-                _stk_d = list(dependents.get(idx, []))
-                _has_gp_dep = False
-                while _stk_d:
-                    _di = _stk_d.pop()
-                    if _di in _seen_d or not (0 <= _di < len(orig_tracks)):
-                        continue
-                    _seen_d.add(_di)
-                    if orig_tracks[_di].attrib.get("eventType", "") not in _safe_dep_ev:
-                        _has_gp_dep = True
-                        break
-                    _stk_d.extend(dependents.get(_di, []))
-                if _has_gp_dep:
-                    continue
-            # EXACT KPM METHOD on Hero Actions: convert IN-PLACE to CheckSkinIdVirtualTick
-            # with `<Array name="skinIdArray" type="int">`! Unlocks ALL 605 skin-gated branches
-            # across all SS/SSS/SSS+/Collab skins (SpawnBulletTick, BattleUIAnimationDuration,
-            # StopTrack, MoveBeamDuration, TriggerMutiMatsTick, PlayAnimDuration, etc.)!
+        if (not is_common) and (idx in pure_vis_indices):
+            # GLOBAL ANTI-DESYNC (ALL 131 HEROES): Only rewrite CheckSkinId* IN-PLACE when
+            # 100% of its transitive dependents are pure-presentation tracks (`idx in pure_vis_indices`)!
+            # Any CheckSkinId* gating gameplay tracks (SpawnBulletTick, HitTriggerTick, RemoveBuffTick,
+            # MoveBulletDuration, SetCollisionTick, CreateRandomNumTick, gameplay StopTracks, etc.)
+            # stays 100% UNTOUCHED, while its direct pure-visual dependents are rescued via safe cloning!
             new_sids = set(c_sids)
             for tid, did in sorted(hero_pairs.items()):
                 if did in c_sids:
@@ -1237,29 +1174,15 @@ def _patch_action_xml_tree(
                         ET.SubElement(tr, "SkinOrAvatarList", {"id": str(sid_v)})
                 metrics["checkskin"] += 1
                 changed = True
-
-                # Collect spawned sub-actions (e.g. Murad 13112 `u1b11` Cut-In, Violet `u1b1_T3`,
-                # Nakroth `15015`, Lauriel `s1b11..s1b22`, Airi `s2b1_13011`) for AssetRef preloading!
-                if collected_actions is not None:
-                    matched_donors = sorted(c_sids & set(donor_to_targets.keys()))
-                    for dep_idx in dependents.get(idx, []):
-                        dtr = orig_tracks[dep_idx]
-                        dev = dtr.find("Event")
-                        if dev is None:
-                            continue
-                        for dch in dev:
-                            if dch.tag == "String" and dch.attrib.get("name") in ("ActionName", "actionName"):
-                                aval = dch.attrib.get("value", "").strip().replace("\\", "/")
-                                if aval:
-                                    for did in matched_donors:
-                                        for tid in donor_to_targets[did]:
-                                            collected_actions.setdefault(tid, set()).add(aval)
         else:
+            # CommonActions OR mixed/gameplay-gating CheckSkinId* on Hero Actions:
+            # NEVER mutate the CheckSkinId* track itself (0% gameplay desync!); instead queue it
+            # for safe visual-only branch cloning of its direct pure-presentation dependents!
             is_pos = b_equal ^ use_neg
             check_skin_tracks[idx] = (c_sids, is_pos)
 
-    # CommonActions Pass B: safe visual-only branch cloning
-    if is_common and check_skin_tracks:
+    # Safe visual-only branch cloning for CommonActions AND mixed gameplay+visual CheckSkinId* gates!
+    if check_skin_tracks:
         for t_idx, tr in enumerate(orig_tracks):
             if tr.attrib.get("enabled") == "false":
                 continue
@@ -1291,10 +1214,18 @@ def _patch_action_xml_tree(
                                 if tid in cloned_tids:
                                     continue
                                 cloned_tids.add(tid)
-                                cl = _clone_track_for_skin(tr, tid)
-                                for c2 in list(cl.findall("Condition")):
-                                    if c2.attrib.get("id") == cid_s:
-                                        cl.remove(c2)
+                                if bullet_action and (tid % 100) == 0:
+                                    chk_idx_b, chk_guid_b = get_or_create_check_track((tid,), negate=False)
+                                    cl = _clone_track_clean(tr)
+                                    for c2 in list(cl.findall("Condition")):
+                                        if c2.attrib.get("id") == cid_s:
+                                            cl.remove(c2)
+                                    _insert_condition(cl, chk_idx_b, chk_guid_b, status_true=True)
+                                else:
+                                    cl = _clone_track_for_skin(tr, tid)
+                                    for c2 in list(cl.findall("Condition")):
+                                        if c2.attrib.get("id") == cid_s:
+                                            cl.remove(c2)
                                 cl_ev_b = cl.find("Event")
                                 if cl_ev_b is not None:
                                     if et == "PlayHeroSoundTick":
@@ -1307,24 +1238,41 @@ def _patch_action_xml_tree(
                                         aname_b = _VISUAL_PREFAB_EVENT_ATTR[et]
                                         for ch_b in cl_ev_b:
                                             if ch_b.tag == "String" and ch_b.attrib.get("name") == aname_b:
-                                                parts_b = ch_b.attrib.get("value", "").strip().replace("\\", "/").split("/")
+                                                pval_b = ch_b.attrib.get("value", "").strip().replace("\\", "/")
+                                                parts_b = pval_b.split("/")
                                                 if len(parts_b) >= 5 and parts_b[3].isdigit() and len(parts_b[3]) >= 5:
-                                                    _set_disable_use_skin(cl_ev_b)
+                                                    if et not in ("ChangeActorMeshDuration", "ChangeActorMeshTick"):
+                                                        _set_disable_use_skin(cl_ev_b)
+                                                    if collected_particles is not None:
+                                                        collected_particles.setdefault(tid, set()).add(pval_b)
                                                 break
+                                cl_pos_b = len(cloned_tracks_to_append)
                                 cloned_tracks_to_append.append(cl)
+                                if not is_common:
+                                    pass_c_clones_by_orig.setdefault(t_idx, []).append((cl_pos_b, cl.attrib.get("guid", "")))
                                 metrics["checkskin"] += 1
                                 changed = True
                     else:
                         for did in matched_donors:
                             for tid in donor_to_targets[did]:
-                                if _exclude_skin_on_track(tr, tid):
+                                if bullet_action and (tid % 100) == 0:
+                                    neg_idx_b, neg_guid_b = get_or_create_check_track((tid,), negate=True)
+                                    _insert_condition(tr, neg_idx_b, neg_guid_b, status_true=True)
+                                    metrics["checkskin"] += 1
+                                    changed = True
+                                elif _exclude_skin_on_track(tr, tid):
                                     metrics["checkskin"] += 1
                                     changed = True
                 if matched_targets and want_match:
                     for tid in matched_targets:
                         if hero_pairs.get(tid) in c_sids:
                             continue
-                        if _exclude_skin_on_track(tr, tid):
+                        if bullet_action and (tid % 100) == 0:
+                            neg_idx_b, neg_guid_b = get_or_create_check_track((tid,), negate=True)
+                            _insert_condition(tr, neg_idx_b, neg_guid_b, status_true=True)
+                            metrics["checkskin"] += 1
+                            changed = True
+                        elif _exclude_skin_on_track(tr, tid):
                             metrics["checkskin"] += 1
                             changed = True
 
@@ -1560,8 +1508,11 @@ def _patch_action_xml_tree(
 
     out_bytes = ('<?xml version="1.0" encoding="utf-8"?>\r\n' + ET.tostring(root, encoding="unicode")).encode("utf-8")
 
-    # MANDATORY ANTI-DESYNC SELF-CHECK: deterministic gameplay logic MUST stay 100% identical!
-    if desync_guard.extract_strict_logic_sig(orig_xml_bytes) != desync_guard.extract_strict_logic_sig(out_bytes):
+    # MANDATORY ANTI-DESYNC SELF-CHECK (ALL 131 HEROES): deterministic gameplay logic,
+    # gameplay skin filters, and CheckSkinId* gates feeding gameplay MUST stay 100% identical!
+    if desync_guard.extract_strict_logic_sig(
+        orig_xml_bytes, lock_skin_gates=True
+    ) != desync_guard.extract_strict_logic_sig(out_bytes, lock_skin_gates=True):
         return None, {"skinlist": 0, "checkskin": 0, "particles": 0, "sounds": 0}
 
     return out_bytes, metrics
