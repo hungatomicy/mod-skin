@@ -1976,32 +1976,41 @@
       transform: translateY(calc(-1 * var(--ios-kb-offset)));
     }
 
-    /* 2-Column Vertical Skin Cards inside Sheet */
+    /* 2-Column Vertical Skin Cards inside Sheet (Web-Style Per-Skin Dropdown) */
+    .hig-sheet-quick-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .hig-sheet-quick-row button {
+      flex: 1;
+      min-height: 44px;
+      padding: 0 12px !important;
+      font-size: 14px;
+      white-space: nowrap;
+    }
     .hig-skin-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      gap: 10px;
     }
     .hig-skin-card {
       position: relative;
-      display: flex !important;
-      flex-direction: column !important;
-      align-items: stretch !important;
-      justify-content: flex-start !important;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: flex-start;
       width: 100%;
       border-radius: var(--r-card);
       overflow: hidden;
       background: var(--hig-elev);
-      border: 2px solid var(--hig-hairline);
-      padding: 0 !important;
-      gap: 0 !important;
+      border: 1.5px solid var(--hig-hairline);
       text-align: left;
-      transition: transform 0.2s ease, border-color 0.2s ease;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
     }
-    .hig-skin-card:active { transform: scale(0.97); }
     .hig-skin-card.selected {
       border-color: var(--hig-accent);
-      background: #132521;
+      background: #12231F;
     }
     .hig-skin-media {
       position: relative;
@@ -2029,12 +2038,26 @@
       color: var(--hig-text-2);
       background: linear-gradient(145deg, #222632, #14161C);
     }
+    .hig-skin-slot-pill {
+      position: absolute;
+      top: 6px;
+      left: 6px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(10, 11, 15, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #F5F6F8;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      line-height: 1.3;
+    }
     .hig-skin-check {
       position: absolute;
-      top: 8px;
-      right: 8px;
-      width: 28px;
-      height: 28px;
+      top: 6px;
+      right: 6px;
+      width: 24px;
+      height: 24px;
       border-radius: 50%;
       background: var(--hig-accent);
       color: var(--hig-accent-ink);
@@ -2044,25 +2067,81 @@
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
     }
     .hig-skin-info {
-      padding: 10px 12px 12px;
+      padding: 8px 10px 10px;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 7px;
+      flex: 1;
     }
     .hig-skin-name {
-      font-size: 15px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 700;
       color: var(--hig-text);
-      line-height: 1.3;
+      line-height: 1.25;
       display: -webkit-box;
       -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
       word-break: break-word;
+      min-height: 18px;
     }
-    .hig-skin-meta {
+    .hig-skin-select {
+      width: 100%;
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #0B0D13;
+      color: var(--hig-text);
+      padding: 6px 8px;
+      font-size: 14px;
+      font-weight: 500;
+      outline: none;
+      margin-top: auto;
+      -webkit-appearance: menulist;
+    }
+    .hig-skin-select.active {
+      border-color: var(--hig-accent);
+      background: rgba(45, 212, 167, 0.14);
+      color: #9BF3DA;
+      font-weight: 600;
+    }
+    .hig-active-proj-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      border-radius: var(--r-card);
+      background: rgba(45, 212, 167, 0.12);
+      border: 1px solid rgba(45, 212, 167, 0.35);
+    }
+    .hig-active-proj-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .hig-active-proj-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--hig-accent);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hig-active-proj-sub {
       font-size: 13px;
       color: var(--hig-text-2);
+    }
+    .hig-proj-toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .hig-proj-toolbar button {
+      flex: 1;
+      min-height: 44px;
+      padding: 0 12px !important;
+      font-size: 14px;
     }
     .hig-details {
       margin-top: 16px;
@@ -2155,6 +2234,9 @@
   </style>
 </head>
 <body>
+  <!-- Hidden file input for Project JSON Import (iOS + PC) -->
+  <input type="file" id="projectImportFileInput" accept=".json,application/json" style="display:none;" onchange="handleImportProjectFile(event)" />
+
   <!-- ==================== NATIVE iOS HIG APP SHELL ==================== -->
   <div id="iosToast" class="hig-toast" role="status" aria-live="polite"></div>
 
@@ -2185,10 +2267,15 @@
         <div id="iosNoResBanner" class="hig-group hidden" style="padding:16px; border-color:rgba(255,214,10,0.35);">
           <div style="font-size:17px; font-weight:600; color:var(--hig-warn); margin-bottom:6px;">Chưa tìm thấy res goc</div>
           <div style="font-size:15px; color:var(--hig-text-2); line-height:1.45; margin-bottom:14px;">
-            Mở ứng dụng <b>Tệp → Trên iPhone của tôi → ModSkinPorter → res goc</b> rồi chép thư mục <b>Resources</b> vào, sau đó bấm tải lại.
+            Mở ứng dụng <b>Tệp → Trên iPhone → ModSkinPorter → res goc</b> rồi chép thư mục <b>Resources</b> vào, sau đó bấm tải lại.
           </div>
-          <button class="hig-btn-primary" style="width:100%;" onclick="iosReloadAllSkin()">Tải lại All Skin</button>
+          <div style="display:flex; gap:8px;">
+            <button class="hig-btn-secondary" style="flex:1;" onclick="iosOpenFilesFolder()">Mở trong Tệp</button>
+            <button class="hig-btn-primary" style="flex:1;" onclick="iosReloadAllSkin()">Tải lại All Skin</button>
+          </div>
         </div>
+
+        <div id="iosActiveProjectBar" class="hig-active-proj-bar hidden"></div>
 
         <div class="hig-sticky-search">
           <div class="hig-search-box">
@@ -2219,7 +2306,11 @@
       <section id="iosScreenProjects" class="hidden">
         <div class="hig-large-title-wrap">
           <h1 class="hig-large-title">Dự án</h1>
-          <span class="hig-large-meta">Vuốt trái để sửa/xóa</span>
+          <span class="hig-large-meta">Chạm để sửa tiếp</span>
+        </div>
+        <div class="hig-proj-toolbar">
+          <button class="hig-btn-primary" onclick="openIosNewProjectSheet()">+ Tạo dự án mới</button>
+          <button class="hig-btn-secondary" onclick="triggerImportProject()">Nhập Project (.json)</button>
         </div>
         <div id="iosProjectList"></div>
       </section>
@@ -2377,10 +2468,9 @@
       <div class="hig-sheet-head">
         <div class="hig-sheet-head-info">
           <div id="iosSheetHeroTitle" class="hig-sheet-title">Chọn Skin</div>
-          <div id="iosSheetHeroSub" class="hig-sheet-sub">Chạm 1 lần để thay cho Mặc định</div>
+          <div id="iosSheetHeroSub" class="hig-sheet-sub">Chọn skin muốn biến thành ở từng thẻ bên dưới</div>
         </div>
         <div class="hig-sheet-btns">
-          <button class="hig-btn-secondary" onclick="iosSheetPickNewest()">Mới nhất</button>
           <button class="hig-btn-primary" onclick="closeIosSheet('iosSkinSheet')">Xong</button>
         </div>
       </div>
@@ -2398,6 +2488,7 @@
           <div class="hig-sheet-sub">Vuốt trái trên một dòng để xóa</div>
         </div>
         <div class="hig-sheet-btns">
+          <button class="hig-btn-secondary" onclick="exportProjectJson(activeProject ? activeProject.name : suggestedProjectName, true)">Xuất .json</button>
           <button class="hig-btn-destructive" onclick="iosClearAllPairs(); closeIosSheet('iosCartSheet');">Xóa hết</button>
           <button class="hig-btn-primary" onclick="closeIosSheet('iosCartSheet')">Đóng</button>
         </div>
@@ -2489,30 +2580,41 @@
           </div>
         </div>
 
-        <div class="hig-section-label">Thư mục làm việc</div>
-        <div class="hig-group" style="padding:14px 16px; display:flex; flex-direction:column; gap:12px;">
-          <div>
-            <div style="font-size:13px; color:var(--hig-text-2); margin-bottom:6px;">Thư mục res goc</div>
-            <div style="display:flex; gap:8px;">
-              <input type="text" id="iosSetGoc" class="hig-input" />
-              <button class="hig-btn-secondary" style="min-height:46px;" onclick="iosPickPathInto('iosSetGoc', 'Chọn thư mục res goc')">Chọn</button>
-            </div>
+        <div class="hig-section-label">Thư mục trên iPhone</div>
+        <div class="hig-group" style="padding:14px 16px; display:flex; flex-direction:column; gap:10px;">
+          <div style="font-size:15px; font-weight:600; color:var(--hig-accent);">Tệp → Trên iPhone → ModSkinPorter</div>
+          <div style="font-size:13px; color:var(--hig-text-2); line-height:1.5;">
+            Tất cả thư mục <b>res goc</b>, <b>res mod</b>, <b>output</b>, <b>source</b>, <b>SkinLibrary</b> đều nằm trực tiếp trong ứng dụng Tệp → Trên iPhone → ModSkinPorter.
           </div>
-          <div>
-            <div style="font-size:13px; color:var(--hig-text-2); margin-bottom:6px;">Thư mục res mod</div>
-            <div style="display:flex; gap:8px;">
-              <input type="text" id="iosSetMod" class="hig-input" />
-              <button class="hig-btn-secondary" style="min-height:46px;" onclick="iosPickPathInto('iosSetMod', 'Chọn thư mục res mod')">Chọn</button>
-            </div>
-          </div>
-          <div>
-            <div style="font-size:13px; color:var(--hig-text-2); margin-bottom:6px;">Thư mục xuất dự án (output)</div>
-            <div style="display:flex; gap:8px;">
-              <input type="text" id="iosSetOut" class="hig-input" />
-              <button class="hig-btn-secondary" style="min-height:46px;" onclick="iosPickPathInto('iosSetOut', 'Chọn thư mục xuất dự án')">Chọn</button>
-            </div>
-          </div>
+          <button class="hig-btn-primary" style="width:100%;" onclick="iosOpenFilesFolder()">Mở thư mục trong ứng dụng Tệp</button>
         </div>
+
+        <details class="hig-details" style="margin-top:0; margin-bottom:16px;">
+          <summary>Đường dẫn chi tiết (nâng cao)</summary>
+          <div style="display:flex; flex-direction:column; gap:12px; margin-top:12px;">
+            <div>
+              <div style="font-size:13px; color:var(--hig-text-2); margin-bottom:6px;">Thư mục res goc</div>
+              <div style="display:flex; gap:8px;">
+                <input type="text" id="iosSetGoc" class="hig-input" />
+                <button class="hig-btn-secondary" style="min-height:46px;" onclick="iosPickPathInto('iosSetGoc', 'Chọn thư mục res goc')">Chọn</button>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:13px; color:var(--hig-text-2); margin-bottom:6px;">Thư mục res mod</div>
+              <div style="display:flex; gap:8px;">
+                <input type="text" id="iosSetMod" class="hig-input" />
+                <button class="hig-btn-secondary" style="min-height:46px;" onclick="iosPickPathInto('iosSetMod', 'Chọn thư mục res mod')">Chọn</button>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:13px; color:var(--hig-text-2); margin-bottom:6px;">Thư mục xuất dự án (output)</div>
+              <div style="display:flex; gap:8px;">
+                <input type="text" id="iosSetOut" class="hig-input" />
+                <button class="hig-btn-secondary" style="min-height:46px;" onclick="iosPickPathInto('iosSetOut', 'Chọn thư mục xuất dự án')">Chọn</button>
+              </div>
+            </div>
+          </div>
+        </details>
 
         <div class="hig-section-label">Tiện ích nâng cao</div>
         <div class="hig-group">
@@ -2922,6 +3024,7 @@
         <div class="project-create-bar">
           <input type="text" id="newProjectName" placeholder="DU_AN1" />
           <button id="btnCreateProject" class="btn-primary" onclick="createNewProject()">+ Tạo dự án mới</button>
+          <button class="btn-secondary" onclick="triggerImportProject()">⬆ Nhập Project (.json)</button>
           <button id="btnSaveProjectDraft" class="btn-secondary hidden" onclick="saveActiveProjectDraft()">Lưu nháp cấu hình</button>
           <span id="projectActionMsg" style="font-size:12px; color:#6ee7b7;"></span>
         </div>
@@ -4782,7 +4885,8 @@
               ${p.updated_at ? `Cập nhật: ${p.updated_at}` : "Chưa xuất file"}
             </div>
             <div class="project-actions">
-              <button class="${isAct ? "btn-primary" : "btn-secondary"}" onclick='selectProject(${JSON.stringify(p.name)}, true)'>${isAct ? "✔ Đang mở" : "Mở dự án"}</button>
+              <button class="${isAct ? "btn-primary" : "btn-secondary"}" onclick='selectProject(${JSON.stringify(p.name)}, true)'>${isAct ? "✔ Đang sửa" : "Mở & Sửa"}</button>
+              <button class="btn-secondary" onclick='exportProjectJson(${JSON.stringify(p.name)}, false)'>Xuất (.json)</button>
               ${p.has_zip ? `<button class="btn-success" onclick='exportZipToPhone(${JSON.stringify(p.path)})'>⬇ Tải / Gửi 3105</button>` : ""}
               <button class="btn-secondary" onclick='openSpecificFolder(${JSON.stringify(p.path)})'>Mở thư mục</button>
               <button class="btn-ghost" style="color:#fca5a5;" onclick='deleteCustomProject(${JSON.stringify(p.name)})'>Xóa</button>
@@ -4832,24 +4936,127 @@
               hero_id: hid,
               hero_name: hObj ? hObj.name : `#${hid}`,
               target_skin_id: tid,
-              target_name: getOfficialSkinName(tid, tid - hid * 100, "") || `Slot ${tid - hid * 100}`,
+              target_name: getOfficialSkinName(tid, tid - hid * 100, "") || (tid % 100 === 0 ? "Mặc định" : `Slot ${tid - hid * 100}`),
               donor_skin_id: did,
               donor_name: getOfficialSkinName(did, did - hid * 100, "") || `Skin #${did}`,
             };
           });
           switchTab3Mode("direct");
-          renderDirectQueue();
-          renderTab3DirectQueue();
-          renderTab3DirectHeroGrid();
         } else if (p.tab3_mode === "library" || (Array.isArray(p.selected_entry_ids) && p.selected_entry_ids.length)) {
           switchTab3Mode("library");
+        } else {
+          // Empty draft project -> start with a clean cart so old pairs don't bleed in
+          directModQueue = [];
         }
+        renderDirectQueue();
+        renderTab3DirectQueue();
+        renderTab3DirectHeroGrid();
+        if (tab3DirectHeroData) renderTab3HeroSkins(tab3DirectHeroData);
         renderLibraryGrid();
       }
 
       renderActiveProjectBanner();
       renderProjectList();
       updateBuildButtonLabel();
+      if (typeof renderIosActiveProjectBar === "function") {
+        renderIosActiveProjectBar();
+        renderIosHeroGrid();
+        renderIosFloatBar();
+      }
+    }
+
+    function triggerImportProject() {
+      const inp = document.getElementById("projectImportFileInput");
+      if (!inp) return;
+      inp.value = "";
+      inp.click();
+    }
+
+    async function handleImportProjectFile(ev) {
+      const file = ev.target && ev.target.files ? ev.target.files[0] : null;
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        const output_root = getProjectsRoot();
+        const goc_dir = document.getElementById("gocDir").value.trim();
+        const res = await api("/api/custom/projects/import", {
+          method: "POST",
+          body: JSON.stringify({
+            output_root,
+            goc_dir,
+            project_data: parsed,
+            overwrite: false,
+          }),
+        });
+        await loadCustomProjects(res.name);
+        await selectProject(res.name, true);
+        if (shouldUseIosMobileUI()) {
+          renderIosProjects();
+          renderIosActiveProjectBar();
+          renderIosHeroGrid();
+          renderIosFloatBar();
+          showIosToast(`Đã nhập dự án ${res.name} (${directModQueue.length} cặp skin).`);
+          switchIosScreen("allskin");
+        } else {
+          const msg = document.getElementById("projectActionMsg");
+          if (msg) msg.textContent = `✔ Đã nhập dự án ${res.name} (${directModQueue.length} cặp skin) — sẵn sàng chỉnh sửa & xuất.`;
+        }
+      } catch (e) {
+        if (shouldUseIosMobileUI()) {
+          showIosToast("Lỗi nhập Project: " + e.message, true);
+        } else {
+          alert("Lỗi nhập file Project (.json): " + e.message);
+        }
+      }
+    }
+
+    async function exportProjectJson(projName, useCurrentCart = false) {
+      try {
+        const output_root = getProjectsRoot();
+        const body = {
+          output_root,
+          name: projName || (activeProject ? activeProject.name : suggestedProjectName),
+        };
+        if (useCurrentCart) {
+          body.direct_pairs = directModQueue.map((x) => ({
+            hero_id: x.hero_id,
+            target_skin_id: x.target_skin_id,
+            donor_skin_id: x.donor_skin_id,
+          }));
+        }
+        const res = await api("/api/custom/projects/export-file", {
+          method: "POST",
+          body: JSON.stringify(body),
+        });
+        // Native iOS app: share real .json file via UIActivityViewController
+        if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.iosShare) {
+          window.webkit.messageHandlers.iosShare.postMessage({ path: res.path });
+          return;
+        }
+        // Desktop / Safari browser: download clean .json file directly
+        const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = res.filename || "ModSkinProject.json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        if (shouldUseIosMobileUI()) showIosToast(`Đã xuất ${res.filename}.`);
+      } catch (e) {
+        if (shouldUseIosMobileUI()) showIosToast("Lỗi xuất Project: " + e.message, true);
+        else alert("Lỗi xuất Project (.json): " + e.message);
+      }
+    }
+
+    function iosOpenFilesFolder() {
+      if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.iosOpenFiles) {
+        window.webkit.messageHandlers.iosOpenFiles.postMessage({});
+        return;
+      }
+      showIosToast("Mở app Tệp → Trên iPhone → ModSkinPorter");
     }
 
     async function createNewProject() {
@@ -6121,30 +6328,49 @@
       const titleEl = document.getElementById("iosSheetHeroTitle");
       const subEl = document.getElementById("iosSheetHeroSub");
       const released = (d.skins || []).filter((s) => !s.unreleased);
-      const nonDefault = released.filter((s) => s.skin_slot > 0);
       const unreleasedNamed = (d.skins || []).filter(
         (s) => s.unreleased && s.skin_slot > 0 && s.skin_slot < 30 && s.skin_name
       );
-      const baseSid = d.hero_id * 100;
-      const defaultPick = directModQueue.find((x) => x.target_skin_id === baseSid);
-      const selectedDonorId = defaultPick ? defaultPick.donor_skin_id : null;
-      const selectedName = selectedDonorId
-        ? getOfficialSkinName(selectedDonorId, selectedDonorId - baseSid, "") || ("Skin #" + selectedDonorId)
-        : "";
 
-      titleEl.textContent = `${d.name} (${nonDefault.length} skin)`;
-      subEl.textContent = selectedDonorId
-        ? `Mặc định → ${selectedName}`
-        : "Chạm vào skin để thay cho Mặc định";
+      const curPairs = {};
+      let heroPairCnt = 0;
+      for (const x of directModQueue) {
+        if (x.hero_id === d.hero_id) {
+          curPairs[x.target_skin_id] = x.donor_skin_id;
+          heroPairCnt += 1;
+        }
+      }
 
-      const checkSvg = `<svg class="hig-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+      titleEl.textContent = `${d.name} (#${d.hero_id}) — ${released.length} skin`;
+      subEl.textContent = heroPairCnt
+        ? `Đang ghép ${heroPairCnt} cặp skin • tự động đưa vào Giỏ Dự án`
+        : "Chọn skin muốn biến thành ở từng thẻ bên dưới";
 
-      const renderCard = (s, slotLabel) => {
+      const checkSvg = `<svg style="width:14px;height:14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`;
+
+      const labelOf = (s) => {
         if (s.skin_name) officialSkinNames[String(s.skin_id)] = s.skin_name;
-        const offName = getOfficialSkinName(s.skin_id, s.skin_slot, s.skin_name) || `Trang phục #${s.skin_slot}`;
+        const offName = getOfficialSkinName(s.skin_id, s.skin_slot, s.skin_name) || (s.skin_slot === 0 ? "Mặc định" : `Trang phục #${s.skin_slot}`);
         const cs = getCdnSkin(d, s.skin_slot, offName);
+        return { offName, cs };
+      };
+
+      const donorOptionsHtml = (excludeSid, selectedDid) => {
+        const opts = [`<option value="">— Giữ nguyên bản —</option>`];
+        for (const s of released) {
+          if (s.skin_id === excludeSid) continue;
+          const { offName } = labelOf(s);
+          opts.push(
+            `<option value="${s.skin_id}" ${String(selectedDid) === String(s.skin_id) ? "selected" : ""}>#${s.skin_id} (slot ${s.skin_slot}) — ${offName}</option>`
+          );
+        }
+        return opts.join("");
+      };
+
+      const renderCard = (s) => {
+        const { offName, cs } = labelOf(s);
         const thumb = cs ? (cs.thumb || cs.splash) : null;
-        const isPicked = selectedDonorId === s.skin_id;
+        const mappedDid = curPairs[s.skin_id] != null ? String(curPairs[s.skin_id]) : "";
         const initials = offName
           .split(/\s+/)
           .filter(Boolean)
@@ -6153,58 +6379,67 @@
           .join("")
           .toUpperCase() || String(s.skin_slot);
         return `
-          <button class="hig-skin-card ${isPicked ? "selected" : ""}" onclick="iosToggleDefaultSkin(${d.hero_id}, ${s.skin_id})">
+          <div class="hig-skin-card ${mappedDid ? "selected" : ""}">
             <div class="hig-skin-media">
               ${
                 thumb
                   ? `<img src="${thumb}" alt="${offName}" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=hig-skin-ph>${initials}</div>'" />`
                   : `<div class="hig-skin-ph">${initials}</div>`
               }
-              ${isPicked ? `<span class="hig-skin-check" aria-label="Đã chọn">${checkSvg}</span>` : ""}
+              <span class="hig-skin-slot-pill">#${s.skin_id} • slot ${s.skin_slot}</span>
+              ${mappedDid ? `<span class="hig-skin-check" aria-label="Đã ghép">${checkSvg}</span>` : ""}
             </div>
             <div class="hig-skin-info">
               <div class="hig-skin-name">${offName}</div>
-              <div class="hig-skin-meta">${slotLabel || ("Slot " + s.skin_slot)} • #${s.skin_id}</div>
+              <select class="hig-skin-select ${mappedDid ? "active" : ""}" aria-label="Biến ${offName} thành" onchange="iosSetSkinPair(${d.hero_id}, ${s.skin_id}, this.value)">
+                ${donorOptionsHtml(s.skin_id, mappedDid)}
+              </select>
             </div>
-          </button>`;
+          </div>`;
       };
 
-      const cardsHtml = nonDefault.map((s) => renderCard(s, null)).join("");
-      const activeBanner = selectedDonorId
-        ? `<div class="hig-group" style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border-color:rgba(45,212,167,0.45); background:var(--hig-accent-soft);">
-             <div style="min-width:0; font-size:15px; font-weight:600; color:var(--hig-accent); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Mặc định → ${selectedName}</div>
-             <button class="hig-btn-destructive" style="min-height:44px; padding:0 12px !important;" onclick="iosToggleDefaultSkin(${d.hero_id}, ${selectedDonorId})">Bỏ chọn</button>
-           </div>`
-        : "";
-
-      const extraOpts = nonDefault
-        .map((s) => `<option value="${s.skin_id}">${getOfficialSkinName(s.skin_id, s.skin_slot, s.skin_name) || ("Slot " + s.skin_slot)}</option>`)
-        .join("");
+      const quickRow = `
+        <div class="hig-sheet-quick-row">
+          <button class="hig-btn-secondary" onclick="iosSheetPickNewest()">Mặc định → Mới nhất</button>
+          <button class="hig-btn-destructive" onclick="iosClearHeroPairs(${d.hero_id})">Bỏ hết cặp tướng này</button>
+        </div>`;
 
       const unreleasedBlock = unreleasedNamed.length
         ? `<details class="hig-details">
              <summary style="color:var(--hig-warn);">Skin chưa mở bán ở VN (${unreleasedNamed.length})</summary>
-             <div style="font-size:13px; color:var(--hig-text-2); margin:4px 0 12px;">Các slot dự phòng có trong dữ liệu game nhưng chưa bán ở Shop VN.</div>
-             <div class="hig-skin-grid">${unreleasedNamed.map((s) => renderCard(s, "Chưa mở")).join("")}</div>
+             <div style="font-size:13px; color:var(--hig-text-2); margin:4px 0 12px;">Các slot dự phòng có trong dữ liệu game nhưng chưa mở bán.</div>
+             <div class="hig-skin-grid">${unreleasedNamed.map((s) => renderCard(s)).join("")}</div>
            </details>`
         : "";
 
       body.innerHTML = `
-        ${activeBanner}
-        <div class="hig-skin-grid">${cardsHtml}</div>
-        ${unreleasedBlock}
-        ${
-          nonDefault.length >= 2
-            ? `<details class="hig-details">
-                <summary>Ghép thêm cặp cho skin phụ (nâng cao)</summary>
-                <div style="display:flex; flex-direction:column; gap:10px; margin-top:10px;">
-                  <select id="iosAdvTarget" class="hig-select">${extraOpts}</select>
-                  <select id="iosAdvDonor" class="hig-select">${extraOpts}</select>
-                  <button class="hig-btn-primary" onclick="iosAddAdvancedPair(${d.hero_id})">Thêm cặp skin phụ</button>
-                </div>
-              </details>`
-            : ""
-        }`;
+        ${quickRow}
+        <div class="hig-skin-grid">${released.map((s) => renderCard(s)).join("")}</div>
+        ${unreleasedBlock}`;
+    }
+
+    function iosSetSkinPair(heroId, targetSkinId, donorVal) {
+      setTab3DirectPair(heroId, targetSkinId, donorVal);
+      if (iosSheetHeroData && iosSheetHeroData.hero_id === heroId) {
+        renderIosSkinSheet(iosSheetHeroData);
+      }
+      renderIosHeroGrid();
+      renderIosFloatBar();
+      renderIosActiveProjectBar();
+    }
+
+    function iosClearHeroPairs(heroId) {
+      directModQueue = directModQueue.filter((x) => x.hero_id !== heroId);
+      renderDirectQueue();
+      renderTab3DirectQueue();
+      renderTab3DirectHeroGrid();
+      if (iosSheetHeroData && iosSheetHeroData.hero_id === heroId) {
+        renderIosSkinSheet(iosSheetHeroData);
+      }
+      renderIosHeroGrid();
+      renderIosFloatBar();
+      renderIosActiveProjectBar();
+      showIosToast("Đã bỏ hết cặp skin của tướng này.");
     }
 
     function iosToggleDefaultSkin(heroId, donorSkinId) {
@@ -6220,6 +6455,7 @@
       }
       renderIosHeroGrid();
       renderIosFloatBar();
+      renderIosActiveProjectBar();
     }
 
     function iosAddAdvancedPair(heroId) {
@@ -6232,6 +6468,7 @@
       setTab3DirectPair(heroId, tid, String(did));
       renderIosHeroGrid();
       renderIosFloatBar();
+      renderIosActiveProjectBar();
       showIosToast("Đã thêm cặp skin phụ vào giỏ.");
     }
 
@@ -6244,6 +6481,59 @@
       renderIosSkinSheet(iosSheetHeroData);
       renderIosHeroGrid();
       renderIosFloatBar();
+      renderIosActiveProjectBar();
+    }
+
+    function renderIosActiveProjectBar() {
+      const bar = document.getElementById("iosActiveProjectBar");
+      if (!bar) return;
+      if (!activeProject) {
+        bar.classList.add("hidden");
+        return;
+      }
+      bar.classList.remove("hidden");
+      bar.innerHTML = `
+        <div class="hig-active-proj-info">
+          <div class="hig-active-proj-name">Đang sửa: ${activeProject.name}</div>
+          <div class="hig-active-proj-sub">${directModQueue.length} cặp skin • Lưu trực tiếp vào dự án này</div>
+        </div>
+        <div style="display:flex; gap:6px; flex-shrink:0;">
+          <button class="hig-btn-secondary" style="min-height:38px; padding:0 10px !important; font-size:13px;" onclick="iosSaveProjectDraftNow()">Lưu</button>
+          <button class="hig-btn-secondary" style="min-height:38px; padding:0 10px !important; font-size:13px;" onclick="exportProjectJson(${JSON.stringify(activeProject.name)}, true)">.json</button>
+          <button class="hig-btn-secondary" style="min-height:38px; padding:0 10px !important; font-size:13px;" onclick="iosCloseActiveProject()">✕</button>
+        </div>`;
+    }
+
+    async function iosSaveProjectDraftNow() {
+      if (!activeProject) return;
+      try {
+        await api("/api/custom/projects/create", {
+          method: "POST",
+          body: JSON.stringify({
+            output_root: getProjectsRoot(),
+            name: activeProject.name,
+            config: currentProjectConfig(),
+            allow_existing: true,
+          }),
+        });
+        await loadCustomProjects(activeProject.name);
+        renderIosProjects();
+        renderIosActiveProjectBar();
+        showIosToast(`Đã lưu ${directModQueue.length} cặp skin vào ${activeProject.name}.`);
+      } catch (e) {
+        showIosToast("Lỗi lưu dự án: " + e.message, true);
+      }
+    }
+
+    function iosCloseActiveProject() {
+      activeProject = null;
+      const root = getProjectsRoot();
+      if (root) document.getElementById("customOutDir").value = joinPath(root, suggestedProjectName);
+      renderActiveProjectBanner();
+      renderIosActiveProjectBar();
+      renderIosProjects();
+      renderIosFloatBar();
+      showIosToast("Đã đóng dự án hiện tại.");
     }
 
     function iosAutoAllNewest() {
@@ -6393,6 +6683,7 @@
         .map((p) => {
           const isAct = activeProject && activeProject.name === p.name;
           const hCnt = (p.selected_hero_ids || []).length;
+          const pCnt = (p.direct_pairs || []).length;
           return `
             <div class="hig-swipe-wrap">
               <div class="hig-swipe-actions">
@@ -6404,11 +6695,14 @@
                   <svg class="hig-svg" style="color:${isAct ? "var(--hig-accent)" : "var(--hig-text-2)"};" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
                   <div class="hig-row-main">
                     <div class="hig-row-title" style="${isAct ? "color:var(--hig-accent); font-weight:600;" : ""}">${p.name}</div>
-                    <div class="hig-row-sub">${hCnt} tướng • ${p.updated_at || "Chưa xuất"}</div>
+                    <div class="hig-row-sub">${pCnt ? `${pCnt} cặp • ` : ""}${hCnt} tướng • ${p.updated_at || "Chưa xuất"}</div>
                   </div>
                 </div>
-                <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;" onclick="event.stopPropagation()">
+                <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;" onclick="event.stopPropagation()">
                   ${p.has_zip ? `<span class="hig-zip-chip">ZIP ${fmtBytes(p.zip_bytes)}</span>` : `<span class="hig-zip-chip draft">Nháp</span>`}
+                  <button class="hig-nav-btn" aria-label="Xuất file cấu hình .json" title="Xuất .json" onclick='exportProjectJson(${JSON.stringify(p.name)}, false)'>
+                    <svg class="hig-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
+                  </button>
                   ${
                     p.has_zip
                       ? `<button class="hig-nav-btn" aria-label="Gửi sang 3105" onclick='exportZipToPhone(${JSON.stringify(p.path)})'>
@@ -6465,8 +6759,9 @@
       await selectProject(name, true);
       renderIosHeroGrid();
       renderIosFloatBar();
+      renderIosActiveProjectBar();
       renderIosProjects();
-      showIosToast(`Đang mở dự án ${name}.`);
+      showIosToast(`Đang sửa ${name} (${directModQueue.length} cặp skin).`);
       switchIosScreen("allskin");
     }
 
@@ -6679,6 +6974,20 @@
           showIosToast("Lỗi khởi tạo dự án: " + e.message, true);
           return;
         }
+      } else if (activeProject && output_root) {
+        output_dir = activeProject.path;
+        document.getElementById("customOutDir").value = output_dir;
+        try {
+          await api("/api/custom/projects/create", {
+            method: "POST",
+            body: JSON.stringify({
+              output_root,
+              name: activeProject.name,
+              config: currentProjectConfig(),
+              allow_existing: true,
+            }),
+          });
+        } catch (_) {}
       }
       openIosBuildProgress(`Đang xuất ${activeProject ? activeProject.name : suggestedProjectName}...`);
       try {
