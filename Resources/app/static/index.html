@@ -4855,7 +4855,32 @@
       }
       btnSave.classList.remove("hidden");
       banner.classList.remove("hidden");
-      banner.innerHTML = `<span>📁</span><div>Đang mở dự án <b>${activeProject.name}</b> • Thư mục xuất: <span class="mono">${activeProject.path}</span></div>`;
+      banner.innerHTML = `<span>📁</span><div style="flex:1; min-width:0;">Đang mở dự án <b>${activeProject.name}</b> • Thư mục xuất: <span class="mono">${activeProject.path}</span></div><button class="btn-secondary" style="padding:5px 10px; font-size:12px;" onclick='renameCustomProject(${JSON.stringify(activeProject.name)})'>Đổi tên</button>`;
+    }
+
+    async function renameCustomProject(oldName) {
+      const output_root = getProjectsRoot();
+      if (!output_root || !oldName) return;
+      const input = prompt(`Nhập tên mới cho dự án "${oldName}":`, oldName);
+      if (input === null) return;
+      const newName = input.trim();
+      if (!newName || newName === oldName) return;
+      try {
+        const res = await api("/api/custom/projects/rename", {
+          method: "POST",
+          body: JSON.stringify({ output_root, old_name: oldName, new_name: newName }),
+        });
+        const nextAct = activeProject && activeProject.name === oldName ? res.name : activeProject?.name || null;
+        await loadCustomProjects(nextAct);
+        if (typeof renderIosActiveProjectBar === "function") {
+          renderIosActiveProjectBar();
+          renderIosProjects();
+        }
+        const msg = document.getElementById("projectActionMsg");
+        if (msg) msg.textContent = `✔ Đã đổi tên dự án "${oldName}" → "${res.name}".`;
+      } catch (e) {
+        alert("Lỗi đổi tên dự án: " + e.message);
+      }
     }
 
     function renderProjectList() {
@@ -4886,6 +4911,7 @@
             </div>
             <div class="project-actions">
               <button class="${isAct ? "btn-primary" : "btn-secondary"}" onclick='selectProject(${JSON.stringify(p.name)}, true)'>${isAct ? "✔ Đang sửa" : "Mở & Sửa"}</button>
+              <button class="btn-secondary" onclick='renameCustomProject(${JSON.stringify(p.name)})'>Đổi tên</button>
               <button class="btn-secondary" onclick='exportProjectJson(${JSON.stringify(p.name)}, false)'>Xuất (.json)</button>
               ${p.has_zip ? `<button class="btn-success" onclick='exportZipToPhone(${JSON.stringify(p.path)})'>⬇ Tải / Gửi 3105</button>` : ""}
               <button class="btn-secondary" onclick='openSpecificFolder(${JSON.stringify(p.path)})'>Mở thư mục</button>
@@ -6498,8 +6524,9 @@
           <div class="hig-active-proj-sub">${directModQueue.length} cặp skin • Lưu trực tiếp vào dự án này</div>
         </div>
         <div style="display:flex; gap:6px; flex-shrink:0;">
+          <button class="hig-btn-secondary" style="min-height:38px; padding:0 10px !important; font-size:13px;" onclick='openIosRenameProjectSheet(${JSON.stringify(activeProject.name)})'>Đổi tên</button>
           <button class="hig-btn-secondary" style="min-height:38px; padding:0 10px !important; font-size:13px;" onclick="iosSaveProjectDraftNow()">Lưu</button>
-          <button class="hig-btn-secondary" style="min-height:38px; padding:0 10px !important; font-size:13px;" onclick="exportProjectJson(${JSON.stringify(activeProject.name)}, true)">.json</button>
+          <button class="hig-btn-secondary" style="min-height:38px; padding:0 10px !important; font-size:13px;" onclick='exportProjectJson(${JSON.stringify(activeProject.name)}, true)'>.json</button>
           <button class="hig-btn-secondary" style="min-height:38px; padding:0 10px !important; font-size:13px;" onclick="iosCloseActiveProject()">✕</button>
         </div>`;
     }
@@ -6698,8 +6725,11 @@
                     <div class="hig-row-sub">${pCnt ? `${pCnt} cặp • ` : ""}${hCnt} tướng • ${p.updated_at || "Chưa xuất"}</div>
                   </div>
                 </div>
-                <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;" onclick="event.stopPropagation()">
+                <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;" onclick="event.stopPropagation()">
                   ${p.has_zip ? `<span class="hig-zip-chip">ZIP ${fmtBytes(p.zip_bytes)}</span>` : `<span class="hig-zip-chip draft">Nháp</span>`}
+                  <button class="hig-nav-btn" aria-label="Đổi tên dự án" title="Đổi tên" onclick='openIosRenameProjectSheet(${JSON.stringify(p.name)})'>
+                    <svg class="hig-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                  </button>
                   <button class="hig-nav-btn" aria-label="Xuất file cấu hình .json" title="Xuất .json" onclick='exportProjectJson(${JSON.stringify(p.name)}, false)'>
                     <svg class="hig-svg-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></svg>
                   </button>
@@ -6748,6 +6778,7 @@
         closeIosSheet("iosProjFormSheet");
         const nextAct = activeProject && activeProject.name === oldName ? res.name : activeProject?.name || null;
         await loadCustomProjects(nextAct);
+        renderIosActiveProjectBar();
         renderIosProjects();
         showIosToast(`Đã đổi tên thành ${res.name}.`);
       } catch (e) {
