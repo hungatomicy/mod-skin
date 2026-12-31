@@ -1712,12 +1712,61 @@ def _patch_action_xml_tree(
         return None, metrics
 
     # Universal StopTrack / StopTracks propagation for ALL Pass C cloned tracks!
-    # Fixes Tulen Gojo 19015 red passive orb never disappearing (`P1B1.xml` StopTrack -> T[2])
-    # AND Aoi Mikasa 53612 stuck after S2 (`S2B1.xml`/`S2E10.xml`/`S2E12.xml` StopTracks -> beams/particles)!
+    # ANTI-DESYNC & ANTI-RECONNECT-DESYNC GUARD:
+    # NEVER mutate a gameplay `StopTracks` / `StopTrack` track (`t_idx not in pure_vis_indices`)
+    # because `LAGE.StopTracks` runs inside Lockstep Logic (e.g. Hayate `A1B1.xml` T[14]/T[15],
+    # Violet `U1.xml` T[17], Aoi `S2B1.xml`/`S2E10`/`S2E12`, Allain `S21B1`, Biron `S2B3`, Billow `u1b1`)!
+    # Instead, emit dedicated pure-visual `StopTrack` tracks targeting each cloned visual track,
+    # inheriting the cloned track's skin filter so modded slot-0 particles (like Hayate 13200->13215
+    # `A1B1.xml` T[20]/T[21]) ARE stopped cleanly without touching 1 byte of any GP `StopTracks`!
     if pass_c_clones_by_orig:
         clone_base_idx = len(orig_tracks) + len(check_tracks_to_append)
         extra_stop_tracks: List[ET.Element] = []
-        for tr in orig_tracks:
+
+        def _make_visual_stop_track(src_tr: ET.Element, src_ev: ET.Element, cl_pos: int, cl_guid: str) -> ET.Element:
+            final_cl_idx = clone_base_idx + cl_pos
+            cl_tr = cloned_tracks_to_append[cl_pos]
+            st_cl = ET.Element("Track")
+            for ak, av in src_tr.attrib.items():
+                if ak in ("SkinAvatarFilterType",):
+                    continue
+                st_cl.set(ak, av)
+            st_cl.set("trackName", f"StopTrack_vis_{final_cl_idx}")
+            st_cl.set("eventType", "StopTrack")
+            st_cl.set("guid", str(uuid.uuid4()))
+            # Inherit the cloned visual track's skin filter (if any) instead of a conflicting donor-only filter on src_tr
+            cl_ft = cl_tr.attrib.get("SkinAvatarFilterType", "")
+            cl_sids = _track_skin_ids(cl_tr)
+            if cl_ft and cl_sids:
+                st_cl.set("SkinAvatarFilterType", cl_ft)
+            for c_el in src_tr.findall("Condition"):
+                st_cl.append(copy.deepcopy(c_el))
+            ev_attrs = dict(src_ev.attrib)
+            ev_attrs["eventName"] = "StopTrack"
+            if "guid" in ev_attrs:
+                ev_attrs["guid"] = str(uuid.uuid4())
+            st_ev = ET.SubElement(st_cl, "Event", ev_attrs)
+            ET.SubElement(
+                st_ev,
+                "TrackObject",
+                {
+                    "name": "trackId",
+                    "id": str(final_cl_idx),
+                    "guid": cl_guid,
+                    "refParamName": "",
+                    "useRefParam": "false",
+                },
+            )
+            for ch_s in src_ev:
+                if ch_s.attrib.get("name") == "alsoStopNotStartedTrack":
+                    st_ev.append(copy.deepcopy(ch_s))
+                    break
+            if cl_ft and cl_sids:
+                for sid_v in cl_sids:
+                    ET.SubElement(st_cl, "SkinOrAvatarList", {"id": str(sid_v)})
+            return st_cl
+
+        for t_idx, tr in enumerate(orig_tracks):
             if tr.attrib.get("enabled") == "false":
                 continue
             et = tr.attrib.get("eventType", "")
@@ -1735,19 +1784,7 @@ def _patch_action_xml_tree(
                 tid_s = t_obj.attrib.get("id", "")
                 if tid_s.isdigit() and int(tid_s) in pass_c_clones_by_orig:
                     for cl_pos, cl_guid in pass_c_clones_by_orig[int(tid_s)]:
-                        final_cl_idx = clone_base_idx + cl_pos
-                        st_cl = copy.deepcopy(tr)
-                        st_cl.set("guid", str(uuid.uuid4()))
-                        st_ev = st_cl.find("Event")
-                        if st_ev is not None:
-                            if "guid" in st_ev.attrib:
-                                st_ev.set("guid", str(uuid.uuid4()))
-                            for ch2 in st_ev:
-                                if ch2.tag == "TrackObject" and ch2.attrib.get("name") == "trackId":
-                                    ch2.set("id", str(final_cl_idx))
-                                    ch2.set("guid", cl_guid)
-                                    break
-                        extra_stop_tracks.append(st_cl)
+                        extra_stop_tracks.append(_make_visual_stop_track(tr, ev, cl_pos, cl_guid))
             elif et == "StopTracks":
                 arr_el = None
                 for ch in ev:
@@ -1756,29 +1793,43 @@ def _patch_action_xml_tree(
                         break
                 if arr_el is None:
                     continue
-                existing_ids = {sub.attrib.get("id", "") for sub in arr_el if sub.tag == "TrackObject"}
-                to_add: List[Tuple[int, str]] = []
-                for sub in list(arr_el):
-                    if sub.tag != "TrackObject":
-                        continue
-                    sid_s = sub.attrib.get("id", "")
-                    if sid_s.isdigit() and int(sid_s) in pass_c_clones_by_orig:
-                        for cl_pos, cl_guid in pass_c_clones_by_orig[int(sid_s)]:
-                            final_cl_idx = clone_base_idx + cl_pos
-                            if str(final_cl_idx) not in existing_ids:
-                                existing_ids.add(str(final_cl_idx))
-                                to_add.append((final_cl_idx, cl_guid))
-                for final_cl_idx, cl_guid in to_add:
-                    ET.SubElement(
-                        arr_el,
-                        "TrackObject",
-                        {
-                            "id": str(final_cl_idx),
-                            "guid": cl_guid,
-                            "refParamName": "",
-                            "useRefParam": "false",
-                        },
-                    )
+                if t_idx not in pure_vis_indices:
+                    # GAMEPLAY StopTracks (`LAGE.StopTracks`): NEVER mutate `tr`!
+                    # Emit dedicated pure-visual `StopTrack` tracks for each cloned visual particle/beam instead.
+                    seen_cl: Set[int] = set()
+                    for sub in list(arr_el):
+                        if sub.tag != "TrackObject":
+                            continue
+                        sid_s = sub.attrib.get("id", "")
+                        if sid_s.isdigit() and int(sid_s) in pass_c_clones_by_orig:
+                            for cl_pos, cl_guid in pass_c_clones_by_orig[int(sid_s)]:
+                                if cl_pos not in seen_cl:
+                                    seen_cl.add(cl_pos)
+                                    extra_stop_tracks.append(_make_visual_stop_track(tr, ev, cl_pos, cl_guid))
+                else:
+                    existing_ids = {sub.attrib.get("id", "") for sub in arr_el if sub.tag == "TrackObject"}
+                    to_add: List[Tuple[int, str]] = []
+                    for sub in list(arr_el):
+                        if sub.tag != "TrackObject":
+                            continue
+                        sid_s = sub.attrib.get("id", "")
+                        if sid_s.isdigit() and int(sid_s) in pass_c_clones_by_orig:
+                            for cl_pos, cl_guid in pass_c_clones_by_orig[int(sid_s)]:
+                                final_cl_idx = clone_base_idx + cl_pos
+                                if str(final_cl_idx) not in existing_ids:
+                                    existing_ids.add(str(final_cl_idx))
+                                    to_add.append((final_cl_idx, cl_guid))
+                    for final_cl_idx, cl_guid in to_add:
+                        ET.SubElement(
+                            arr_el,
+                            "TrackObject",
+                            {
+                                "id": str(final_cl_idx),
+                                "guid": cl_guid,
+                                "refParamName": "",
+                                "useRefParam": "false",
+                            },
+                        )
         if extra_stop_tracks:
             cloned_tracks_to_append.extend(extra_stop_tracks)
 
@@ -1859,12 +1910,22 @@ def _elem_v1_key(el: Dict[str, Any]) -> str:
     return raw.decode("utf-8", errors="ignore").strip().lower() if raw is not None else ""
 
 
+# Visual-only AssetRef subset lists (EXACT KPM parity: NEVER merge logic lists `skillCombines`,
+# `skillIDs`, or `passiveSkillIDs` into `baseSubset` — prevents leaking skin-specific buffs like 132800..132804!)
+_VISUAL_ASSETREF_LISTS = {
+    "particlesInFirstLayer",
+    "hurtParticlesInFirstLayer",
+    "animations",
+    "actions",
+}
+
+
 def _merge_subset_children(dst_subset: Dict[str, Any], src_subset: Dict[str, Any]) -> bool:
-    """Merge all list children (actions, skillCombines, particlesInFirstLayer, hurtParticles, animations) into dst_subset."""
+    """Merge ONLY visual preload lists (particlesInFirstLayer, hurtParticlesInFirstLayer, animations, actions) into dst_subset."""
     changed = False
     for src_list in src_subset.get("children", []):
         fname = src_list.get("name", "")
-        if not fname or not src_list.get("children"):
+        if fname not in _VISUAL_ASSETREF_LISTS or not src_list.get("children"):
             continue
         dst_list = _find_child(dst_subset, fname)
         if dst_list is None:
@@ -1977,12 +2038,19 @@ def _patch_assetref_bdom(
                 }
                 tree["children"].append(skin_subset)
 
-            new_v2 = copy.deepcopy(d_sub) if d_sub is not None else {
-                "name": "v2",
-                "attrs": [("JT", b"Com"), ("Type", b"AssetRefAnalyser.AssetReferenceSubset")],
-                "val": b"",
-                "children": [],
-            }
+            # Start from target's existing skinSubset (if any) so target's own logic lists stay intact,
+            # and merge ONLY visual preload lists from donor's skinSubset (NEVER donor skillCombines/skillIDs)!
+            if tid in donor_subsets:
+                new_v2 = copy.deepcopy(donor_subsets[tid])
+            else:
+                new_v2 = {
+                    "name": "v2",
+                    "attrs": [("JT", b"Com"), ("Type", b"AssetRefAnalyser.AssetReferenceSubset")],
+                    "val": b"",
+                    "children": [],
+                }
+            if d_sub is not None:
+                _merge_subset_children(new_v2, d_sub)
             if extra_p:
                 _add_particles_to_subset(new_v2, extra_p)
             if extra_a:
@@ -2321,6 +2389,10 @@ def build_direct_skin_mod(
             with zipfile.ZipFile(act_fp, "r") as zf:
                 for entry_name in zf.namelist():
                     if not entry_name.lower().endswith(".xml"):
+                        continue
+                    # Never modify `/stone/` XMLs (e.g. `132_MaKeBoLuo/Stone/13215_ACE.xml` — late-game ACE/tower
+                    # stone actions; verified 0/63 modified in KPM across all 131 heroes!)
+                    if "/stone/" in entry_name.replace("\\", "/").lower():
                         continue
                     no_ext = entry_name.rsplit(".", 1)[0]
                     hcode = None

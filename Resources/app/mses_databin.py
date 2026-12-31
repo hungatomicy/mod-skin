@@ -684,62 +684,82 @@ def swap_exclusive_battle_effect_pairs(goc_raw_bytes: bytes, pair_map: Dict[int,
 
 def swap_motion_pairs(goc_raw_bytes: bytes, pair_map: Dict[int, int]) -> Tuple[bytes, int]:
     """
-    Apply `{target_skin_id: donor_skin_id}` pairs directly on `ResSkinMotionBaseCfg.bytes`.
-    Record layout verified on 1.64.1.15:
-      offset 0..3 (<I): dwID = skin_id * 100 + motion_slot
-      offset 4..7 (<I): dwHeroID
-      offset 13..16 (<I): dwSkinID (exact skin_id)
+    Apply `{target_skin_id: donor_skin_id}` pairs directly on `ResSkinMotionBaseCfg.bytes`
+    using the exact KPM in-place sub-entry method (0 deleted rows, 0 truncated rows!).
+
+    Verified exact binary layout across all 413 records in 1.64.1.15 (`len == 13 + cnt * 29 + 12`):
+      offset 0..3   (<I): dwID
+      offset 4..7   (<I): dwHeroID
+      offset 8      (B) : bSuitAllHeroSkin
+      offset 9..12  (<I): cnt (number of 29-byte skin-motion sub-entries)
+      offset 13 + i*29  : sub-entry i (29 bytes):
+        +0..3  (<I): dwSkinID
+        +4..7  (<I): dwMotionID
+        +8..28 (21B): flags/params
+      offset 13 + cnt*29 : 12-byte tail
     """
     dec, meta = zstd_codec.decompress_aov_bytes(goc_raw_bytes)
     tbl = parse_mses(dec)
 
-    donor_rows: Dict[int, List[bytes]] = {}
+    # Pass 1: Collect donor `dwMotionID` (4 bytes) per `donor_skin_id`
+    # Prefer dedicated single-skin records (`cnt == 1`), falling back to multi-entry records.
     donor_set = set(pair_map.values())
+    donor_mot_ded: Dict[int, bytes] = {}
+    donor_mot_any: Dict[int, bytes] = {}
     for r in tbl["recs"]:
-        if len(r) < 17:
+        if len(r) < 25:
             continue
-        u0 = struct.unpack_from("<I", r, 0)[0]
-        sid = u0 // 100
-        if sid in donor_set:
-            donor_rows.setdefault(sid, []).append(r)
+        cnt = struct.unpack_from("<I", r, 9)[0]
+        if len(r) != 13 + cnt * 29 + 12:
+            continue
+        for i in range(cnt):
+            off = 13 + i * 29
+            sid = struct.unpack_from("<I", r, off)[0]
+            if sid in donor_set:
+                mot_b = r[off + 4 : off + 8]
+                if cnt == 1 and sid not in donor_mot_ded:
+                    donor_mot_ded[sid] = mot_b
+                if sid not in donor_mot_any:
+                    donor_mot_any[sid] = mot_b
 
-    targets_with_donor = {tid for tid, did in pair_map.items() if did in donor_rows and tid != did}
-    if not targets_with_donor:
+    donor_mot: Dict[int, bytes] = dict(donor_mot_any)
+    donor_mot.update(donor_mot_ded)
+    if not donor_mot:
         return goc_raw_bytes, 0
 
+    # Pass 2: Patch `dwMotionID` IN-PLACE on every matching `target_skin_id` sub-entry!
+    # NEVER delete any record, NEVER truncate multi-entry records (344B/373B), NEVER touch unmodded skins.
     new_recs: List[bytes] = []
-    used_pids: Set[int] = set()
+    patched_entries = 0
     for r in tbl["recs"]:
-        u0 = struct.unpack_from("<I", r, 0)[0]
-        sid = u0 // 100
-        if sid in targets_with_donor:
+        if len(r) < 25:
+            new_recs.append(r)
             continue
-        new_recs.append(r)
-        used_pids.add(u0)
+        cnt = struct.unpack_from("<I", r, 9)[0]
+        if len(r) != 13 + cnt * 29 + 12:
+            new_recs.append(r)
+            continue
+        buf = None
+        for i in range(cnt):
+            off = 13 + i * 29
+            sid = struct.unpack_from("<I", r, off)[0]
+            did = pair_map.get(sid)
+            if did is not None and did != sid and did in donor_mot:
+                new_mot = donor_mot[did]
+                if r[off + 4 : off + 8] != new_mot:
+                    if buf is None:
+                        buf = bytearray(r)
+                    buf[off + 4 : off + 8] = new_mot
+                    patched_entries += 1
+        new_recs.append(bytes(buf) if buf is not None else r)
 
-    added = 0
-    for tid in sorted(targets_with_donor):
-        did = pair_map[tid]
-        for dr in donor_rows[did]:
-            buf = bytearray(dr)
-            old_u0 = struct.unpack_from("<I", buf, 0)[0]
-            new_u0 = tid * 100 + (old_u0 % 100)
-            if new_u0 in used_pids:
-                continue
-            struct.pack_into("<I", buf, 0, new_u0)
-            if len(buf) >= 17 and struct.unpack_from("<I", buf, 13)[0] == did:
-                struct.pack_into("<I", buf, 13, tid)
-            new_recs.append(bytes(buf))
-            used_pids.add(new_u0)
-            added += 1
-
-    if added == 0:
+    if patched_entries == 0:
         return goc_raw_bytes, 0
 
     tbl["recs"] = new_recs
     plain = serialize_mses(tbl)
     hdr_magic = bytes.fromhex(meta["header_magic"]) if meta.get("compressed") and meta.get("header_magic") else b"\x22\x4a\x00\xef"
-    return zstd_codec.compress_aov_bytes(plain, header_magic=hdr_magic, use_dict=bool(meta.get("used_dict", True))), added
+    return zstd_codec.compress_aov_bytes(plain, header_magic=hdr_magic, use_dict=bool(meta.get("used_dict", True))), patched_entries
 
 
 def swap_skillmark_pairs(

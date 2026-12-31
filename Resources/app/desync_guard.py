@@ -89,7 +89,7 @@ PURE_PRESENTATION_EVENTS = {
     "EnableMeshRenderer",
     "ShowHeroSkinEffect",
     "SwitchSkinEffect",
-    "ScaleMeshDuration",
+    # NOTE: `ScaleMeshDuration` is intentionally EXCLUDED (LAGE calls `SetCollisionScale` / `RecorveCollisionScale`!)
     "ChangeModelScaleDuration",
     "ChangeHDHeightDuration",
     "ShowComboEffectDuration",
@@ -152,6 +152,26 @@ def _is_logic_checkskin_track(tr: ET.Element) -> bool:
         if ch.attrib.get("name") == "bSkipLogicCheck" and ch.attrib.get("value", "").lower() == "true":
             return False
     return True
+
+
+def _has_logic_param_write(tr: ET.Element) -> bool:
+    """Return True if a CheckSkillCombineCondition* track writes a RefParam in Logic (`bCheckSetParam` / `refParamName`)."""
+    et = tr.attrib.get("eventType", "")
+    if et not in ("CheckSkillCombineConditionTick", "CheckSkillCombineConditionDuration"):
+        return False
+    ev = tr.find("Event")
+    if ev is None:
+        return False
+    for ch in ev:
+        nm = ch.attrib.get("name", "")
+        val = ch.attrib.get("value", "")
+        if nm == "bCheckSetParam" and val.lower() == "true":
+            return True
+        if nm == "refParamName" and val.strip():
+            return True
+        if ch.attrib.get("useRefParam", "").lower() == "true":
+            return True
+    return False
 
 
 def _stop_track_targets(tr: ET.Element) -> List[int]:
@@ -228,7 +248,7 @@ def classify_pure_visual_tracks(tracks: List[ET.Element]) -> Set[int]:
     gameplay_locked: Set[int] = set()
     for i, tr in enumerate(tracks):
         et = tr.attrib.get("eventType", "")
-        if et not in allowed_vis_types or _is_logic_checkskin_track(tr):
+        if et not in allowed_vis_types or _is_logic_checkskin_track(tr) or _has_logic_param_write(tr):
             gameplay_locked.add(i)
 
     locked_changed = True
@@ -398,16 +418,14 @@ def extract_strict_logic_sig(xml_bytes: bytes, lock_skin_gates: bool = False) ->
                 nm = ch.attrib.get("name", "")
                 val = ch.attrib.get("value", "")
                 if et == "StopTracks" and ch.tag == "Array" and nm == "trackIds":
-                    # Lock all non-presentation target track IDs; ignore appended visual-track IDs
+                    # When `lock_skin_gates=True`, a surviving StopTracks is a GAMEPLAY (`LAGE.StopTracks`)
+                    # track — lock ALL of its trackIds strictly so NO visual clone ID can ever be injected!
                     kept_ids = []
                     for sub in ch:
                         sid_s = sub.attrib.get("id", "")
-                        if sid_s.isdigit():
+                        if not lock_skin_gates and sid_s.isdigit():
                             sidx = int(sid_s)
-                            if lock_skin_gates:
-                                if sidx in pure_vis:
-                                    continue
-                            elif 0 <= sidx < len(track_ev_types) and track_ev_types[sidx] in PURE_PRESENTATION_EVENTS:
+                            if 0 <= sidx < len(track_ev_types) and track_ev_types[sidx] in PURE_PRESENTATION_EVENTS:
                                 continue
                         kept_ids.append(sid_s)
                     params.append((ch.tag, nm, ",".join(kept_ids)))
