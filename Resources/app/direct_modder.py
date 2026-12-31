@@ -2123,11 +2123,22 @@ def build_direct_skin_mod(
             merged_map[mot_rel] = new_mot
             stats["motion_rows_added"] = n_mot
 
-    # NOTE (Anti-Desync — exact KPM parity): `ResSkinExclusiveBattleEffectCfg.bytes`,
-    # `Databin/Client/Skill/skillmark.bytes`, and `Databin/Client/Skill/liteBulletCfg.bytes`
-    # are NEVER modified by working KPM packs and touch battle-logic / iUnit-sensitive tables;
-    # keep all three 100% clean from `res goc`!
+    # Layer 1A: `Databin/Client/Skill/skillmark.bytes` — ONLY rewrites visual `szLayerEffectPath`
+    # strings (checked against `all_goc_hashes` & `< 127`-byte TDR limit, zero gameplay fields touched!)
+    # so enemy passive stack marks (Yena 154 `HuaMuLan_buff01..05_spell02` petals, Hayate 132,
+    # Lauriel 141, Murad 131, Fennik 173, etc.) render the donor skin's effects from stack 1!
+    # NOTE (Anti-Desync — exact KPM parity): `ResSkinExclusiveBattleEffectCfg.bytes` and
+    # `Databin/Client/Skill/liteBulletCfg.bytes` (iUnit=156 overflow risk) remain 100% UNTOUCHED!
     skillmark_particles_by_tid: Dict[int, Set[str]] = {}
+    sm_rel = "Databin/Client/Skill/skillmark.bytes"
+    if (goc_dir / sm_rel).is_file():
+        new_sm, n_sm, sm_parts = mses_databin.swap_skillmark_pairs(
+            (goc_dir / sm_rel).read_bytes(), pair_map, all_goc_hashes, desync_guard.aov_hash64
+        )
+        if n_sm > 0:
+            merged_map[sm_rel] = new_sm
+            stats["skillmark_rows_updated"] = n_sm
+            skillmark_particles_by_tid = sm_parts
 
     # Layer 1B: ResCharacterComponent.bytes — strip modded Component skins (e.g. Butterfly
     # 11600/11601/11602, Airi 13008/13012/13018, etc. — 147 skins across 83 heroes) so AoV
@@ -2194,12 +2205,13 @@ def build_direct_skin_mod(
     direct_mod_pack_bytes: Dict[str, bytes] = {}
     claimed_hashes: Set[int] = set()
 
-    # Deliver ALL modified Databins (heroSkin, Motion, ResCharacterComponent, and all 5 Sound Databins;
-    # exact KPM-safe table set — NEVER touching `Databin/Client/Skill/*` or `ResSkinExclusiveBattleEffectCfg`)
+    # Deliver ALL modified Databins (heroSkin, Motion, skillmark visual paths, ResCharacterComponent,
+    # and all 5 Sound Databins; NEVER touching `liteBulletCfg` or `ResSkinExclusiveBattleEffectCfg`)
     # via KPM-style redirect ZIPs in `Mod_Direct/databin/` + exact CRC32 in `resourceverificationinfosetall`!
     for rel in (
         "Databin/Client/Actor/heroSkin.bytes",
         "Databin/Client/Motion/ResSkinMotionBaseCfg.bytes",
+        "Databin/Client/Skill/skillmark.bytes",
         "Databin/Client/Character/ResCharacterComponent.bytes",
         "Databin/Client/Sound/BattleBank.bytes",
         "Databin/Client/Sound/LobbyBank.bytes",

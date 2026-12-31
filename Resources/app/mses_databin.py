@@ -760,21 +760,18 @@ def swap_skillmark_pairs(
     """
     import re as _re
 
-    # Determine which donor `did` owns each hero's skillmark (prefer slot-0 target pair)
-    hero_donor: Dict[int, Tuple[int, int]] = {}  # hid -> (tid, did)
-    by_hero: Dict[int, List[Tuple[int, int]]] = {}
+    # Order candidate `(tid, did)` pairs per hero (prefer slot-0 target first; if slot-0 donor
+    # is a recolor with no custom mark prefab, cleanly fall back to any other modded donor pair
+    # for the same hero that DOES have a verified override in `all_goc_hashes`!).
+    hero_candidates: Dict[int, List[Tuple[int, int]]] = {}
     for tid, did in sorted(pair_map.items()):
         if tid != did and (did % 100) != 0:
-            by_hero.setdefault(tid // 100, []).append((tid, did))
-    for hid, items in by_hero.items():
+            hero_candidates.setdefault(tid // 100, []).append((tid, did))
+    for hid, items in hero_candidates.items():
         base_sid = hid * 100
-        slot0 = [it for it in items if it[0] == base_sid]
-        if slot0:
-            hero_donor[hid] = slot0[0]
-        elif len({d for _, d in items}) == 1:
-            hero_donor[hid] = items[0]
+        items.sort(key=lambda it: (0 if it[0] == base_sid else 1, it[0]))
 
-    if not hero_donor:
+    if not hero_candidates:
         return goc_raw_bytes, 0, {}
 
     dec, meta = zstd_codec.decompress_aov_bytes(goc_raw_bytes)
@@ -797,9 +794,8 @@ def swap_skillmark_pairs(
             if declared_len != actual_len:
                 continue
             hid = int(m.group(1))
-            if hid not in hero_donor:
+            if hid not in hero_candidates:
                 continue
-            tid, did = hero_donor[hid]
             tail_bytes = m.group(3)
             # Skip if already pointing at a 5-digit skin subfolder
             first_seg = tail_bytes.split(b"/", 1)[0]
@@ -809,11 +805,20 @@ def swap_skillmark_pairs(
             parts = orig_str.split("/")
             hero_dir = "/".join(parts[:3])
             tail_str = "/".join(parts[3:])
-            cand_str = f"{hero_dir}/{did}/{tail_str}"
-            cand_no_ext = cand_str[:-7] if cand_str.lower().endswith(".prefab") else cand_str
-            if hash_fn(cand_no_ext) not in all_goc_hashes:
+            chosen = None
+            for tid, did in hero_candidates[hid]:
+                cand_str = f"{hero_dir}/{did}/{tail_str}"
+                cand_no_ext = cand_str[:-7] if cand_str.lower().endswith(".prefab") else cand_str
+                new_b = cand_str.encode("utf-8") + b"\x00"
+                # Guard TDR fixed `LENGTH_szLayerEffectPath = 128` buffer limit
+                if len(new_b) > 128:
+                    continue
+                if hash_fn(cand_no_ext) in all_goc_hashes:
+                    chosen = (tid, new_b, cand_no_ext)
+                    break
+            if chosen is None:
                 continue
-            new_b = cand_str.encode("utf-8") + b"\x00"
+            tid, new_b, cand_no_ext = chosen
             repls.append((s_start - 4, s_end + 1, struct.pack("<I", len(new_b)) + new_b, tid, cand_no_ext))
 
         if not repls:
