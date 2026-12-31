@@ -1366,10 +1366,14 @@ def _patch_action_xml_tree(
             is_pos = b_equal ^ use_neg
             check_skin_tracks[idx] = (c_sids, is_pos)
 
-    # Safe visual-only branch cloning for CommonActions AND mixed gameplay+visual CheckSkinId* gates!
+    # Safe visual-only branch cloning for CommonActions, Logic CheckSkinIdTick (lacking bSkipLogicCheck="true"),
+    # and mixed gameplay+visual CheckSkinId* gates!
+    pass_b_cloned_tids: Dict[int, Set[int]] = {}
     if check_skin_tracks:
         for t_idx, tr in enumerate(orig_tracks):
             if tr.attrib.get("enabled") == "false":
+                continue
+            if t_idx not in pure_vis_indices:
                 continue
             et = tr.attrib.get("eventType", "")
             if et not in allowed_events:
@@ -1399,6 +1403,7 @@ def _patch_action_xml_tree(
                                 if tid in cloned_tids:
                                     continue
                                 cloned_tids.add(tid)
+                                pass_b_cloned_tids.setdefault(t_idx, set()).add(tid)
                                 if bullet_action and (tid % 100) == 0:
                                     chk_idx_b, chk_guid_b = get_or_create_check_track((tid,), negate=False)
                                     cl = _clone_track_clean(tr)
@@ -1416,8 +1421,19 @@ def _patch_action_xml_tree(
                                     if et == "PlayHeroSoundTick":
                                         for ch_b in cl_ev_b:
                                             if ch_b.tag == "String" and ch_b.attrib.get("name") == "eventName":
-                                                if re.search(r"_skin\d+$", ch_b.attrib.get("value", ""), re.I):
+                                                en_b = ch_b.attrib.get("value", "").strip()
+                                                if re.search(r"_skin\d+$", en_b, re.I):
                                                     _set_disable_sound_skin_switch(cl_ev_b)
+                                                elif (not is_common) and en_b and (did % 100) > 0:
+                                                    evo5_b = _EVO5_PROFILES.get(did)
+                                                    if evo5_b is not None:
+                                                        el_b = en_b.lower()
+                                                        is_vo_b = ("_vo_" in el_b) or ("_vox" in el_b) or ("_voice" in el_b) or el_b.endswith("_vo") or ("tiaoxin" in el_b)
+                                                        ch_b.set("value", f"{en_b}{evo5_b['vo_suffix'] if is_vo_b else evo5_b['sfx_suffix']}")
+                                                        _set_disable_sound_skin_switch(cl_ev_b)
+                                                    elif _sound_event_has_bank(en_b, did, battlebank_skins, battlebank_sfx_skins, battlebank_vo_skins):
+                                                        ch_b.set("value", f"{en_b}_Skin{did % 100}")
+                                                        _set_disable_sound_skin_switch(cl_ev_b)
                                                 break
                                     elif et in _VISUAL_PREFAB_EVENT_ATTR:
                                         aname_b = _VISUAL_PREFAB_EVENT_ATTR[et]
@@ -1430,6 +1446,18 @@ def _patch_action_xml_tree(
                                                         _set_disable_use_skin(cl_ev_b)
                                                     if collected_particles is not None:
                                                         collected_particles.setdefault(tid, set()).add(pval_b)
+                                                elif (not is_common) and (did % 100) > 0:
+                                                    cand_b, _ = _resolve_donor_particle_path(pval_b, did, all_goc_hashes, hero_codename)
+                                                    if cand_b is not None:
+                                                        ch_b.set("value", cand_b)
+                                                        if et not in ("ChangeActorMeshDuration", "ChangeActorMeshTick"):
+                                                            _set_disable_use_skin(cl_ev_b)
+                                                        if hero_id in _TARGETED_FIX_HEROES and et in ("TriggerParticle", "TriggerParticleTick"):
+                                                            _set_no_dynamic_lod(cl_ev_b)
+                                                            if hero_id == 150:
+                                                                _disable_allow_empty_effect(cl_ev_b)
+                                                        if collected_particles is not None:
+                                                            collected_particles.setdefault(tid, set()).add(cand_b)
                                                 break
                                 cl_pos_b = len(cloned_tracks_to_append)
                                 cloned_tracks_to_append.append(cl)
@@ -1462,11 +1490,13 @@ def _patch_action_xml_tree(
                             changed = True
 
     # Pass C & D (Hero Actions only — not CommonActions): Automatic Particle & Sound rewriting
-    # gated by `CheckSkinIdVirtualTick` (`targetId=self`) so Skill Actions, Bullet Actions
-    # (`S2B1.xml`, `U1B1.xml`), Hit Actions, Slot 0 AND Slot > 0 ALL work 100%!
+    # STRICTLY PURE-VISUAL TRACKS ONLY (`t_idx in pure_vis_indices`) so gameplay tracks depending on
+    # a visual track (e.g. Krixi U1E1, Astrid S2E55, Evita s1b123/u2b*) NEVER get suppressed!
     if not is_common:
         for t_idx, tr in enumerate(orig_tracks):
             if tr.attrib.get("enabled") == "false":
+                continue
+            if t_idx not in pure_vis_indices:
                 continue
             et = tr.attrib.get("eventType", "")
             ev = tr.find("Event")
@@ -1519,6 +1549,8 @@ def _patch_action_xml_tree(
                 use_check_cond = bullet_action
                 for tid, did in sorted(hero_pairs.items()):
                     if (did % 100) == 0:
+                        continue
+                    if tid in pass_b_cloned_tids.get(t_idx, ()):
                         continue
                     if not effective_applies_to_skin(t_idx, tr, tid):
                         continue
@@ -1593,6 +1625,8 @@ def _patch_action_xml_tree(
                 for tid, did in sorted(hero_pairs.items()):
                     d_slot = did % 100
                     if d_slot == 0:
+                        continue
+                    if tid in pass_b_cloned_tids.get(t_idx, ()):
                         continue
                     evo5_prof = _EVO5_PROFILES.get(did)
                     if evo5_prof is not None:
@@ -2089,34 +2123,11 @@ def build_direct_skin_mod(
             merged_map[mot_rel] = new_mot
             stats["motion_rows_added"] = n_mot
 
-    excl_rel = "Databin/Client/Huanhua/ResSkinExclusiveBattleEffectCfg.bytes"
-    if (goc_dir / excl_rel).is_file():
-        new_excl, n_excl = mses_databin.swap_exclusive_battle_effect_pairs((goc_dir / excl_rel).read_bytes(), pair_map)
-        if n_excl > 0:
-            merged_map[excl_rel] = new_excl
-            stats["exclusive_effect_rows_added"] = n_excl
-
+    # NOTE (Anti-Desync — exact KPM parity): `ResSkinExclusiveBattleEffectCfg.bytes`,
+    # `Databin/Client/Skill/skillmark.bytes`, and `Databin/Client/Skill/liteBulletCfg.bytes`
+    # are NEVER modified by working KPM packs and touch battle-logic / iUnit-sensitive tables;
+    # keep all three 100% clean from `res goc`!
     skillmark_particles_by_tid: Dict[int, Set[str]] = {}
-    sm_rel = "Databin/Client/Skill/skillmark.bytes"
-    if (goc_dir / sm_rel).is_file():
-        new_sm, n_sm, sm_parts = mses_databin.swap_skillmark_pairs(
-            (goc_dir / sm_rel).read_bytes(), pair_map, all_goc_hashes, desync_guard.aov_hash64
-        )
-        if n_sm > 0:
-            merged_map[sm_rel] = new_sm
-            stats["skillmark_rows_updated"] = n_sm
-            skillmark_particles_by_tid = sm_parts
-
-    lb_rel = "Databin/Client/Skill/liteBulletCfg.bytes"
-    if (goc_dir / lb_rel).is_file():
-        new_lb, n_lb, lb_parts = mses_databin.swap_litebullet_pairs(
-            (goc_dir / lb_rel).read_bytes(), pair_map, all_goc_hashes, desync_guard.aov_hash64
-        )
-        if n_lb > 0:
-            merged_map[lb_rel] = new_lb
-            stats["litebullet_rows_updated"] = n_lb
-            for tid_lb, pset_lb in lb_parts.items():
-                skillmark_particles_by_tid.setdefault(tid_lb, set()).update(pset_lb)
 
     # Layer 1B: ResCharacterComponent.bytes — strip modded Component skins (e.g. Butterfly
     # 11600/11601/11602, Airi 13008/13012/13018, etc. — 147 skins across 83 heroes) so AoV
@@ -2183,16 +2194,12 @@ def build_direct_skin_mod(
     direct_mod_pack_bytes: Dict[str, bytes] = {}
     claimed_hashes: Set[int] = set()
 
-    # Deliver ALL modified Databins (heroSkin, Motion, ExclusiveBattleEffect, skillmark,
-    # ResCharacterComponent, and all 5 Sound Databins) via KPM-style redirect ZIPs in
-    # `Mod_Direct/databin/` (in addition to writing them on disk with exact CRC32 in
-    # `resourceverificationinfosetall`), guaranteeing iOS AoV ALWAYS loads our patched tables!
+    # Deliver ALL modified Databins (heroSkin, Motion, ResCharacterComponent, and all 5 Sound Databins;
+    # exact KPM-safe table set — NEVER touching `Databin/Client/Skill/*` or `ResSkinExclusiveBattleEffectCfg`)
+    # via KPM-style redirect ZIPs in `Mod_Direct/databin/` + exact CRC32 in `resourceverificationinfosetall`!
     for rel in (
         "Databin/Client/Actor/heroSkin.bytes",
         "Databin/Client/Motion/ResSkinMotionBaseCfg.bytes",
-        "Databin/Client/Huanhua/ResSkinExclusiveBattleEffectCfg.bytes",
-        "Databin/Client/Skill/skillmark.bytes",
-        "Databin/Client/Skill/liteBulletCfg.bytes",
         "Databin/Client/Character/ResCharacterComponent.bytes",
         "Databin/Client/Sound/BattleBank.bytes",
         "Databin/Client/Sound/LobbyBank.bytes",

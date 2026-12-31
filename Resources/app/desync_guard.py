@@ -38,7 +38,6 @@ BLOCKED_GAMEPLAY_DATABINS = {
 SKIN_SOUND_MERGE_DATABINS = {
     "heroskin.bytes": "Databin/Client/Actor/heroSkin.bytes",
     "resskinmotionbasecfg.bytes": "Databin/Client/Motion/ResSkinMotionBaseCfg.bytes",
-    "resskinexclusivebattleeffectcfg.bytes": "Databin/Client/Huanhua/ResSkinExclusiveBattleEffectCfg.bytes",
     "battlebank.bytes": "Databin/Client/Sound/BattleBank.bytes",
     "lobbybank.bytes": "Databin/Client/Sound/LobbyBank.bytes",
     "herosound.bytes": "Databin/Client/Sound/HeroSound.bytes",
@@ -65,7 +64,6 @@ PURE_PRESENTATION_EVENTS = {
     "SetActorNodeActiveDuration",
     "SetActorNodeActiveTick",
     "SetMeshVisible",
-    "SetObjectDirectionTick",
     "CameraShakeDuration",
     "CameraHeightDuration",
     "SetCameraHeightDuration",
@@ -126,8 +124,9 @@ PURE_LEAF_PRESENTATION_EVENTS = PURE_PRESENTATION_EVENTS - {
 
 # Read-only condition events that have ZERO lockstep side-effects (NO PRNG, NO objId, NO buff/bullet)
 # and are pure-presentation ONLY when ALL of their transitive dependents are pure-presentation.
+# NOTE: `FilterTargetType` (Logic AGE `FilterTargetTypeDynamicData`) is intentionally EXCLUDED;
+# only client-only `FilterTargetTypeClient` is allowed!
 READONLY_VISUAL_CONDITION_EVENTS = {
-    "FilterTargetType",
     "FilterTargetTypeClient",
     "CheckSkillCombineConditionTick",
     "CheckSkillCombineConditionDuration",
@@ -136,6 +135,23 @@ READONLY_VISUAL_CONDITION_EVENTS = {
     "CheckSkinIdTick",
     "CheckSkinIdVirtualTick",
 }
+
+
+def _is_logic_checkskin_track(tr: ET.Element) -> bool:
+    """
+    Return True if `tr` is a `CheckSkinIdTick` that runs inside AoV's LogicFrame
+    (i.e. lacks `<bool name="bSkipLogicCheck" value="true" />`).
+    `CheckSkinIdVirtualTick` and `CheckSkinIdTick` with `bSkipLogicCheck="true"` are display-only.
+    """
+    if tr.attrib.get("eventType", "") != "CheckSkinIdTick":
+        return False
+    ev = tr.find("Event")
+    if ev is None:
+        return True
+    for ch in ev:
+        if ch.attrib.get("name") == "bSkipLogicCheck" and ch.attrib.get("value", "").lower() == "true":
+            return False
+    return True
 
 
 def _stop_track_targets(tr: ET.Element) -> List[int]:
@@ -161,20 +177,40 @@ def _stop_track_targets(tr: ET.Element) -> List[int]:
     return targets
 
 
+def _non_stop_track_object_refs(tr: ET.Element) -> List[int]:
+    """Return all integer track indices referenced via `<TrackObject id=...>` on non-StopTrack events
+    (e.g. `CombinationConditionTick`, `CombinationConditionDuration`, `StopFollowParent`, `SaveEventSeq`)."""
+    if tr.attrib.get("eventType", "") in ("StopTrack", "StopTracks"):
+        return []
+    refs: List[int] = []
+    for to in tr.findall(".//TrackObject"):
+        sid = to.attrib.get("id", "")
+        if sid.isdigit():
+            refs.append(int(sid))
+    return refs
+
+
 def classify_pure_visual_tracks(tracks: List[ET.Element]) -> Set[int]:
     """
-    Fixed-point classification of 100% pure-presentation track indices in an AoV Action XML:
-      - Pure visual/audio/render/material/anim/UI leaf tracks (`PURE_LEAF_PRESENTATION_EVENTS`).
-      - `StopTrack` / `StopTracks` whose EVERY referenced target track is pure-visual.
-      - Read-only condition tracks (`READONLY_VISUAL_CONDITION_EVENTS`, including `CheckSkinId*`,
-        `FilterTargetType`, `CheckSkillCombineCondition*`) that have at least one dependent AND
-        whose EVERY transitive dependent is pure-visual (explicitly excludes PRNG `CreateRandomNumTick`
-        / `CheckRandomRangeTick` and all bullet/buff/hit/move/collision/skill tracks!).
-    Cycle-safe and deterministic: any track NOT in the returned set MUST NEVER have its
-    `SkinAvatarFilterType`, `<SkinOrAvatarList>`, or `CheckSkinId*` condition mutated!
+    Two-stage cycle-safe classification of 100% pure-presentation track indices in an AoV Action XML:
+      Stage 1 (Backward Gameplay Lock):
+        - Seeds `gameplay_locked` with every non-presentation track, every Logic `CheckSkinIdTick`
+          (missing `bSkipLogicCheck="true"`), `SetObjectDirectionTick`, `FilterTargetType`, etc.
+        - Propagates `gameplay_locked` BACKWARD across BOTH `<Condition id=...>` AND non-StopTrack
+          `<TrackObject id=...>` edges (`CombinationConditionTick/Duration`, `StopFollowParent`,
+          `SaveEventSeq`), AND across `StopTrack`/`StopTracks` targeting any locked track.
+        - Guarantees NO track (not even a `TriggerParticle`/`PlayAnimDuration` leaf!) is ever
+          classified as pure-visual if ANY gameplay track depends on it!
+      Stage 2 (Bottom-Up Pure-Visual Fixed Point):
+        - Starts from unlocked `PURE_LEAF_PRESENTATION_EVENTS` leaves and expands through unlocked
+          `StopTrack`/`StopTracks` (all targets pure-visual) and unlocked `READONLY_VISUAL_CONDITION_EVENTS`
+          (non-empty dependents, all pure-visual).
+    Any track NOT in the returned set MUST NEVER have its `SkinAvatarFilterType`, `<SkinOrAvatarList>`,
+    or `CheckSkinId*` condition mutated!
     """
     n = len(tracks)
     dependents: Dict[int, List[int]] = {}
+    stop_targets: Dict[int, List[int]] = {}
     for ti, tr in enumerate(tracks):
         for cond in tr.findall("Condition"):
             cid = cond.attrib.get("id", "")
@@ -182,21 +218,51 @@ def classify_pure_visual_tracks(tracks: List[ET.Element]) -> Set[int]:
                 cidx = int(cid)
                 if 0 <= cidx < n:
                     dependents.setdefault(cidx, []).append(ti)
+        for tidx in _non_stop_track_object_refs(tr):
+            if 0 <= tidx < n:
+                dependents.setdefault(tidx, []).append(ti)
+        if tr.attrib.get("eventType", "") in ("StopTrack", "StopTracks"):
+            stop_targets[ti] = [t for t in _stop_track_targets(tr) if 0 <= t < n]
+
+    allowed_vis_types = PURE_LEAF_PRESENTATION_EVENTS | READONLY_VISUAL_CONDITION_EVENTS | {"StopTrack", "StopTracks"}
+    gameplay_locked: Set[int] = set()
+    for i, tr in enumerate(tracks):
+        et = tr.attrib.get("eventType", "")
+        if et not in allowed_vis_types or _is_logic_checkskin_track(tr):
+            gameplay_locked.add(i)
+
+    locked_changed = True
+    while locked_changed:
+        locked_changed = False
+        for i, tr in enumerate(tracks):
+            if i in gameplay_locked:
+                continue
+            ds = dependents.get(i, [])
+            if any(d in gameplay_locked for d in ds):
+                gameplay_locked.add(i)
+                locked_changed = True
+                continue
+            et = tr.attrib.get("eventType", "")
+            if et in ("StopTrack", "StopTracks"):
+                tids = stop_targets.get(i, [])
+                if (not tids) or any(t in gameplay_locked for t in tids):
+                    gameplay_locked.add(i)
+                    locked_changed = True
 
     pure_vis: Set[int] = {
         i for i, tr in enumerate(tracks)
-        if tr.attrib.get("eventType", "") in PURE_LEAF_PRESENTATION_EVENTS
+        if (i not in gameplay_locked) and (tr.attrib.get("eventType", "") in PURE_LEAF_PRESENTATION_EVENTS)
     }
 
     changed = True
     while changed:
         changed = False
         for i, tr in enumerate(tracks):
-            if i in pure_vis:
+            if i in pure_vis or i in gameplay_locked:
                 continue
             et = tr.attrib.get("eventType", "")
             if et in ("StopTrack", "StopTracks"):
-                tids = _stop_track_targets(tr)
+                tids = stop_targets.get(i, [])
                 if tids and all(t in pure_vis for t in tids):
                     pure_vis.add(i)
                     changed = True
